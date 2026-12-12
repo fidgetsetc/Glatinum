@@ -968,13 +968,31 @@ const Wisp = {
     this.timer = setInterval(() => this.checkCurrent(), CONFIG.healthCheckMs);
   },
 
-  async reportFailure() {
+  lastResetAt: 0,
+  async reportFailure(forceReset = false) {
     if (this.switching) return;
+    const now = Date.now();
+    if (forceReset && now - this.lastResetAt < 5000) return;
     const { ok } = await this.probe(this.current);
     if (!ok) {
       this.health[this.current] = "down";
       this.latency[this.current] = null;
       await this.rotate(null, false, true);
+    } else if (forceReset && this.conn) {
+      this.lastResetAt = now;
+      this.switching = true;
+      setStatus("Reconnecting Wisp…", "");
+      try {
+        await this.apply(this.current);
+        setStatus(hostOf(this.current), "ok");
+        toast("Reconnected Wisp transport");
+        reloadActive();
+      } catch {
+        this.health[this.current] = "down";
+        await this.rotate(null, false, true);
+      } finally {
+        this.switching = false;
+      }
     }
   }
 };
@@ -1234,7 +1252,6 @@ function ensureFrame(t, useProxy) {
   t.isDirect = !useProxy;
   t.frame = document.createElement("iframe");
   t.frame.setAttribute("allow", "fullscreen; clipboard-read; clipboard-write");
-  t.frame.setAttribute("referrerpolicy", "no-referrer");
   t.frame.addEventListener("load", () => onFrameLoad(t));
   t.frame.addEventListener("error", () => { t.loading = false; render(t); if (!t.isDirect) Wisp.reportFailure(); });
   el.view.appendChild(t.frame);
@@ -1465,8 +1482,13 @@ function onFrameLoad(t) {
       t.title = d.title || hostOf(t.url);
       t.displayUrl = t.url;
     }
-    if (!t.isDirect && d.body && d.body.children.length < 6 && /scramjet|bare-?mux|wisp|502 bad gateway|504 gateway|proxy error/i.test((d.title || "") + " " + (d.body.textContent || ""))) {
-      Wisp.reportFailure();
+    if (!t.isDirect && d.body) {
+      const errText = (d.title || "") + " " + (d.body.textContent || "");
+      if (/MuxTaskEnded|hyper_util|Multiplexor task ended/i.test(errText)) {
+        Wisp.reportFailure(true);
+      } else if (d.body.children.length < 6 && /scramjet|bare-?mux|wisp|502 bad gateway|504 gateway|proxy error/i.test(errText)) {
+        Wisp.reportFailure(false);
+      }
     }
   } catch {}
   render(t);

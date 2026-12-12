@@ -4,7 +4,7 @@ const DEFAULT_APPS = [
 {
     id: 'app-movie',
     name: 'TV & Movies',
-    url: 'https://thecineby.org?glat-popblock=1',
+    url: 'https://cineby.ws?glat-popblock=1',
     cat: 'notneeded',
     iconUrl: 'https://cineby.tech/cineby-logo.webp',
     resolution: 100
