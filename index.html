@@ -431,6 +431,10 @@ dialog select{background:var(--omni-bg);color:var(--omni-fg);border:1px solid va
     <label for="adblock-chk">Ad &amp; Tracker Blocker</label>
     <input type="checkbox" id="adblock-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
   </div>
+  <div class="engine-row">
+    <label for="popblock-chk">Block All Popups</label>
+    <input type="checkbox" id="popblock-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
+  </div>
   <p>One Wisp URL per line, starting with <code>wss://</code>. Click any server below to switch to it.</p>
   <div id="srvlist"></div>
   <textarea id="srvtext" spellcheck="false" aria-label="Wisp server list"></textarea>
@@ -508,6 +512,7 @@ const CONFIG = {
   failuresBeforeSwitch: 2,
   engine: store.get("proxy.engine", "scramjet"), // "scramjet" or "uv"
   adblock: store.get("proxy.adblock", true),
+  blockPopups: store.get("proxy.blockPopups", false),
   paths: {
     scramjetDir: "/scram/",
     scramjetSw: "/sw-scramjet.js",
@@ -1245,7 +1250,8 @@ function ensureFrame(t, useProxy) {
 
 async function openApp(t, app) {
   if (!t) return;
-  const rawUrl = String(app.url || "").trim();
+  const pb = extractPopblockFlag(String(app.url || "").trim());
+  const rawUrl = pb.url;
   const useProxy = isHttpUrl(rawUrl);
 
   if (useProxy && (!proxyReady || !(await ensureSwAlive()))) {
@@ -1261,6 +1267,7 @@ async function openApp(t, app) {
   }
 
   ensureFrame(t, useProxy);
+  t.forcePopblockOrigin = pb.forced ? pb.origin : null;
   t.app = app;
   t.url = rawUrl;
   t.displayUrl = app.name;
@@ -1277,8 +1284,10 @@ async function openApp(t, app) {
 }
 
 async function go(t, input) {
-  const url = normalize(input);
-  if (!url) return;
+  const normalized = normalize(input);
+  if (!normalized) return;
+  const pb = extractPopblockFlag(normalized);
+  const url = pb.url;
   if (!proxyReady) {
     t.loading = true;
     render(t);
@@ -1291,6 +1300,8 @@ async function go(t, input) {
     }
   }
   ensureFrame(t, true);
+  if (pb.forced) t.forcePopblockOrigin = pb.origin;
+  else if (t.forcePopblockOrigin && pb.origin !== t.forcePopblockOrigin) t.forcePopblockOrigin = null;
   t.app = null;
   t.url = url;
   t.displayUrl = url;
@@ -1300,7 +1311,35 @@ async function go(t, input) {
   render(t);
 }
 
+function extractPopblockFlag(rawUrl) {
+  try {
+    const u = new URL(rawUrl, location.href);
+    if (u.searchParams.get("glat-popblock") === "1") {
+      u.searchParams.delete("glat-popblock");
+      return { url: u.href, forced: true, origin: u.origin };
+    }
+    return { url: rawUrl, forced: false, origin: u.origin };
+  } catch {
+    return { url: rawUrl, forced: false, origin: null };
+  }
+}
+
+function isPopblockActive(t, currentHref) {
+  if (CONFIG.blockPopups) return true;
+  if (!t || !t.forcePopblockOrigin) return false;
+  try {
+    const curOrigin = new URL(currentHref || t.url, location.href).origin;
+    return curOrigin === t.forcePopblockOrigin;
+  } catch {
+    return false;
+  }
+}
+
 function navigateCapturedUrl(t, rawUrl, baseHref) {
+  if (isPopblockActive(t, baseHref)) {
+    toast("Popup blocked");
+    return;
+  }
   if (!rawUrl || rawUrl === "about:blank" || /^javascript:/i.test(rawUrl)) return;
   let resolved = rawUrl;
   try { resolved = new URL(rawUrl, baseHref || location.href).href; } catch {}
@@ -1318,7 +1357,7 @@ function installPopupInterceptor(t, w, d) {
   if (w._glatinumPopupHooked) return;
   w._glatinumPopupHooked = true;
 
-  // Intercept window.open(...) and keep navigation inside this tab
+  // Intercept window.open(...): block completely if popblock is active, otherwise keep in tab
   const makeStubWindow = () => {
     const locObj = {
       replace: u => navigateCapturedUrl(t, u, w.location.href),
@@ -1338,6 +1377,10 @@ function installPopupInterceptor(t, w, d) {
 
   try {
     w.open = function(url) {
+      if (isPopblockActive(t, w.location.href)) {
+        toast("Popup blocked");
+        return null;
+      }
       if (url && String(url).trim() && String(url).trim() !== "about:blank") {
         navigateCapturedUrl(t, String(url), w.location.href);
       }
@@ -1360,14 +1403,20 @@ function installPopupInterceptor(t, w, d) {
     navigateCapturedUrl(t, a.href, w.location.href);
   }, true);
 
-  // Keep target="_blank" form submissions inside the same frame
+  // Block or contain target="_blank" form submissions
   d.addEventListener("submit", e => {
     const form = e.target;
     if (!form || form.tagName !== "FORM") return;
     const baseTarget = (d.querySelector("base[target]") || {}).target || "";
     const target = (form.getAttribute("target") || baseTarget || "").toLowerCase();
     if (target && target !== "_self") {
-      form.setAttribute("target", "_self");
+      if (isPopblockActive(t, w.location.href)) {
+        e.preventDefault();
+        e.stopPropagation();
+        toast("Popup blocked");
+      } else {
+        form.setAttribute("target", "_self");
+      }
     }
   }, true);
 }
@@ -1541,6 +1590,7 @@ function renderServerList() {
 function openSettings() {
   $("#engine-sel").value = CONFIG.engine;
   $("#adblock-chk").checked = !!CONFIG.adblock;
+  $("#popblock-chk").checked = !!CONFIG.blockPopups;
   $("#srvtext").value = Wisp.servers.join("\n");
   renderServerList();
   dlg.showModal();
@@ -1561,6 +1611,8 @@ $("#dsave").onclick = async () => {
   const abEnabled = $("#adblock-chk").checked;
   const abChanged = abEnabled !== CONFIG.adblock;
   await syncAdBlock(abEnabled);
+  CONFIG.blockPopups = $("#popblock-chk").checked;
+  store.set("proxy.blockPopups", CONFIG.blockPopups);
   const newEngine = $("#engine-sel").value;
   const engineChanged = newEngine !== CONFIG.engine;
   if (engineChanged) {
@@ -1659,6 +1711,7 @@ let initPromise;
 const initProxyOnce = () => (initPromise ||= initProxy().then(() => { initPromise = proxyReady ? initPromise : null; }));
 const params = new URLSearchParams(location.search);
 const startUrl = params.get("url");
+if (params.get("glat-popblock") === "1") CONFIG.blockPopups = true;
 const fv = (params.get("fullviewport") || "").toLowerCase();
 if (fv === "true" || fv === "1") document.body.classList.add("fv");
 const topLevel = ["true", "1"].includes((params.get("topLevel") || "").toLowerCase());
