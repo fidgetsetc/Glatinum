@@ -4,16 +4,19 @@
   
 
   <script type="application/ecmascript">
-    fetch("main.html")
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.text();
-      })
-      .then(function (html) {
-        document.getElementById("frame").srcdoc = html;
-      })
-      .catch(function (err) {
-        console.error("Failed to load main.html:", err);
-      });
+    window.addEventListener("DOMContentLoaded", function () {
+      var frame = document.getElementsByTagNameNS("http://www.w3.org/1999/xhtml", "iframe")[0];
+      fetch("main.html")
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.text();
+        })
+        .then(function (html) {
+          frame.srcdoc = html;
+        })
+        .catch(function (err) {
+          console.error("Failed to load main.html:", err);
+        });
+    });
   </script>
 </svg>
