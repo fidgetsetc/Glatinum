@@ -119,6 +119,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 #sidebar.collapsed .tab .t,#sidebar.collapsed .tab .x{display:none}
 .fav{width:18px;height:18px;flex:none;border-radius:50%;background:#5f6368;display:grid;place-items:center;font-size:10px;font-weight:600;color:#fff;overflow:hidden}
 .fav img{width:100%;height:100%;object-fit:cover;display:block}
+.tab.loading .fav{border:2px solid var(--ac);border-top-color:transparent;background:transparent!important;color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 
 #sidebar-bottom{
   padding:8px;
@@ -317,11 +319,17 @@ dialog h2{margin:0 0 4px;font-size:18px;font-weight:500}
 dialog h3{margin:16px 0 8px;font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.4px}
 dialog p{margin:0 0 12px;color:var(--fg2)}
 dialog textarea{width:100%;height:120px;background:var(--omni-bg);color:var(--omni-fg);border:1px solid var(--border);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
-.srv{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12px;border-bottom:1px solid var(--border)}
+dialog select{background:var(--omni-bg);color:var(--omni-fg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font:inherit}
+.engine-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 12px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.srv{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:12px;border-bottom:1px solid var(--border);width:100%;text-align:left;border-radius:6px}
+.srv:hover{background:var(--tab-hover)}
 .srv .d{width:8px;height:8px;border-radius:50%;background:#5f6368;flex:none}
 .srv.up .d{background:var(--ok)}.srv.down .d{background:var(--bad)}.srv.cur{color:var(--ac)}
 .srv code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srv .lat{color:var(--fg2);font-variant-numeric:tabular-nums}
 .row{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.row.split{justify-content:space-between}
+.row-grp{display:flex;gap:8px;flex-wrap:wrap}
 .btn{padding:8px 14px;border-radius:18px;color:var(--ac);font-weight:500}
 .btn:hover{background:rgba(138,180,248,.14)}
 .btn.p{background:var(--ac);color:#202124}
@@ -366,7 +374,7 @@ dialog textarea{width:100%;height:120px;background:var(--omni-bg);color:var(--om
 
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8eaed;color:#202124;padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
 #toast.on{opacity:1}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -411,13 +419,26 @@ dialog textarea{width:100%;height:120px;background:var(--omni-bg);color:var(--om
 </div>
 
 <dialog id="dlg">
-  <h2>Wisp servers</h2>
-  <p>One URL per line, starting with wss://. If the active server stops responding, the browser switches to the next one.</p>
+  <h2>Wisp &amp; Proxy Settings</h2>
+  <div class="engine-row">
+    <label for="engine-sel">Proxy Engine</label>
+    <select id="engine-sel">
+      <option value="scramjet">Scramjet</option>
+      <option value="uv">Ultraviolet (UV)</option>
+    </select>
+  </div>
+  <p>One Wisp URL per line, starting with <code>wss://</code>. Click any server below to switch to it.</p>
   <div id="srvlist"></div>
   <textarea id="srvtext" spellcheck="false" aria-label="Wisp server list"></textarea>
-  <div class="row">
-    <button class="btn" id="dcancel">Cancel</button>
-    <button class="btn p" id="dsave">Save and reconnect</button>
+  <div class="row split">
+    <div class="row-grp">
+      <button class="btn sec" id="dtest">Test all</button>
+      <button class="btn sec" id="dreset">Reset defaults</button>
+    </div>
+    <div class="row-grp">
+      <button class="btn" id="dcancel">Cancel</button>
+      <button class="btn p" id="dsave">Save and reconnect</button>
+    </div>
   </div>
 </dialog>
 
@@ -455,6 +476,17 @@ dialog textarea{width:100%;height:120px;background:var(--omni-bg);color:var(--om
 <script src="constants.js" onerror="console.warn('constants.js not found, using empty app list')"></script>
 
 <script>
+/* ============ HELPERS ============ */
+const $ = s => document.querySelector(s);
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2800); };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Failed to load " + src)); document.head.appendChild(s); });
+const APPS = typeof DEFAULT_APPS !== "undefined" && Array.isArray(DEFAULT_APPS) ? DEFAULT_APPS : [];
+const isHttpUrl = u => /^https?:\/\//i.test(String(u || "").trim());
+
 /* ============ CONFIG ============ */
 const CONFIG = {
   searchUrl: "https://duckduckgo.com/?q=",
@@ -465,12 +497,12 @@ const CONFIG = {
     "wss://edu.science.nischalchhetri.com.np/connection/",
     "wss://librarybooks.birdriver.org/connection/",
     "wss://math-garden-learning.hndifhidalgo.gob.mx/connection/",
-    "https://wisp.mercurywork.shop/",
+    "wss://wisp.mercurywork.shop/",
   ],
   probeTimeoutMs: 4000,
   healthCheckMs: 15000,
   failuresBeforeSwitch: 2,
-  engine: "scramjet", // "scramjet" or "uv"
+  engine: store.get("proxy.engine", "scramjet"), // "scramjet" or "uv"
   paths: {
     scramjetDir: "/scram/",
     scramjetSw: "/sw-scramjet.js",
@@ -482,17 +514,6 @@ const CONFIG = {
     transport: "/epoxy/index.mjs"
   }
 };
-
-/* ============ HELPERS ============ */
-const $ = s => document.querySelector(s);
-const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2800); };
-const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
-};
-const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Failed to load " + src)); document.head.appendChild(s); });
-const APPS = typeof DEFAULT_APPS !== "undefined" && Array.isArray(DEFAULT_APPS) ? DEFAULT_APPS : [];
-const isHttpUrl = u => /^https?:\/\//i.test(String(u || "").trim());
 
 /* ============ CHROME THEMES & NTP BACKGROUNDS ============ */
 const BUILTIN_THEMES = [
@@ -611,7 +632,7 @@ function isLightRgb(val) {
 const ThemeMgr = {
   customThemes: store.get("glatinum.customThemes", []),
   activeThemeId: store.get("glatinum.activeThemeId", "glatinum-dark"),
-  ntpBg: store.get("glatinum.ntpBg", null), // { type: 'image'|'gradient'|'none', value: string, label: string }
+  ntpBg: store.get("glatinum.ntpBg", null),
 
   get allThemes() {
     return [...BUILTIN_THEMES, ...this.customThemes];
@@ -786,6 +807,7 @@ const Wisp = {
   servers: store.get("wisp.servers", CONFIG.wispServers),
   index: 0,
   health: {},
+  latency: {},
   fails: 0,
   conn: null,
   timer: null,
@@ -793,12 +815,35 @@ const Wisp = {
 
   probe(url) {
     return new Promise(resolve => {
+      if (!/^wss?:\/\//i.test(url)) return resolve({ ok: false, rtt: null });
       let done = false, ws;
-      const finish = ok => { if (done) return; done = true; clearTimeout(to); try { ws && ws.close(); } catch {} resolve(ok); };
+      const t0 = performance.now();
+      const finish = ok => {
+        if (done) return;
+        done = true;
+        clearTimeout(to);
+        const rtt = ok ? Math.round(performance.now() - t0) : null;
+        try { ws && ws.close(); } catch {}
+        resolve({ ok, rtt });
+      };
       const to = setTimeout(() => finish(false), CONFIG.probeTimeoutMs);
-      try { ws = new WebSocket(url); ws.onopen = () => finish(true); ws.onerror = () => finish(false); ws.onclose = () => finish(false); }
-      catch { finish(false); }
+      try {
+        ws = new WebSocket(url);
+        ws.onopen = () => finish(true);
+        ws.onerror = () => finish(false);
+        ws.onclose = () => finish(false);
+      } catch { finish(false); }
     });
+  },
+
+  async probeAll() {
+    const results = await Promise.all(this.servers.map(async (url, idx) => {
+      const res = await this.probe(url);
+      this.health[url] = res.ok ? "up" : "down";
+      this.latency[url] = res.rtt;
+      return { idx, url, ...res };
+    }));
+    return results;
   },
 
   get current() { return this.servers[this.index]; },
@@ -807,51 +852,124 @@ const Wisp = {
     await this.conn.setTransport(CONFIG.paths.transport, [{ wisp: url }]);
   },
 
-  async rotate(from = this.index + 1, silent = false) {
+  async selectServer(idx, { silent = false, reload = false } = {}) {
+    if (idx < 0 || idx >= this.servers.length) return false;
+    const url = this.servers[idx];
+    this.switching = true;
+    setStatus("Connecting to " + hostOf(url) + "…", "");
+    const { ok, rtt } = await this.probe(url);
+    this.health[url] = ok ? "up" : "down";
+    this.latency[url] = rtt;
+    if (!ok) {
+      this.switching = false;
+      setStatus("Server unreachable", "bad");
+      if (!silent) toast(hostOf(url) + " is unreachable");
+      return false;
+    }
+    try {
+      await this.apply(url);
+    } catch {
+      this.health[url] = "down";
+      this.switching = false;
+      return false;
+    }
+    const changed = idx !== this.index;
+    this.index = idx;
+    this.fails = 0;
+    this.switching = false;
+    store.set("wisp.lastGood", url);
+    setStatus(hostOf(url), "ok");
+    if (changed && !silent) toast("Switched to " + hostOf(url));
+    if (reload) reloadActive();
+    return true;
+  },
+
+  async rotate(preferredIdx = null, silent = false, reload = false, preProbed = null) {
     if (this.switching) return false;
     this.switching = true;
     setStatus("Switching server…", "");
-    const n = this.servers.length;
-    for (let i = 0; i < n; i++) {
-      const idx = (from + i) % n, url = this.servers[idx];
-      const ok = await this.probe(url);
-      this.health[url] = ok ? "up" : "down";
-      if (ok) {
-        try { await this.apply(url); } catch (e) { this.health[url] = "down"; continue; }
-        const changed = idx !== this.index;
-        this.index = idx; this.fails = 0; this.switching = false;
-        setStatus(hostOf(url), "ok");
-        if (changed && !silent) { toast("Switched to " + hostOf(url)); reloadActive(); }
-        return true;
+    try {
+      const results = preProbed || await this.probeAll();
+      const healthy = results.filter(r => r.ok);
+      if (!healthy.length) {
+        setStatus("No server reachable", "bad");
+        if (!silent) toast("All Wisp servers are down. Retrying…");
+        return false;
       }
+
+      const lastGood = store.get("wisp.lastGood", null);
+      healthy.sort((a, b) => {
+        if (preferredIdx !== null) {
+          if (a.idx === preferredIdx) return -1;
+          if (b.idx === preferredIdx) return 1;
+        } else if (silent && lastGood) {
+          if (a.url === lastGood) return -1;
+          if (b.url === lastGood) return 1;
+        }
+        return (a.rtt ?? 9999) - (b.rtt ?? 9999);
+      });
+
+      for (const candidate of healthy) {
+        try {
+          await this.apply(candidate.url);
+          const changed = candidate.idx !== this.index;
+          this.index = candidate.idx;
+          this.fails = 0;
+          store.set("wisp.lastGood", candidate.url);
+          setStatus(hostOf(candidate.url), "ok");
+          if (changed && !silent) toast("Switched to " + hostOf(candidate.url));
+          if (changed && reload) reloadActive();
+          return true;
+        } catch {
+          this.health[candidate.url] = "down";
+        }
+      }
+      setStatus("No server reachable", "bad");
+      if (!silent) toast("All Wisp servers failed to connect.");
+      return false;
+    } finally {
+      this.switching = false;
     }
-    this.switching = false;
-    setStatus("No server reachable", "bad");
-    if (!silent) toast("All Wisp servers are down. Retrying…");
-    return false;
+  },
+
+  async checkCurrent() {
+    if (this.switching || !this.current || !this.conn) return;
+    if (document.hidden) return;
+    const hasProxiedTab = tabs.some(t => t.frame && !t.isDirect);
+    if (!hasProxiedTab) return;
+
+    const { ok, rtt } = await this.probe(this.current);
+    this.health[this.current] = ok ? "up" : "down";
+    this.latency[this.current] = rtt;
+    if (ok) {
+      this.fails = 0;
+      setStatus(hostOf(this.current), "ok");
+      return;
+    }
+    this.fails++;
+    if (this.fails >= CONFIG.failuresBeforeSwitch) {
+      await this.rotate(null, false, true);
+    }
   },
 
   startMonitor() {
     clearInterval(this.timer);
-    this.timer = setInterval(async () => {
-      if (this.switching) return;
-      const ok = await this.probe(this.current);
-      this.health[this.current] = ok ? "up" : "down";
-      if (ok) { this.fails = 0; setStatus(hostOf(this.current), "ok"); return; }
-      this.fails++;
-      if (this.fails >= CONFIG.failuresBeforeSwitch || this.servers.length > 1 && this.fails >= 1 && !(await this.probe(this.current))) {
-        await this.rotate();
-      }
-    }, CONFIG.healthCheckMs);
+    this.timer = setInterval(() => this.checkCurrent(), CONFIG.healthCheckMs);
   },
 
   async reportFailure() {
     if (this.switching) return;
-    if (!(await this.probe(this.current))) { this.health[this.current] = "down"; await this.rotate(); }
+    const { ok } = await this.probe(this.current);
+    if (!ok) {
+      this.health[this.current] = "down";
+      this.latency[this.current] = null;
+      await this.rotate(null, false, true);
+    }
   }
 };
 const hostOf = u => { try { return new URL(u).host; } catch { return u; } };
 function setStatus(text, cls) { const s = $("#status"); if (!s) return; s.className = cls; s.querySelector("span").textContent = text; }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && proxyReady) Wisp.checkCurrent(); });
 
 /* ============ PROXY SETUP ============ */
 let proxyReady = false;
@@ -859,6 +977,10 @@ const Scram = { controller: null };
 async function initProxy() {
   try {
     if (!("serviceWorker" in navigator)) throw new Error("Service workers need HTTPS (or localhost).");
+
+    // Start probing Wisp servers in parallel with loading engine scripts & WASM
+    const probePromise = Wisp.probeAll();
+
     if (CONFIG.engine === "scramjet") {
       await loadScript(CONFIG.paths.scramjetDir + "scramjet.all.js");
     } else {
@@ -889,7 +1011,17 @@ async function initProxy() {
         else if (sw.state === "redundant") { clearTimeout(t); reject(new Error("Service worker failed to install")); }
       });
     });
-    const ok = await Wisp.rotate(0, true);
+
+    // On first install, wait briefly for clients.claim() to attach controller
+    if (!navigator.serviceWorker.controller) {
+      await new Promise(resolve => {
+        const t = setTimeout(resolve, 2000);
+        navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(t); resolve(); }, { once: true });
+      });
+    }
+
+    const preProbed = await probePromise;
+    const ok = await Wisp.rotate(null, true, false, preProbed);
     proxyReady = ok;
     Wisp.startMonitor();
     if (!ok) toast("No Wisp server reachable. Edit the list in settings.");
@@ -988,7 +1120,7 @@ function buildNtpApps(t) {
 }
 
 function newTab(url) {
-  const t = { id: nextId++, title: "New Tab", url: "", displayUrl: "", app: null, isDirect: false, frame: null, sj: null, ntp: null, btn: null };
+  const t = { id: nextId++, title: "New Tab", url: "", displayUrl: "", app: null, isDirect: false, loading: false, frame: null, sj: null, ntp: null, btn: null };
   t.ntp = document.createElement("div");
   t.ntp.className = "ntp hide";
   t.ntp.innerHTML = `<h1>Glatinum</h1>
@@ -1015,14 +1147,14 @@ function newTab(url) {
 }
 
 function ensureFrame(t, useProxy) {
-  // Recreate iframe if switching between direct mode and proxied mode
   if (t.frame && t.isDirect === !useProxy) return;
   if (t.frame) { t.frame.remove(); t.frame = null; t.sj = null; }
   t.isDirect = !useProxy;
   t.frame = document.createElement("iframe");
   t.frame.setAttribute("allow", "fullscreen; clipboard-read; clipboard-write");
+  t.frame.setAttribute("referrerpolicy", "no-referrer");
   t.frame.addEventListener("load", () => onFrameLoad(t));
-  t.frame.addEventListener("error", () => { if (!t.isDirect) Wisp.reportFailure(); });
+  t.frame.addEventListener("error", () => { t.loading = false; render(t); if (!t.isDirect) Wisp.reportFailure(); });
   el.view.appendChild(t.frame);
   if (useProxy && CONFIG.engine === "scramjet") {
     t.sj = Scram.controller.createFrame(t.frame);
@@ -1034,17 +1166,21 @@ function ensureFrame(t, useProxy) {
   }
 }
 
-function openApp(t, app) {
+async function openApp(t, app) {
   if (!t) return;
   const rawUrl = String(app.url || "").trim();
   const useProxy = isHttpUrl(rawUrl);
 
-  if (useProxy && !proxyReady && !Wisp.switching) {
-    initProxyOnce().then(() => {
-      if (proxyReady) openApp(t, app);
-      else toast("Proxy isn't ready. Check your Wisp servers.");
-    });
-    return;
+  if (useProxy && !proxyReady) {
+    t.loading = true;
+    render(t);
+    await initProxyOnce();
+    if (!proxyReady) {
+      t.loading = false;
+      render(t);
+      toast("Proxy isn't ready. Check your Wisp servers.");
+      return;
+    }
   }
 
   ensureFrame(t, useProxy);
@@ -1052,6 +1188,7 @@ function openApp(t, app) {
   t.url = rawUrl;
   t.displayUrl = app.name;
   t.title = app.name;
+  t.loading = true;
 
   if (useProxy) {
     if (CONFIG.engine === "scramjet") t.sj.go(rawUrl);
@@ -1062,37 +1199,53 @@ function openApp(t, app) {
   render(t);
 }
 
-function go(t, input) {
+async function go(t, input) {
   const url = normalize(input);
   if (!url) return;
-  if (!proxyReady && !Wisp.switching) {
-    initProxyOnce().then(() => { if (proxyReady) go(t, input); else toast("Proxy isn't ready. Check your Wisp servers."); });
-    return;
+  if (!proxyReady) {
+    t.loading = true;
+    render(t);
+    await initProxyOnce();
+    if (!proxyReady) {
+      t.loading = false;
+      render(t);
+      toast("Proxy isn't ready. Check your Wisp servers.");
+      return;
+    }
   }
   ensureFrame(t, true);
   t.app = null;
   t.url = url;
   t.displayUrl = url;
   t.title = hostOf(url);
+  t.loading = true;
   if (CONFIG.engine === "scramjet") t.sj.go(url); else t.frame.src = proxify(url);
   render(t);
 }
 
 function onFrameLoad(t) {
+  t.loading = false;
   try {
     const w = t.frame.contentWindow, d = w.document;
     if (!t.isDirect && CONFIG.engine !== "scramjet") {
       t.url = unproxify(w.location.href);
+      if (!t.uvHooked) {
+        t.uvHooked = true;
+        w.addEventListener("popstate", () => {
+          try { t.url = unproxify(w.location.href); if (!t.app) t.displayUrl = t.url; render(t); } catch {}
+        });
+      }
     }
     if (t.app) {
-      // Keep the URL bar and tab title set to the app/page name
       t.title = t.app.name;
       t.displayUrl = t.app.name;
     } else {
       t.title = d.title || hostOf(t.url);
       t.displayUrl = t.url;
     }
-    if (!t.isDirect && /error|failed|timed out/i.test(d.title || "") && d.body && d.body.children.length < 6) Wisp.reportFailure();
+    if (!t.isDirect && d.body && d.body.children.length < 6 && /scramjet|bare-?mux|wisp|502 bad gateway|504 gateway|proxy error/i.test((d.title || "") + " " + (d.body.textContent || ""))) {
+      Wisp.reportFailure();
+    }
   } catch {}
   render(t);
 }
@@ -1115,6 +1268,7 @@ function closeTab(id) {
 function render(t) {
   const on = t.id === activeId;
   t.btn.classList.toggle("active", on);
+  t.btn.classList.toggle("loading", !!t.loading);
   t.btn.setAttribute("aria-selected", on);
   t.btn.querySelector(".t").textContent = t.frame ? t.title : "New Tab";
   const f = t.btn.querySelector(".fav");
@@ -1143,7 +1297,18 @@ function syncLocation(t) {
   } catch {}
 }
 function updateNav() { const t = cur(); const has = t && t.frame; $("#ext").disabled = !has || t.isDirect; $("#back").disabled = !has; $("#fwd").disabled = !has; $("#reload").disabled = !has; }
-function reloadActive() { const t = cur(); if (t && t.frame) { try { t.frame.contentWindow.location.reload(); } catch { t.frame.src = t.frame.src; } } }
+function reloadActive() {
+  const t = cur();
+  if (!t || !t.frame) return;
+  t.loading = true;
+  render(t);
+  try {
+    t.frame.contentWindow.location.reload();
+  } catch {
+    if (!t.isDirect && CONFIG.engine === "scramjet" && t.sj && t.url) t.sj.go(t.url);
+    else t.frame.src = t.frame.src;
+  }
+}
 
 /* ============ EVENTS ============ */
 el.newtab.onclick = () => newTab();
@@ -1153,7 +1318,13 @@ el.url.addEventListener("focus", () => el.url.select());
 $("#back").onclick = () => { try { cur().frame.contentWindow.history.back(); } catch {} };
 $("#fwd").onclick = () => { try { cur().frame.contentWindow.history.forward(); } catch {} };
 $("#reload").onclick = reloadActive;
-const topUrl = url => CONFIG.engine === "scramjet" ? location.origin + "/scramjet/" + encodeURIComponent(url) : proxify(url);
+const topUrl = url => {
+  if (CONFIG.engine === "scramjet") {
+    if (Scram.controller && typeof Scram.controller.encodeUrl === "function") return location.origin + Scram.controller.encodeUrl(url);
+    return location.origin + "/scramjet/" + encodeURIComponent(url);
+  }
+  return proxify(url);
+};
 $("#ext").onclick = () => {
   const t = cur();
   if (!t || !t.frame || !t.url) return toast("Load a page first");
@@ -1168,21 +1339,66 @@ document.addEventListener("keydown", e => {
 
 /* Settings dialog */
 const dlg = $("#dlg");
+function renderServerList() {
+  const listEl = $("#srvlist");
+  listEl.innerHTML = "";
+  Wisp.servers.forEach((u, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `srv ${Wisp.health[u] || ""} ${i === Wisp.index ? "cur" : ""}`;
+    const dot = document.createElement("i");
+    dot.className = "d";
+    const code = document.createElement("code");
+    code.textContent = u;
+    const lat = document.createElement("span");
+    lat.className = "lat";
+    const rtt = Wisp.latency[u];
+    lat.textContent = rtt != null ? `${rtt} ms` : (Wisp.health[u] === "down" ? "down" : "unchecked");
+    const badge = document.createElement("span");
+    badge.textContent = i === Wisp.index ? "active" : "";
+    btn.append(dot, code, lat, badge);
+    btn.onclick = async () => {
+      if (!Wisp.conn) return;
+      const ok = await Wisp.selectServer(i, { reload: true });
+      if (ok) renderServerList();
+    };
+    listEl.appendChild(btn);
+  });
+}
 function openSettings() {
+  $("#engine-sel").value = CONFIG.engine;
   $("#srvtext").value = Wisp.servers.join("\n");
-  $("#srvlist").innerHTML = Wisp.servers.map((u, i) =>
-    `<div class="srv ${Wisp.health[u] || ""} ${i === Wisp.index ? "cur" : ""}"><i class="d"></i><code>${u.replace(/[<>&]/g, "")}</code><span>${i === Wisp.index ? "active" : Wisp.health[u] || "unchecked"}</span></div>`).join("");
+  renderServerList();
   dlg.showModal();
 }
 $("#status").onclick = openSettings;
 $("#menu").onclick = openSettings;
 $("#dcancel").onclick = () => dlg.close();
+$("#dtest").onclick = async () => {
+  toast("Testing Wisp servers…");
+  await Wisp.probeAll();
+  renderServerList();
+};
+$("#dreset").onclick = () => {
+  $("#srvtext").value = CONFIG.wispServers.join("\n");
+  toast("Defaults restored in editor. Click Save to apply.");
+};
 $("#dsave").onclick = async () => {
+  const newEngine = $("#engine-sel").value;
+  const engineChanged = newEngine !== CONFIG.engine;
+  if (engineChanged) {
+    store.set("proxy.engine", newEngine);
+  }
   const list = $("#srvtext").value.split("\n").map(s => s.trim()).filter(s => /^wss?:\/\//i.test(s));
   if (!list.length) return toast("Add at least one wss:// URL");
-  Wisp.servers = list; Wisp.index = 0; Wisp.health = {}; store.set("wisp.servers", list);
+  Wisp.servers = list; Wisp.index = 0; Wisp.health = {}; Wisp.latency = {}; store.set("wisp.servers", list);
   dlg.close();
-  if (Wisp.conn) { await Wisp.rotate(0); }
+  if (engineChanged) {
+    toast("Switching proxy engine…");
+    location.reload();
+    return;
+  }
+  if (Wisp.conn) { await Wisp.rotate(0, false, true); }
 };
 
 /* Theme & Background dialog */
