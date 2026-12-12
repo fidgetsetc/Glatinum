@@ -427,6 +427,10 @@ dialog select{background:var(--omni-bg);color:var(--omni-fg);border:1px solid va
       <option value="uv">Ultraviolet (UV)</option>
     </select>
   </div>
+  <div class="engine-row">
+    <label for="adblock-chk">Ad &amp; Tracker Blocker</label>
+    <input type="checkbox" id="adblock-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
+  </div>
   <p>One Wisp URL per line, starting with <code>wss://</code>. Click any server below to switch to it.</p>
   <div id="srvlist"></div>
   <textarea id="srvtext" spellcheck="false" aria-label="Wisp server list"></textarea>
@@ -503,6 +507,7 @@ const CONFIG = {
   healthCheckMs: 15000,
   failuresBeforeSwitch: 2,
   engine: store.get("proxy.engine", "scramjet"), // "scramjet" or "uv"
+  adblock: store.get("proxy.adblock", true),
   paths: {
     scramjetDir: "/scram/",
     scramjetSw: "/sw-scramjet.js",
@@ -991,8 +996,22 @@ async function ensureSwAlive() {
   return true;
 }
 
+async function syncAdBlock(enabled) {
+  CONFIG.adblock = !!enabled;
+  store.set("proxy.adblock", CONFIG.adblock);
+  try {
+    const cache = await caches.open("glatinum-settings");
+    await cache.put("/__glatinum_adblock", new Response(CONFIG.adblock ? "1" : "0"));
+  } catch {}
+  try {
+    const sw = (swReg && swReg.active) || navigator.serviceWorker.controller;
+    if (sw) sw.postMessage({ type: "adblock", enabled: CONFIG.adblock });
+  } catch {}
+}
+
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    syncAdBlock(CONFIG.adblock);
     if (proxyReady && Wisp.conn && Wisp.current) {
       Wisp.apply(Wisp.current).catch(() => {});
     }
@@ -1064,6 +1083,7 @@ async function initProxy() {
       });
     }
 
+    await syncAdBlock(CONFIG.adblock);
     const preProbed = await probePromise;
     const ok = await Wisp.rotate(null, true, false, preProbed);
     proxyReady = ok;
@@ -1077,7 +1097,20 @@ async function initProxy() {
 }
 const proxify = url => location.origin + __uv$config.prefix + __uv$config.encodeUrl(url);
 const unproxify = href => {
-  try { const p = location.origin + __uv$config.prefix; return href.startsWith(p) ? __uv$config.decodeUrl(href.slice(p.length)) : href; } catch { return href; }
+  try {
+    if (CONFIG.engine === "scramjet") {
+      const sjPrefix = location.origin + ((Scram.controller && Scram.controller.prefix) || "/scramjet/");
+      if (href.startsWith(sjPrefix)) {
+        if (Scram.controller && typeof Scram.controller.decodeUrl === "function") {
+          return Scram.controller.decodeUrl(href);
+        }
+        return decodeURIComponent(href.slice(sjPrefix.length));
+      }
+      return href;
+    }
+    const p = location.origin + __uv$config.prefix;
+    return href.startsWith(p) ? __uv$config.decodeUrl(href.slice(p.length)) : href;
+  } catch { return href; }
 };
 
 /* ============ BOOKMARKS BAR (APPS FROM constants.js) ============ */
@@ -1267,10 +1300,106 @@ async function go(t, input) {
   render(t);
 }
 
+function navigateCapturedUrl(t, rawUrl, baseHref) {
+  if (!rawUrl || rawUrl === "about:blank" || /^javascript:/i.test(rawUrl)) return;
+  let resolved = rawUrl;
+  try { resolved = new URL(rawUrl, baseHref || location.href).href; } catch {}
+  const target = unproxify(resolved);
+  if (t.isDirect && !isHttpUrl(target)) {
+    t.loading = true;
+    t.frame.src = resolved;
+    render(t);
+    return;
+  }
+  go(t, target);
+}
+
+function installPopupInterceptor(t, w, d) {
+  if (w._glatinumPopupHooked) return;
+  w._glatinumPopupHooked = true;
+
+  // Intercept window.open(...) and keep navigation inside this tab
+  const makeStubWindow = () => {
+    const locObj = {
+      replace: u => navigateCapturedUrl(t, u, w.location.href),
+      assign: u => navigateCapturedUrl(t, u, w.location.href),
+    };
+    Object.defineProperty(locObj, "href", {
+      get: () => t.url || w.location.href,
+      set: u => navigateCapturedUrl(t, u, w.location.href),
+    });
+    const stub = { closed: false, focus() {}, blur() {}, close() {} };
+    Object.defineProperty(stub, "location", {
+      get: () => locObj,
+      set: u => navigateCapturedUrl(t, u, w.location.href),
+    });
+    return stub;
+  };
+
+  try {
+    w.open = function(url) {
+      if (url && String(url).trim() && String(url).trim() !== "about:blank") {
+        navigateCapturedUrl(t, String(url), w.location.href);
+      }
+      return makeStubWindow();
+    };
+  } catch {}
+
+  // Intercept target="_blank" (or non-_self) link clicks and Ctrl/Cmd/Shift-clicks
+  d.addEventListener("click", e => {
+    const a = e.target && e.target.closest ? e.target.closest("a[href], area[href]") : null;
+    if (!a) return;
+    const baseTarget = (d.querySelector("base[target]") || {}).target || "";
+    const target = (a.getAttribute("target") || baseTarget || "").toLowerCase();
+    const wantsNewTab = (target && target !== "_self") || e.ctrlKey || e.metaKey || e.shiftKey;
+    if (!wantsNewTab) return;
+    const href = a.getAttribute("href");
+    if (!href || href.startsWith("#") || /^javascript:/i.test(href)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    navigateCapturedUrl(t, a.href, w.location.href);
+  }, true);
+
+  // Keep target="_blank" form submissions inside the same frame
+  d.addEventListener("submit", e => {
+    const form = e.target;
+    if (!form || form.tagName !== "FORM") return;
+    const baseTarget = (d.querySelector("base[target]") || {}).target || "";
+    const target = (form.getAttribute("target") || baseTarget || "").toLowerCase();
+    if (target && target !== "_self") {
+      form.setAttribute("target", "_self");
+    }
+  }, true);
+}
+
+function installAdBlockCosmetics(d) {
+  if (!CONFIG.adblock || !d) return;
+  try {
+    if (d.getElementById("glatinum-ab")) return;
+    const style = d.createElement("style");
+    style.id = "glatinum-ab";
+    style.textContent = `
+      ins.adsbygoogle, .adsbygoogle,
+      [id^="google_ads_"], [id*="div-gpt-ad"],
+      [data-ad-slot], [data-ad-unit], [data-google-query-id],
+      iframe[src*="doubleclick.net"], iframe[src*="googlesyndication.com"],
+      iframe[id^="google_ads_iframe"], .ad-container, .ad-banner, .advertisement {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+        min-height: 0 !important;
+      }
+    `;
+    (d.head || d.documentElement).appendChild(style);
+  } catch {}
+}
+
 function onFrameLoad(t) {
   t.loading = false;
   try {
     const w = t.frame.contentWindow, d = w.document;
+    installPopupInterceptor(t, w, d);
+    installAdBlockCosmetics(d);
     if (!t.isDirect && CONFIG.engine !== "scramjet") {
       t.url = unproxify(w.location.href);
       if (!t.uvHooked) {
@@ -1411,6 +1540,7 @@ function renderServerList() {
 }
 function openSettings() {
   $("#engine-sel").value = CONFIG.engine;
+  $("#adblock-chk").checked = !!CONFIG.adblock;
   $("#srvtext").value = Wisp.servers.join("\n");
   renderServerList();
   dlg.showModal();
@@ -1428,6 +1558,9 @@ $("#dreset").onclick = () => {
   toast("Defaults restored in editor. Click Save to apply.");
 };
 $("#dsave").onclick = async () => {
+  const abEnabled = $("#adblock-chk").checked;
+  const abChanged = abEnabled !== CONFIG.adblock;
+  await syncAdBlock(abEnabled);
   const newEngine = $("#engine-sel").value;
   const engineChanged = newEngine !== CONFIG.engine;
   if (engineChanged) {
@@ -1443,6 +1576,7 @@ $("#dsave").onclick = async () => {
     return;
   }
   if (Wisp.conn) { await Wisp.rotate(0, false, true); }
+  else if (abChanged) { reloadActive(); }
 };
 
 /* Theme & Background dialog */

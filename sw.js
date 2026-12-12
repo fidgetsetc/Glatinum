@@ -5,6 +5,65 @@ importScripts("/uv/uv.sw.js");
 
 const uv = new UVServiceWorker();
 
+const AD_DOMAINS = new Set([
+  "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+  "googletagmanager.com", "google-analytics.com", "adservice.google.com",
+  "amazon-adsystem.com", "adnxs.com", "adsrvr.org", "criteo.com", "criteo.net",
+  "outbrain.com", "taboola.com", "pubmatic.com", "rubiconproject.com",
+  "openx.net", "casalemedia.com", "advertising.com", "scorecardresearch.com",
+  "quantserve.com", "moatads.com", "media.net", "bidswitch.net",
+  "sharethrough.com", "triplelift.com", "mgid.com", "revcontent.com",
+  "popads.net", "popcash.net", "propellerads.com", "exoclick.com",
+  "juicyads.com", "trafficjunky.net", "adsterra.com", "zedo.com",
+  "yieldmo.com", "smartadserver.com", "indexexchange.com", "33across.com",
+  "undertone.com", "sovrn.com", "spotxchange.com", "teads.tv",
+  "adsafeprotected.com", "demdex.net", "omtrdc.net", "krxd.net",
+  "bluekai.com", "rlcdn.com", "branch.io", "adjust.com", "appsflyer.com",
+  "mixpanel.com", "hotjar.com", "fullstory.com", "adcolony.com",
+  "applovin.com", "unityads.unity3d.com", "chartboost.com", "vungle.com",
+  "inmobi.com", "mopub.com", "adroll.com", "buysellads.com", "carbonads.com"
+]);
+
+const AD_PATH_RE = /(\/pagead\/|\/adserver\/|\/adsystem\/|\/ads\/|\/popunder|\/vast\.xml|doubleclick\.net|googlesyndication\.com)/i;
+
+let adblockEnabled = null;
+
+async function isAdblockEnabled() {
+  if (adblockEnabled !== null) return adblockEnabled;
+  try {
+    const cache = await caches.open("glatinum-settings");
+    const res = await cache.match("/__glatinum_adblock");
+    adblockEnabled = res ? (await res.text()) !== "0" : true;
+  } catch {
+    adblockEnabled = true;
+  }
+  return adblockEnabled;
+}
+
+function isBlockedUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    const host = u.hostname.toLowerCase();
+    const parts = host.split(".");
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (AD_DOMAINS.has(parts.slice(i).join("."))) return true;
+    }
+    return AD_PATH_RE.test(u.pathname + u.search);
+  } catch {
+    return false;
+  }
+}
+
+function getTargetUrl(event) {
+  try {
+    const prefix = location.origin + __uv$config.prefix;
+    if (event.request.url.startsWith(prefix)) {
+      return __uv$config.decodeUrl(event.request.url.slice(prefix.length));
+    }
+  } catch {}
+  return null;
+}
+
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
@@ -16,12 +75,26 @@ self.addEventListener("activate", event => {
 self.addEventListener("message", event => {
   if (event.data === "ping" && event.source) {
     event.source.postMessage("pong");
+  } else if (event.data && event.data.type === "adblock") {
+    adblockEnabled = !!event.data.enabled;
   }
 });
 
 async function handle(event) {
   try {
     if (typeof uv.route === "function" ? uv.route(event) : true) {
+      if (event.request.mode !== "navigate" && event.request.destination !== "document" && await isAdblockEnabled()) {
+        const target = getTargetUrl(event);
+        if (target && isBlockedUrl(target)) {
+          if (event.request.destination === "script") {
+            return new Response("", { status: 200, headers: { "Content-Type": "application/javascript" } });
+          }
+          if (event.request.destination === "style") {
+            return new Response("", { status: 200, headers: { "Content-Type": "text/css" } });
+          }
+          return new Response(null, { status: 204 });
+        }
+      }
       return await uv.fetch(event);
     }
     return await fetch(event.request);
