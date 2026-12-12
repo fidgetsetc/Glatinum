@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centered Responsive Scaling Iframe Wrapper</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #0f0f11;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .wrapper {
+            position: relative;
+            width: 1532px;
+            height: 707px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        iframe {
+            width: 1532px;
+            height: 707px;
+            flex-shrink: 0;
+            border: none;
+            background-color: #ffffff;
+            transform-origin: center center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper" id="wrapper">
+        <iframe src="./game/index.html" id="frame" title="Target Page"></iframe>
+    </div>
+
+    <script>
+        const frame = document.getElementById('frame');
+
+        const BASE_WIDTH = 1532;
+        const BASE_HEIGHT = 707;
+
+        function scaleIframe() {
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+
+            const scaleX = windowWidth / BASE_WIDTH;
+            const scaleY = windowHeight / BASE_HEIGHT;
+
+            // Cover behavior: fills the entire viewport without stretching,
+            // cropping left/right on narrower screens and top/bottom on wider screens.
+            const scale = Math.max(scaleX, scaleY);
+
+            frame.style.transform = `scale(${scale})`;
+        }
+
+        window.addEventListener('resize', scaleIframe);
+        window.addEventListener('load', scaleIframe);
+        scaleIframe();
+    </script>
+</body>
+</html>

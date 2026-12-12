@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iframe Host</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #app-frame {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh; /* accounts for mobile browser chrome */
+      border: 0;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <iframe id="app-frame" title="Embedded app"></iframe>
+
+  <script>
+    // ---- Configuration -------------------------------------------------
+    const CONFIG = {
+      // Page to load inside the iframe (must be same-origin for script injection)
+      src: "main.html",
+
+      // Script injected into the iframe once it loads (same-origin path)
+      scriptPath: "../getruntime.js"
+    };
+
+    // ---- Forward query string AND hash to the iframe -------------------
+    // host.html?a=1#b=2  ->  main.html?a=1#b=2
+    const frame = document.getElementById("app-frame");
+    const url = new URL(CONFIG.src, window.location.href);
+    url.search = window.location.search;
+    url.hash = window.location.hash;
+
+    // ---- Inject script after the iframe document loads -----------------
+    frame.addEventListener("load", () => {
+      let win, doc;
+      try {
+        win = frame.contentWindow;
+        doc = frame.contentDocument;
+        if (!doc) throw new Error("No access to iframe document");
+      } catch (err) {
+        // Cross-origin iframes block DOM access, so injection is impossible.
+        console.error("Cannot inject script (cross-origin iframe?):", err);
+        return;
+      }
+
+      // If a redirect or the app itself dropped the params/hash, restore them
+      // before the injected script runs.
+      if (win.location.search !== window.location.search ||
+          win.location.hash !== window.location.hash) {
+        console.warn("Iframe lost its params; restoring.", {
+          iframe: win.location.href,
+          host: window.location.href
+        });
+        const restored = new URL(win.location.href);
+        restored.search = window.location.search;
+        restored.hash = window.location.hash;
+        win.history.replaceState(null, "", restored.toString());
+      }
+
+      const script = doc.createElement("script");
+      script.src = CONFIG.scriptPath;
+      script.async = true;
+      script.onload = () => console.log("Injected:", CONFIG.scriptPath);
+      script.onerror = () => console.error("Failed to load:", CONFIG.scriptPath);
+      (doc.head || doc.documentElement).appendChild(script);
+    });
+
+    frame.src = url.toString();
+  </script>
+</body>
+</html>
