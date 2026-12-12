@@ -1,7 +1,14 @@
 const DEFAULT_APPS = [
   /* ── Web ── */
-
   /* ── Office ── */
+{
+    id: 'app-movie',
+    name: 'TV & Movies',
+    url: 'https://cineby.tech/',
+    cat: 'notneeded',
+    iconUrl: 'https://cineby.tech/cineby-logo.webp',
+    resolution: 100
+  },
   {
     id: 'app-ppt',
     name: 'PPTX Maker (DeckCraft, like PowerPoint)',
