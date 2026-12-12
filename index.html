@@ -937,6 +937,7 @@ const Wisp = {
     if (document.hidden) return;
     const hasProxiedTab = tabs.some(t => t.frame && !t.isDirect);
     if (!hasProxiedTab) return;
+    await ensureSwAlive();
 
     const { ok, rtt } = await this.probe(this.current);
     this.health[this.current] = ok ? "up" : "down";
@@ -973,7 +974,30 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && pr
 
 /* ============ PROXY SETUP ============ */
 let proxyReady = false;
+let swReg = null;
 const Scram = { controller: null };
+
+async function ensureSwAlive() {
+  if (!("serviceWorker" in navigator)) return false;
+  const scope = CONFIG.engine === "scramjet" ? "/" : __uv$config.prefix;
+  const reg = await navigator.serviceWorker.getRegistration(scope);
+  if (!reg || !reg.active || reg.active.state === "redundant" || (CONFIG.engine === "scramjet" && !navigator.serviceWorker.controller)) {
+    proxyReady = false;
+    initPromise = null;
+    await initProxyOnce();
+    return proxyReady;
+  }
+  try { reg.active.postMessage("ping"); } catch {}
+  return true;
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (proxyReady && Wisp.conn && Wisp.current) {
+      Wisp.apply(Wisp.current).catch(() => {});
+    }
+  });
+}
 async function initProxy() {
   try {
     if (!("serviceWorker" in navigator)) throw new Error("Service workers need HTTPS (or localhost).");
@@ -998,9 +1022,16 @@ async function initProxy() {
       });
       await Scram.controller.init();
     }
+    // Unregister the inactive engine's SW so scopes never collide
+    const targetScope = new URL(CONFIG.engine === "scramjet" ? "/" : __uv$config.prefix, location.origin).href;
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.filter(r => r.scope !== targetScope).map(r => r.unregister().catch(() => {})));
+
     const reg = CONFIG.engine === "scramjet"
       ? await navigator.serviceWorker.register(CONFIG.paths.scramjetSw, { scope: "/" })
       : await navigator.serviceWorker.register(CONFIG.paths.uvSw, { scope: __uv$config.prefix });
+    swReg = reg;
+
     await new Promise((resolve, reject) => {
       const sw = reg.active || reg.waiting || reg.installing;
       if (!sw) return reject(new Error("Service worker did not install"));
@@ -1017,6 +1048,19 @@ async function initProxy() {
       await new Promise(resolve => {
         const t = setTimeout(resolve, 2000);
         navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(t); resolve(); }, { once: true });
+      });
+    }
+
+    // Watch for SW becoming redundant or replaced mid-session
+    if (reg.active && !reg.active._watched) {
+      reg.active._watched = true;
+      reg.active.addEventListener("statechange", () => {
+        if (reg.active && reg.active.state === "redundant") {
+          proxyReady = false;
+          initPromise = null;
+          setStatus("Reconnecting SW…", "");
+          initProxyOnce();
+        }
       });
     }
 
@@ -1171,11 +1215,11 @@ async function openApp(t, app) {
   const rawUrl = String(app.url || "").trim();
   const useProxy = isHttpUrl(rawUrl);
 
-  if (useProxy && !proxyReady) {
+  if (useProxy && (!proxyReady || !(await ensureSwAlive()))) {
     t.loading = true;
     render(t);
     await initProxyOnce();
-    if (!proxyReady) {
+    if (!proxyReady || !(await ensureSwAlive())) {
       t.loading = false;
       render(t);
       toast("Proxy isn't ready. Check your Wisp servers.");
