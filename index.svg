@@ -1,22 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" style="position:fixed;inset:0;width:100vw;height:100vh;display:block;">
-  
-    
-  
-
+<svg xmlns="http://www.w3.org/2000/svg">
   <script type="application/ecmascript">
-    window.addEventListener("DOMContentLoaded", function () {
-      var frame = document.getElementsByTagNameNS("http://www.w3.org/1999/xhtml", "iframe")[0];
-      fetch("main.html")
-        .then(function (res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          return res.text();
-        })
-        .then(function (html) {
-          frame.srcdoc = html;
-        })
-        .catch(function (err) {
-          console.error("Failed to load main.html:", err);
-        });
-    });
+    fetch("main.html")
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.text();
+      })
+      .then(function (html) {
+        var base = '&lt;base href="' + window.location.href.replace(/"/g, "&amp;quot;") + '"&gt;';
+        var patched = /&lt;head[^&gt;]*&gt;/i.test(html)
+          ? html.replace(/&lt;head[^&gt;]*&gt;/i, function (m) { return m + base; })
+          : base + html;
+        var blob = new Blob([patched], { type: "text/html" });
+        window.location.replace(URL.createObjectURL(blob));
+      })
+      .catch(function (err) {
+        console.error("Failed to load main.html:", err);
+      });
   </script>
 </svg>
