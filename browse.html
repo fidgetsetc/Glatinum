@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glatinum</title>
+<style>
+:root{
+  --frame:#202124;
+  --frame-inactive:#292a2d;
+  --toolbar:#35363a;
+  --bg0:var(--frame);
+  --bg1:var(--toolbar);
+  --bg2:#292a2d;
+  --bg3:#202124;
+  --omni-bg:#202124;
+  --omni-fg:#e8eaed;
+  --fg:#e8eaed;
+  --fg2:#9aa0a6;
+  --tab-bg:transparent;
+  --tab-fg:#9aa0a6;
+  --tab-hover:rgba(255,255,255,.08);
+  --bookmark-fg:#9aa0a6;
+  --icon-fg:#9aa0a6;
+  --ntp-bg:var(--toolbar);
+  --ntp-fg:#e8eaed;
+  --border:rgba(0,0,0,.25);
+  --ac:#8ab4f8;
+  --ok:#81c995;
+  --warn:#fdd663;
+  --bad:#f28b82;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--frame);color:var(--fg);font:13px/1.4 "Segoe UI",system-ui,Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+
+/* Main horizontal split: vertical sidebar on left, browser content on right */
+#app{display:flex;flex-direction:row;height:100%;width:100%}
+
+/* Left vertical tab sidebar */
+#sidebar{
+  width:240px;
+  min-width:180px;
+  max-width:300px;
+  display:flex;
+  flex-direction:column;
+  background:var(--frame);
+  border-right:1px solid var(--border);
+  flex-shrink:0;
+  transition:width .18s ease;
+}
+body:not(.tabs-horizontal) #sidebar.collapsed{width:56px;min-width:56px}
+#sidebar-top{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:8px;
+  border-bottom:1px solid var(--border);
+}
+#newtab{
+  flex:1;
+  height:32px;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  background:var(--tab-hover);
+  color:var(--tab-fg);
+  font-weight:500;
+  padding:0 10px;
+  white-space:nowrap;
+  overflow:hidden;
+}
+#newtab:hover{background:var(--toolbar);color:var(--fg)}
+body:not(.tabs-horizontal) #sidebar.collapsed #newtab span{display:none}
+#collapse-btn{
+  width:32px;
+  height:32px;
+  border-radius:8px;
+  display:grid;
+  place-items:center;
+  color:var(--tab-fg);
+  flex-shrink:0;
+}
+#collapse-btn:hover{background:var(--tab-hover);color:var(--fg)}
+#collapse-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+#tabs{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  padding:8px;
+  overflow-y:auto;
+  overflow-x:hidden;
+}
+.tab{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  height:36px;
+  padding:0 8px 0 10px;
+  border-radius:8px;
+  background:var(--tab-bg);
+  color:var(--tab-fg);
+  position:relative;
+  flex-shrink:0;
+}
+.tab:hover{background:var(--tab-hover);color:var(--fg)}
+.tab.active{background:var(--toolbar);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.tab .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.tab .x{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;opacity:.7}
+.tab .x:hover{background:var(--tab-hover);opacity:1}
+body:not(.tabs-horizontal) #sidebar.collapsed .tab{justify-content:center;padding:0}
+body:not(.tabs-horizontal) #sidebar.collapsed .tab .t,
+body:not(.tabs-horizontal) #sidebar.collapsed .tab .x{display:none}
+.fav{width:18px;height:18px;flex:none;border-radius:50%;background:#5f6368;display:grid;place-items:center;font-size:10px;font-weight:600;color:#fff;overflow:hidden}
+.fav img{width:100%;height:100%;object-fit:cover;display:block}
+.tab.loading .fav{border:2px solid var(--ac);border-top-color:transparent;background:transparent!important;color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#sidebar-bottom{
+  padding:8px;
+  border-top:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+body:not(.tabs-horizontal) #sidebar.collapsed #sidebar-bottom .lbl{display:none}
+.sb-row{display:flex;gap:6px;align-items:center}
+body:not(.tabs-horizontal) #sidebar.collapsed .sb-row{flex-direction:column}
+
+/* Horizontal tabs mode */
+body.tabs-horizontal #app{flex-direction:column}
+body.tabs-horizontal #sidebar{
+  width:100%;
+  min-width:0;
+  max-width:none;
+  height:42px;
+  flex-direction:row;
+  align-items:center;
+  border-right:0;
+  border-bottom:1px solid var(--border);
+  padding:0 8px;
+  gap:6px;
+}
+body.tabs-horizontal #sidebar-top{
+  border-bottom:0;
+  padding:0;
+  flex-shrink:0;
+  order:2;
+}
+body.tabs-horizontal #collapse-btn{display:none}
+body.tabs-horizontal #newtab{
+  flex:none;
+  height:30px;
+  padding:0 10px;
+}
+body.tabs-horizontal #tabs{
+  flex:1;
+  min-width:0;
+  flex-direction:row;
+  align-items:center;
+  padding:4px 0;
+  gap:4px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:thin;
+  order:1;
+}
+body.tabs-horizontal .tab{
+  width:auto;
+  min-width:110px;
+  max-width:210px;
+  flex:0 1 180px;
+  height:32px;
+  padding:0 6px 0 8px;
+}
+body.tabs-horizontal #sidebar-bottom{
+  border-top:0;
+  padding:0;
+  flex-direction:row;
+  align-items:center;
+  flex-shrink:0;
+  order:3;
+}
+body.tabs-horizontal .sb-row{flex-direction:row;gap:6px}
+body.tabs-horizontal #status{max-width:165px;flex:none}
+body.tabs-horizontal #main{width:100%;min-height:0}
+
+/* Compact UI mode */
+body.compact:not(.tabs-horizontal) #sidebar{width:200px;min-width:140px}
+body.compact:not(.tabs-horizontal) #sidebar.collapsed{width:44px;min-width:44px}
+body.compact #sidebar-top{padding:5px;gap:4px}
+body.compact #newtab{height:26px;padding:0 8px;font-size:12px;border-radius:6px}
+body.compact #collapse-btn{width:26px;height:26px;border-radius:6px}
+body.compact #tabs{padding:4px 5px;gap:2px}
+body.compact .tab{height:28px;padding:0 6px 0 8px;gap:6px;border-radius:6px;font-size:12px}
+body.compact .fav{width:14px;height:14px;font-size:9px}
+body.compact .tab .x{width:16px;height:16px;font-size:11px}
+body.compact #sidebar-bottom{padding:5px;gap:4px}
+body.compact #status{height:24px;padding:0 8px;font-size:11px;border-radius:6px}
+body.compact #theme-btn{height:24px;padding:0 8px;font-size:11px;border-radius:6px}
+body.compact.tabs-horizontal #sidebar{height:34px;padding:0 6px;gap:4px}
+body.compact.tabs-horizontal #tabs{padding:2px 0;gap:3px}
+body.compact.tabs-horizontal .tab{height:24px;min-width:90px;max-width:170px}
+body.compact.tabs-horizontal #newtab{height:24px}
+body.compact #bar{padding:3px 6px;gap:2px}
+body.compact .ib{width:26px;height:26px}
+body.compact .ib svg{width:15px;height:15px}
+body.compact #omni{height:26px;padding:0 8px 0 10px;border-radius:13px;gap:6px}
+body.compact #omni input{font-size:12.5px}
+body.compact #omni .lock{width:12px;height:12px}
+body.compact #bm-star{width:20px;height:20px}
+body.compact #bm-star svg{width:13px;height:13px}
+body.compact #bookmarks{padding:2px 6px 4px;gap:2px}
+body.compact .bm{height:22px;padding:0 8px;font-size:11px;gap:4px;border-radius:11px}
+body.compact .bm img,body.compact .bm i{width:13px;height:13px;font-size:9px}
+
+/* Browser look presets & custom shapes */
+body.tab-shape-pill .tab{border-radius:999px}
+body.tab-shape-sharp .tab{border-radius:2px}
+body.tab-shape-chrome.tabs-horizontal #sidebar{border-bottom:0;padding-bottom:0}
+body.tab-shape-chrome.tabs-horizontal #tabs{padding:4px 0 0;gap:2px}
+body.tab-shape-chrome.tabs-horizontal .tab{border-radius:10px 10px 0 0;height:36px;align-self:flex-end}
+body.tab-shape-chrome.tabs-horizontal .tab.active{box-shadow:none}
+body.compact.tab-shape-chrome.tabs-horizontal .tab{height:28px}
+
+body.omni-shape-pill #omni{border-radius:999px}
+body.omni-shape-rounded #omni{border-radius:8px}
+body.omni-shape-sharp #omni{border-radius:2px}
+
+body.framed-view #main{padding:0 8px 8px;background:var(--frame)}
+body.framed-view #bar,body.framed-view #bookmarks{background:transparent;padding-left:2px;padding-right:2px}
+body.framed-view #bar-line{display:none}
+body.framed-view #view{border-radius:12px;border:1px solid var(--border);box-shadow:0 4px 20px rgba(0,0,0,.25)}
+
+body.browser-safari.tabs-horizontal #omni{max-width:560px;margin:0 auto}
+body.browser-operagx #sidebar{border-color:var(--ac)}
+body.browser-operagx:not(.tabs-horizontal) .tab.active{box-shadow:inset 3px 0 0 var(--ac)}
+body.browser-operagx.tabs-horizontal .tab.active{box-shadow:inset 0 2px 0 var(--ac)}
+
+/* Right main pane */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;height:100%;background:var(--toolbar)}
+
+#bar{display:flex;align-items:center;gap:4px;padding:6px 8px;background:var(--toolbar)}
+.ib{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--icon-fg);flex-shrink:0}
+.ib:hover:not(:disabled){background:var(--tab-hover);color:var(--fg)}
+.ib:disabled{opacity:.35;cursor:default}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+#omni{flex:1;display:flex;align-items:center;gap:8px;height:34px;padding:0 8px 0 12px;border-radius:17px;background:var(--omni-bg);color:var(--omni-fg);min-width:0}
+#omni:focus-within{box-shadow:0 0 0 2px var(--ac)}
+#omni input{flex:1;background:none;border:0;color:var(--omni-fg);font:inherit;font-size:14px;outline:0;min-width:0}
+#omni .lock{color:var(--icon-fg);width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;flex-shrink:0}
+#bm-star{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--icon-fg);flex-shrink:0}
+#bm-star:hover{background:var(--tab-hover);color:var(--fg)}
+#bm-star.saved{color:var(--ac)}
+#bm-star svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bm-star.saved svg{fill:currentColor}
+
+/* Apps / Bookmarks bar */
+#bookmarks{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:4px 8px 6px;
+  background:var(--toolbar);
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:thin;
+}
+#bookmarks.empty{display:none}
+body.no-bookmarks #bookmarks{display:none}
+.bm{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  height:26px;
+  padding:0 10px;
+  border-radius:13px;
+  color:var(--bookmark-fg);
+  font-size:12px;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.bm:hover{background:var(--tab-hover);color:var(--fg)}
+.bm img,.bm i{width:15px;height:15px;border-radius:3px;object-fit:contain;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:10px;background:var(--tab-hover)}
+.bm.bm-add{border:1px dashed var(--border);opacity:.85}
+.bm.bm-add:hover{opacity:1;border-color:var(--ac)}
+
+#status{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  height:30px;
+  padding:0 10px;
+  border-radius:8px;
+  background:var(--omni-bg);
+  color:var(--omni-fg);
+  font-size:12px;
+  flex:1;
+  min-width:0;
+}
+#status:hover{filter:brightness(1.08)}
+#status .d{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+#status.ok .d{background:var(--ok)}
+#status.bad .d{background:var(--bad)}
+#status span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+#theme-btn{
+  height:30px;
+  padding:0 10px;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  background:var(--tab-hover);
+  color:var(--tab-fg);
+  font-size:12px;
+  flex-shrink:0;
+}
+#theme-btn:hover{background:var(--toolbar);color:var(--fg)}
+#theme-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+#bar-line{height:1px;background:var(--border)}
+#view{flex:1;position:relative;background:var(--ntp-bg);overflow:hidden}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.hide{display:none!important}
+body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
+
+/* New tab page */
+.ntp{
+  position:absolute;
+  inset:0;
+  background-color:var(--ntp-bg);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  color:var(--ntp-fg);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  padding:72px 24px 32px;
+  gap:24px;
+  overflow-y:auto;
+}
+.ntp.has-bg::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.28);
+  pointer-events:none;
+}
+.ntp > *{position:relative;z-index:1}
+.ntp h1{margin:0;font:600 58px/1 "Product Sans","Segoe UI",system-ui,sans-serif;letter-spacing:-2px;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+.ntp form{width:min(584px,86vw)}
+.ntp input{
+  width:100%;
+  height:46px;
+  border-radius:23px;
+  border:1px solid var(--border);
+  padding:0 22px;
+  font:inherit;
+  font-size:16px;
+  background:#fff;
+  color:#202124;
+  outline:0;
+  box-shadow:0 2px 10px rgba(0,0,0,.15);
+}
+.ntp input:focus{box-shadow:0 0 0 3px var(--ac)}
+.ntp .links{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(108px,1fr));
+  gap:12px;
+  width:min(760px,92vw);
+}
+.ntp .links button{
+  padding:12px 8px;
+  border-radius:12px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  color:var(--ntp-fg);
+  background:rgba(128,128,128,.12);
+  backdrop-filter:blur(8px);
+  text-align:center;
+}
+.ntp .links button:hover{background:rgba(128,128,128,.24)}
+.ntp .links .app-ico{
+  width:44px;
+  height:44px;
+  border-radius:12px;
+  background:var(--frame);
+  display:grid;
+  place-items:center;
+  font-style:normal;
+  font-weight:600;
+  font-size:18px;
+  color:var(--fg);
+  overflow:hidden;
+  flex-shrink:0;
+}
+.ntp .links .app-ico img{width:100%;height:100%;object-fit:contain;padding:4px}
+.ntp .links .app-name{
+  font-size:12px;
+  line-height:1.25;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  width:100%;
+}
+.ntp-customize{
+  position:absolute;
+  right:16px;
+  bottom:16px;
+  z-index:2;
+  padding:8px 14px;
+  border-radius:18px;
+  background:rgba(0,0,0,.45);
+  color:#fff;
+  font-size:12px;
+  backdrop-filter:blur(8px);
+}
+.ntp-customize:hover{background:rgba(0,0,0,.65)}
+
+/* Dialogs */
+dialog{border:0;border-radius:14px;background:var(--frame-inactive);color:var(--fg);padding:20px;width:min(560px,92vw);max-height:86vh;overflow-y:auto;box-shadow:0 12px 40px #000a}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 4px;font-size:18px;font-weight:500}
+dialog h3{margin:16px 0 8px;font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.4px}
+dialog p{margin:0 0 12px;color:var(--fg2)}
+dialog textarea{width:100%;height:120px;background:var(--omni-bg);color:var(--omni-fg);border:1px solid var(--border);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+dialog select,dialog input[type="text"],dialog input[type="url"]{background:var(--omni-bg);color:var(--omni-fg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font:inherit}
+.engine-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 12px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.srv{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:12px;border-bottom:1px solid var(--border);width:100%;text-align:left;border-radius:6px}
+.srv:hover{background:var(--tab-hover)}
+.srv .d{width:8px;height:8px;border-radius:50%;background:#5f6368;flex:none}
+.srv.up .d{background:var(--ok)}.srv.down .d{background:var(--bad)}.srv.cur{color:var(--ac)}
+.srv code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srv .lat{color:var(--fg2);font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.row.split{justify-content:space-between}
+.row-grp{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:8px 14px;border-radius:18px;color:var(--ac);font-weight:500}
+.btn:hover{background:rgba(138,180,248,.14)}
+.btn.p{background:var(--ac);color:#202124}
+.btn.p:hover{filter:brightness(1.08)}
+.btn.sec{background:var(--tab-hover);color:var(--fg)}
+
+.bm-form{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.bm-form-row{display:flex;gap:8px;flex-wrap:wrap}
+.bm-form-row input{flex:1;min-width:150px}
+.bm-list{display:flex;flex-direction:column;gap:4px;margin-top:8px;max-height:220px;overflow-y:auto}
+.bm-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:var(--omni-bg);border:1px solid var(--border)}
+.bm-item .bm-meta{flex:1;min-width:0}
+.bm-item .bm-meta strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-item .bm-meta span{display:block;font-size:11px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-del{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--bad);flex-shrink:0}
+.bm-del:hover{background:var(--tab-hover)}
+
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.theme-card{
+  border:2px solid transparent;
+  border-radius:10px;
+  padding:10px;
+  background:var(--tab-hover);
+  text-align:left;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.theme-card.active{border-color:var(--ac)}
+.theme-card:hover{filter:brightness(1.08)}
+.swatches{display:flex;gap:4px;height:16px}
+.swatches span{flex:1;border-radius:4px;border:1px solid rgba(128,128,128,.25)}
+.theme-card .tname{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}
+.bg-card{
+  height:68px;
+  border-radius:8px;
+  border:2px solid transparent;
+  background-size:cover;
+  background-position:center;
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  align-items:flex-end;
+  padding:6px;
+  font-size:11px;
+  color:#fff;
+  text-shadow:0 1px 3px #000;
+  background-color:var(--omni-bg);
+}
+.bg-card.active{border-color:var(--ac)}
+.file-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8eaed;color:#202124;padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar" aria-label="Tabs">
+    <div id="sidebar-top">
+      <button id="newtab" title="New tab (Ctrl+T)" aria-label="New tab">+ <span>New Tab</span></button>
+      <button id="collapse-btn" title="Toggle sidebar" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+      </button>
+    </div>
+    <div id="tabs" role="tablist"></div>
+    <div id="sidebar-bottom">
+      <div class="sb-row">
+        <button id="status" title="Wisp server status"><i class="d"></i><span class="lbl">Connecting…</span></button>
+        <button id="theme-btn" title="Themes &amp; New Tab Background" aria-label="Themes">
+          <svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <span class="lbl">Theme</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="main">
+    <div id="bar">
+      <button class="ib" id="back" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <button class="ib" id="fwd" title="Forward" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+      <button class="ib" id="reload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button>
+      <button class="ib" id="ext" title="Open this page in its own tab (no frame)" aria-label="Open in new tab"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+      <label id="omni">
+        <svg class="lock" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
+        <input id="url" type="text" placeholder="Search DuckDuckGo or type a URL" spellcheck="false" autocomplete="off" aria-label="Address bar">
+        <button type="button" id="bm-star" title="Bookmark this page" aria-label="Bookmark this page">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
+      </label>
+      <button class="ib" id="menu" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+    <div id="bookmarks" aria-label="Bookmarks"></div>
+    <div id="bar-line"></div>
+    <div id="view"></div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <h2>Glatinum Settings</h2>
+  <h3>Appearance &amp; Layout</h3>
+  <div class="engine-row">
+    <label for="browser-style-sel">Look Like (Browser Preset)</label>
+    <select id="browser-style-sel">
+      <option value="glatinum">Glatinum (Default)</option>
+      <option value="chrome">Google Chrome</option>
+      <option value="firefox">Mozilla Firefox</option>
+      <option value="arc">Arc Browser</option>
+      <option value="safari">Safari</option>
+      <option value="edge">Microsoft Edge</option>
+      <option value="operagx">Opera GX</option>
+      <option value="zen">Zen Browser</option>
+      <option value="custom">Custom</option>
+    </select>
+  </div>
+  <div class="engine-row">
+    <label for="apply-preset-theme-chk">Apply Preset Color Theme</label>
+    <input type="checkbox" id="apply-preset-theme-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
+  </div>
+  <div class="engine-row">
+    <label for="layout-sel">Tab Layout</label>
+    <select id="layout-sel">
+      <option value="vertical">Vertical (Sidebar)</option>
+      <option value="horizontal">Horizontal (Top Bar)</option>
+    </select>
+  </div>
+  <div class="engine-row">
+    <label for="tab-shape-sel">Tab Shape</label>
+    <select id="tab-shape-sel">
+      <option value="rounded">Rounded</option>
+      <option value="chrome">Chrome (Attached)</option>
+      <option value="pill">Pill</option>
+      <option value="sharp">Sharp / Square</option>
+    </select>
+  </div>
+  <div class="engine-row">
+    <label for="omni-shape-sel">Address Bar Shape</label>
+    <select id="omni-shape-sel">
+      <option value="pill">Pill</option>
+      <option value="rounded">Rounded</option>
+      <option value="sharp">Sharp / Square</option>
+    </select>
+  </div>
+  <div class="engine-row">
+    <label for="framed-view-chk">Framed Viewport (Arc / Zen)</label>
+    <input type="checkbox" id="framed-view-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
+  </div>
+  <div class="engine-row">
+    <label for="compact-chk">Compact UI</label>
+    <input type="checkbox" id="compact-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
+  </div>
+  <div class="engine-row">
+    <label for="bookmarks-chk">Show Bookmarks Bar</label>
+    <input type="checkbox" id="bookmarks-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
+  </div>
+  <div class="engine-row">
+    <span>Custom Bookmarks</span>
+    <button type="button" class="btn sec" id="manage-bm-btn">Manage Bookmarks</button>
+  </div>
+
+  <h3>Wisp &amp; Proxy</h3>
+  <div class="engine-row">
+    <label for="engine-sel">Proxy Engine</label>
+    <select id="engine-sel">
+      <option value="scramjet">Scramjet</option>
+      <option value="uv">Ultraviolet (UV)</option>
+    </select>
+  </div>
+  <div class="engine-row">
+    <label for="adblock-chk">Ad &amp; Tracker Blocker</label>
+    <input type="checkbox" id="adblock-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
+  </div>
+  <div class="engine-row">
+    <label for="popblock-chk">Block All Popups</label>
+    <input type="checkbox" id="popblock-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
+  </div>
+  <p>One Wisp URL per line, starting with <code>wss://</code>. Click any server below to switch to it.</p>
+  <div id="srvlist"></div>
+  <textarea id="srvtext" spellcheck="false" aria-label="Wisp server list"></textarea>
+  <div class="row split">
+    <div class="row-grp">
+      <button class="btn sec" id="dtest">Test all</button>
+      <button class="btn sec" id="dreset">Reset defaults</button>
+    </div>
+    <div class="row-grp">
+      <button class="btn" id="dcancel">Cancel</button>
+      <button class="btn p" id="dsave">Save and reconnect</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="bm-dlg">
+  <h2>Custom Bookmarks</h2>
+  <p>Add custom bookmarks to your bookmarks bar and New Tab page, or remove existing ones.</p>
+  <form id="bm-form" class="bm-form">
+    <div class="bm-form-row">
+      <input type="text" id="bm-name" placeholder="Name (e.g. Wikipedia)" required aria-label="Bookmark name">
+      <input type="text" id="bm-url" placeholder="URL (e.g. https://wikipedia.org)" required aria-label="Bookmark URL">
+    </div>
+    <div class="bm-form-row">
+      <input type="text" id="bm-icon" placeholder="Icon URL (optional)" aria-label="Bookmark icon URL">
+      <button type="submit" class="btn p">Add Bookmark</button>
+    </div>
+  </form>
+  <h3>Saved Custom Bookmarks</h3>
+  <div id="bm-list" class="bm-list"></div>
+  <div class="row">
+    <button type="button" class="btn p" id="bm-done">Done</button>
+  </div>
+</dialog>
+
+<dialog id="theme-dlg">
+  <h2>Themes &amp; New Tab Background</h2>
+  <p>Choose a built-in theme, import a Chrome theme (.zip or manifest.json), or pick a New Tab background.</p>
+
+  <h3>Color Themes</h3>
+  <div id="theme-grid" class="theme-grid"></div>
+  <div class="file-row">
+    <label class="btn sec" style="cursor:pointer">
+      Import Chrome Theme (.zip / .json)
+      <input type="file" id="theme-file" accept=".zip,.json,application/zip,application/json" hidden>
+    </label>
+  </div>
+
+  <h3>New Tab Page Background</h3>
+  <div id="bg-grid" class="bg-grid"></div>
+  <div class="file-row">
+    <label class="btn sec" style="cursor:pointer">
+      Choose Image from Files
+      <input type="file" id="bg-file" accept="image/*" hidden>
+    </label>
+    <button class="btn" id="bg-clear">Clear Background</button>
+  </div>
+
+  <div class="row">
+    <button class="btn p" id="tdone">Done</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<!-- Load apps from constants.js (linked from constants_example.js) -->
+<script src="constants.js" onerror="console.warn('constants.js not found, using empty app list')"></script>
+
+<script>
+/* ============ HELPERS ============ */
+const $ = s => document.querySelector(s);
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2800); };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v !== null ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Failed to load " + src)); document.head.appendChild(s); });
+const APPS = typeof DEFAULT_APPS !== "undefined" && Array.isArray(DEFAULT_APPS) ? DEFAULT_APPS : [];
+const isHttpUrl = u => /^https?:\/\//i.test(String(u || "").trim());
+
+/* ============ CONFIG ============ */
+const CONFIG = {
+  searchUrl: "https://duckduckgo.com/?q=",
+  home: "https://duckduckgo.com/",
+  wispServers: [
+    "wss://securlydogeub.philflex.com/connection/",
+    "wss://edu.science.nischalchhetri.com.np/connection/",
+    "wss://librarybooks.birdriver.org/connection/",
+    "wss://math-garden-learning.hndifhidalgo.gob.mx/connection/",
+    "wss://api-www.studycare.help/connection/",
+    "wss://wisp.mercurywork.shop/",
+  ],
+  probeTimeoutMs: 4000,
+  healthCheckMs: 15000,
+  failuresBeforeSwitch: 2,
+  engine: store.get("proxy.engine", "scramjet"), // "scramjet" or "uv"
+  adblock: store.get("proxy.adblock", true),
+  blockPopups: store.get("proxy.blockPopups", false),
+  tabLayout: store.get("glatinum.tabLayout", "vertical"), // "vertical" or "horizontal"
+  compactUi: store.get("glatinum.compactUi", false),
+  showBookmarks: store.get("glatinum.showBookmarks", true),
+  browserStyle: store.get("glatinum.browserStyle", "glatinum"),
+  tabShape: store.get("glatinum.tabShape", "rounded"),
+  omniShape: store.get("glatinum.omniShape", "pill"),
+  framedView: store.get("glatinum.framedView", false),
+  paths: {
+    scramjetDir: "/scram/",
+    scramjetSw: "/sw-scramjet.js",
+    uvBundle: "/uv/uv.bundle.js",
+    uvConfig: "/uv/uv.config.js",
+    uvSw: "/sw.js",
+    baremux: "/baremux/index.mjs",
+    baremuxWorker: "/baremux/worker.js",
+    transport: "/epoxy/index.mjs"
+  }
+};
+
+const BROWSER_PRESETS = {
+  glatinum: { tabLayout: "vertical", tabShape: "rounded", omniShape: "pill", framedView: false, themeId: "glatinum-dark" },
+  chrome: { tabLayout: "horizontal", tabShape: "chrome", omniShape: "pill", framedView: false, themeId: "glatinum-dark" },
+  firefox: { tabLayout: "horizontal", tabShape: "rounded", omniShape: "rounded", framedView: false, themeId: "glatinum-dark" },
+  arc: { tabLayout: "vertical", tabShape: "rounded", omniShape: "rounded", framedView: true, themeId: "midnight-ocean" },
+  safari: { tabLayout: "horizontal", tabShape: "rounded", omniShape: "rounded", framedView: false, themeId: "chrome-light" },
+  edge: { tabLayout: "horizontal", tabShape: "chrome", omniShape: "rounded", framedView: false, themeId: "glatinum-dark" },
+  operagx: { tabLayout: "vertical", tabShape: "sharp", omniShape: "sharp", framedView: false, themeId: "opera-gx" },
+  zen: { tabLayout: "vertical", tabShape: "rounded", omniShape: "pill", framedView: true, themeId: "forest-sage" }
+};
+
+function applyUiPrefs() {
+  const b = document.body;
+  b.classList.toggle("tabs-horizontal", CONFIG.tabLayout === "horizontal");
+  b.classList.toggle("compact", !!CONFIG.compactUi);
+  b.classList.toggle("no-bookmarks", !CONFIG.showBookmarks);
+  b.classList.toggle("framed-view", !!CONFIG.framedView);
+
+  for (const c of [...b.classList]) {
+    if (c.startsWith("tab-shape-") || c.startsWith("omni-shape-") || c.startsWith("browser-")) {
+      b.classList.remove(c);
+    }
+  }
+  b.classList.add("tab-shape-" + (CONFIG.tabShape || "rounded"));
+  b.classList.add("omni-shape-" + (CONFIG.omniShape || "pill"));
+  b.classList.add("browser-" + (CONFIG.browserStyle || "glatinum"));
+}
+
+/* ============ CHROME THEMES & NTP BACKGROUNDS ============ */
+const BUILTIN_THEMES = [
+  {
+    id: "glatinum-dark",
+    name: "Glatinum Dark",
+    colors: {
+      frame: [32, 33, 36],
+      frame_inactive: [41, 42, 45],
+      toolbar: [53, 54, 58],
+      tab_text: [232, 234, 237],
+      tab_background_text: [154, 160, 166],
+      toolbar_button_icon: [154, 160, 166],
+      omnibox_background: [32, 33, 36],
+      omnibox_text: [232, 234, 237],
+      bookmark_text: [154, 160, 166],
+      ntp_background: [53, 54, 58],
+      ntp_text: [232, 234, 237],
+      ntp_link: [138, 180, 248]
+    },
+    ntpBackground: "linear-gradient(135deg, #202124 0%, #35363a 100%)"
+  },
+  {
+    id: "chrome-light",
+    name: "Chrome Light",
+    colors: {
+      frame: [222, 225, 230],
+      frame_inactive: [231, 234, 237],
+      toolbar: [255, 255, 255],
+      tab_text: [60, 64, 67],
+      tab_background_text: [60, 64, 67],
+      toolbar_button_icon: [98, 99, 101],
+      omnibox_background: [233, 235, 236],
+      omnibox_text: [32, 33, 36],
+      bookmark_text: [58, 62, 65],
+      ntp_background: [255, 255, 255],
+      ntp_text: [32, 33, 36],
+      ntp_link: [26, 115, 232]
+    },
+    ntpBackground: "linear-gradient(135deg, #f8f9fa 0%, #dee1e6 100%)"
+  },
+  {
+    id: "midnight-ocean",
+    name: "Midnight Ocean",
+    colors: {
+      frame: [15, 23, 42],
+      frame_inactive: [30, 41, 59],
+      toolbar: [30, 41, 59],
+      tab_text: [241, 245, 249],
+      tab_background_text: [148, 163, 184],
+      toolbar_button_icon: [148, 163, 184],
+      omnibox_background: [15, 23, 42],
+      omnibox_text: [241, 245, 249],
+      bookmark_text: [148, 163, 184],
+      ntp_background: [15, 23, 42],
+      ntp_text: [241, 245, 249],
+      ntp_link: [56, 189, 248]
+    },
+    ntpBackground: "radial-gradient(circle at 20% 20%, #1e3a8a 0%, #0f172a 65%)"
+  },
+  {
+    id: "forest-sage",
+    name: "Forest Sage",
+    colors: {
+      frame: [20, 38, 28],
+      frame_inactive: [28, 52, 39],
+      toolbar: [31, 58, 44],
+      tab_text: [236, 253, 245],
+      tab_background_text: [167, 243, 208],
+      toolbar_button_icon: [167, 243, 208],
+      omnibox_background: [20, 38, 28],
+      omnibox_text: [236, 253, 245],
+      bookmark_text: [167, 243, 208],
+      ntp_background: [20, 38, 28],
+      ntp_text: [236, 253, 245],
+      ntp_link: [52, 211, 153]
+    },
+    ntpBackground: "linear-gradient(135deg, #064e3b 0%, #14261c 100%)"
+  },
+  {
+    id: "rose-quartz",
+    name: "Rose Quartz",
+    colors: {
+      frame: [244, 226, 231],
+      frame_inactive: [249, 236, 240],
+      toolbar: [255, 248, 250],
+      tab_text: [74, 32, 48],
+      tab_background_text: [110, 62, 80],
+      toolbar_button_icon: [110, 62, 80],
+      omnibox_background: [244, 226, 231],
+      omnibox_text: [74, 32, 48],
+      bookmark_text: [110, 62, 80],
+      ntp_background: [255, 248, 250],
+      ntp_text: [74, 32, 48],
+      ntp_link: [219, 39, 119]
+    },
+    ntpBackground: "linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)"
+  },
+  {
+    id: "opera-gx",
+    name: "Opera GX Neon",
+    colors: {
+      frame: [14, 12, 20],
+      frame_inactive: [22, 18, 32],
+      toolbar: [24, 20, 36],
+      tab_text: [248, 248, 255],
+      tab_background_text: [158, 150, 184],
+      toolbar_button_icon: [250, 30, 78],
+      omnibox_background: [14, 12, 20],
+      omnibox_text: [248, 248, 255],
+      bookmark_text: [158, 150, 184],
+      ntp_background: [14, 12, 20],
+      ntp_text: [248, 248, 255],
+      ntp_link: [250, 30, 78]
+    },
+    ntpBackground: "radial-gradient(circle at 80% 20%, #4c0519 0%, #0e0c14 65%)"
+  }
+];
+
+function toCssColor(val) {
+  if (!val) return null;
+  if (typeof val === "string") return val;
+  if (Array.isArray(val)) {
+    if (val.length >= 4) return `rgba(${val[0]},${val[1]},${val[2]},${val[3]})`;
+    if (val.length >= 3) return `rgb(${val[0]},${val[1]},${val[2]})`;
+  }
+  return null;
+}
+function isLightRgb(val) {
+  if (!Array.isArray(val) || val.length < 3) return false;
+  const [r, g, b] = val;
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 140;
+}
+
+const ThemeMgr = {
+  customThemes: store.get("glatinum.customThemes", []),
+  activeThemeId: store.get("glatinum.activeThemeId", "glatinum-dark"),
+  ntpBg: store.get("glatinum.ntpBg", null),
+
+  get allThemes() {
+    return [...BUILTIN_THEMES, ...this.customThemes];
+  },
+
+  applyTheme(id) {
+    const theme = this.allThemes.find(t => t.id === id) || BUILTIN_THEMES[0];
+    this.activeThemeId = theme.id;
+    store.set("glatinum.activeThemeId", theme.id);
+    const c = theme.colors || {};
+    const root = document.documentElement.style;
+    const setVar = (name, val) => { const css = toCssColor(val); if (css) root.setProperty(name, css); };
+
+    const frame = c.frame || [32, 33, 36];
+    const toolbar = c.toolbar || c.frame || [53, 54, 58];
+    const light = isLightRgb(toolbar);
+    root.setProperty("color-scheme", light ? "light" : "dark");
+    root.setProperty("--tab-hover", light ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.08)");
+    root.setProperty("--border", light ? "rgba(0,0,0,.12)" : "rgba(0,0,0,.28)");
+
+    setVar("--frame", frame);
+    setVar("--frame-inactive", c.frame_inactive || frame);
+    setVar("--toolbar", toolbar);
+    setVar("--fg", c.tab_text || (light ? [32,33,36] : [232,234,237]));
+    setVar("--fg2", c.tab_background_text || (light ? [95,99,104] : [154,160,166]));
+    setVar("--tab-bg", c.background_tab ? c.background_tab : "transparent");
+    setVar("--tab-fg", c.tab_background_text || c.tab_text || (light ? [60,64,67] : [154,160,166]));
+    setVar("--icon-fg", c.toolbar_button_icon || c.tab_background_text || (light ? [95,99,104] : [154,160,166]));
+    setVar("--omni-bg", c.omnibox_background || (light ? [233,235,236] : [32,33,36]));
+    setVar("--omni-fg", c.omnibox_text || c.tab_text || (light ? [32,33,36] : [232,234,237]));
+    setVar("--bookmark-fg", c.bookmark_text || c.tab_background_text || (light ? [58,62,65] : [154,160,166]));
+    setVar("--ntp-bg", c.ntp_background || toolbar);
+    setVar("--ntp-fg", c.ntp_text || c.tab_text || (light ? [32,33,36] : [232,234,237]));
+    setVar("--ac", c.ntp_link || (light ? [26,115,232] : [138,180,248]));
+
+    if (theme.ntpImageDataUrl && (!this.ntpBg || this.ntpBg.fromTheme === theme.id)) {
+      this.setNtpBackground({ type: "image", value: theme.ntpImageDataUrl, label: theme.name, fromTheme: theme.id });
+    }
+  },
+
+  setNtpBackground(bg) {
+    this.ntpBg = bg;
+    store.set("glatinum.ntpBg", bg);
+    this.applyNtpBgToAll();
+  },
+
+  applyNtpBgToAll() {
+    document.querySelectorAll(".ntp").forEach(el => this.applyNtpBgToEl(el));
+  },
+
+  applyNtpBgToEl(el) {
+    if (!el) return;
+    const bg = this.ntpBg;
+    if (!bg || bg.type === "none") {
+      el.style.backgroundImage = "";
+      el.classList.remove("has-bg");
+    } else if (bg.type === "image") {
+      el.style.backgroundImage = `url("${bg.value}")`;
+      el.classList.add("has-bg");
+    } else if (bg.type === "gradient") {
+      el.style.backgroundImage = bg.value;
+      el.classList.remove("has-bg");
+    }
+  },
+
+  async importChromeThemeFile(file) {
+    const name = file.name.toLowerCase();
+    let manifest = null;
+    const filesMap = new Map();
+
+    if (name.endsWith(".json")) {
+      manifest = JSON.parse(await file.text());
+    } else if (name.endsWith(".zip")) {
+      const entries = await readZipEntries(await file.arrayBuffer());
+      for (const e of entries) filesMap.set(e.name.replace(/^[^/]+\//, ""), e);
+      const manifestEntry = entries.find(e => /(^|\/)manifest\.json$/i.test(e.name));
+      if (!manifestEntry) throw new Error("No manifest.json found inside zip");
+      manifest = JSON.parse(new TextDecoder().decode(manifestEntry.data));
+    } else {
+      throw new Error("Please select a .zip or manifest.json file");
+    }
+
+    if (!manifest.theme || !manifest.theme.colors) {
+      throw new Error("Invalid Chrome theme: missing theme.colors");
+    }
+
+    let ntpImageDataUrl = null;
+    const ntpImgPath = manifest.theme.images && manifest.theme.images.theme_ntp_background;
+    if (ntpImgPath) {
+      const norm = ntpImgPath.replace(/^\.?\//, "");
+      const entry = filesMap.get(norm) || [...filesMap.values()].find(e => e.name.endsWith(norm));
+      if (entry) {
+        const ext = norm.split(".").pop().toLowerCase();
+        const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+        ntpImageDataUrl = await bytesToDataUrl(entry.data, mime);
+      }
+    }
+
+    const themeObj = {
+      id: "chrome-" + Date.now(),
+      name: manifest.name || file.name.replace(/\.(zip|json)$/i, ""),
+      colors: manifest.theme.colors,
+      ntpImageDataUrl
+    };
+    this.customThemes.push(themeObj);
+    store.set("glatinum.customThemes", this.customThemes);
+    this.applyTheme(themeObj.id);
+    if (ntpImageDataUrl) {
+      this.setNtpBackground({ type: "image", value: ntpImageDataUrl, label: themeObj.name, fromTheme: themeObj.id });
+    }
+    toast("Imported theme: " + themeObj.name);
+  }
+};
+
+/* Minimal pure-JS ZIP reader using native DecompressionStream('deflate-raw') */
+async function readZipEntries(buffer) {
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("Invalid ZIP file");
+  const cdOffset = view.getUint32(eocd + 16, true);
+  const cdCount = view.getUint16(eocd + 10, true);
+  const entries = [];
+  let ptr = cdOffset;
+  const dec = new TextDecoder();
+
+  for (let i = 0; i < cdCount; i++) {
+    if (view.getUint32(ptr, true) !== 0x02014b50) break;
+    const method = view.getUint16(ptr + 10, true);
+    const compSize = view.getUint32(ptr + 20, true);
+    const nameLen = view.getUint16(ptr + 28, true);
+    const extraLen = view.getUint16(ptr + 30, true);
+    const commentLen = view.getUint16(ptr + 32, true);
+    const localOff = view.getUint32(ptr + 42, true);
+    const name = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+    ptr += 46 + nameLen + extraLen + commentLen;
+
+    if (name.endsWith("/")) continue;
+    const lNameLen = view.getUint16(localOff + 26, true);
+    const lExtraLen = view.getUint16(localOff + 28, true);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+
+    let data;
+    if (method === 0) {
+      data = compSlice;
+    } else if (method === 8) {
+      const ds = new DecompressionStream("deflate-raw");
+      const out = await new Response(new Blob([compSlice]).stream().pipeThrough(ds)).arrayBuffer();
+      data = new Uint8Array(out);
+    } else {
+      continue;
+    }
+    entries.push({ name, data });
+  }
+  return entries;
+}
+
+function bytesToDataUrl(u8, mime) {
+  return new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.readAsDataURL(new Blob([u8], { type: mime }));
+  });
+}
+
+/* ============ WISP MANAGER ============ */
+const Wisp = {
+  servers: store.get("wisp.servers", CONFIG.wispServers),
+  index: 0,
+  health: {},
+  latency: {},
+  fails: 0,
+  conn: null,
+  timer: null,
+  switching: false,
+
+  probe(url) {
+    return new Promise(resolve => {
+      if (!/^wss?:\/\//i.test(url)) return resolve({ ok: false, rtt: null });
+      let done = false, ws;
+      const t0 = performance.now();
+      const finish = ok => {
+        if (done) return;
+        done = true;
+        clearTimeout(to);
+        const rtt = ok ? Math.round(performance.now() - t0) : null;
+        try { ws && ws.close(); } catch {}
+        resolve({ ok, rtt });
+      };
+      const to = setTimeout(() => finish(false), CONFIG.probeTimeoutMs);
+      try {
+        ws = new WebSocket(url);
+        ws.onopen = () => finish(true);
+        ws.onerror = () => finish(false);
+        ws.onclose = () => finish(false);
+      } catch { finish(false); }
+    });
+  },
+
+  async probeAll() {
+    const results = await Promise.all(this.servers.map(async (url, idx) => {
+      const res = await this.probe(url);
+      this.health[url] = res.ok ? "up" : "down";
+      this.latency[url] = res.rtt;
+      return { idx, url, ...res };
+    }));
+    return results;
+  },
+
+  get current() { return this.servers[this.index]; },
+
+  async apply(url) {
+    await this.conn.setTransport(CONFIG.paths.transport, [{ wisp: url }]);
+  },
+
+  async selectServer(idx, { silent = false, reload = false } = {}) {
+    if (idx < 0 || idx >= this.servers.length) return false;
+    const url = this.servers[idx];
+    this.switching = true;
+    setStatus("Connecting to " + hostOf(url) + "…", "");
+    const { ok, rtt } = await this.probe(url);
+    this.health[url] = ok ? "up" : "down";
+    this.latency[url] = rtt;
+    if (!ok) {
+      this.switching = false;
+      setStatus("Server unreachable", "bad");
+      if (!silent) toast(hostOf(url) + " is unreachable");
+      return false;
+    }
+    try {
+      await this.apply(url);
+    } catch {
+      this.health[url] = "down";
+      this.switching = false;
+      return false;
+    }
+    const changed = idx !== this.index;
+    this.index = idx;
+    this.fails = 0;
+    this.switching = false;
+    store.set("wisp.lastGood", url);
+    setStatus(hostOf(url), "ok");
+    if (changed && !silent) toast("Switched to " + hostOf(url));
+    if (reload) reloadActive();
+    return true;
+  },
+
+  async rotate(preferredIdx = null, silent = false, reload = false, preProbed = null) {
+    if (this.switching) return false;
+    this.switching = true;
+    setStatus("Switching server…", "");
+    try {
+      const results = preProbed || await this.probeAll();
+      const healthy = results.filter(r => r.ok);
+      if (!healthy.length) {
+        setStatus("No server reachable", "bad");
+        if (!silent) toast("All Wisp servers are down. Retrying…");
+        return false;
+      }
+
+      const lastGood = store.get("wisp.lastGood", null);
+      healthy.sort((a, b) => {
+        if (preferredIdx !== null) {
+          if (a.idx === preferredIdx) return -1;
+          if (b.idx === preferredIdx) return 1;
+        } else if (silent && lastGood) {
+          if (a.url === lastGood) return -1;
+          if (b.url === lastGood) return 1;
+        }
+        return (a.rtt ?? 9999) - (b.rtt ?? 9999);
+      });
+
+      for (const candidate of healthy) {
+        try {
+          await this.apply(candidate.url);
+          const changed = candidate.idx !== this.index;
+          this.index = candidate.idx;
+          this.fails = 0;
+          store.set("wisp.lastGood", candidate.url);
+          setStatus(hostOf(candidate.url), "ok");
+          if (changed && !silent) toast("Switched to " + hostOf(candidate.url));
+          if (changed && reload) reloadActive();
+          return true;
+        } catch {
+          this.health[candidate.url] = "down";
+        }
+      }
+      setStatus("No server reachable", "bad");
+      if (!silent) toast("All Wisp servers failed to connect.");
+      return false;
+    } finally {
+      this.switching = false;
+    }
+  },
+
+  async checkCurrent() {
+    if (this.switching || !this.current || !this.conn) return;
+    if (document.hidden) return;
+    const hasProxiedTab = tabs.some(t => t.frame && !t.isDirect);
+    if (!hasProxiedTab) return;
+    await ensureSwAlive();
+
+    const { ok, rtt } = await this.probe(this.current);
+    this.health[this.current] = ok ? "up" : "down";
+    this.latency[this.current] = rtt;
+    if (ok) {
+      this.fails = 0;
+      setStatus(hostOf(this.current), "ok");
+      return;
+    }
+    this.fails++;
+    if (this.fails >= CONFIG.failuresBeforeSwitch) {
+      await this.rotate(null, false, true);
+    }
+  },
+
+  startMonitor() {
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.checkCurrent(), CONFIG.healthCheckMs);
+  },
+
+  lastResetAt: 0,
+  async reportFailure(forceReset = false) {
+    if (this.switching) return;
+    const now = Date.now();
+    if (forceReset && now - this.lastResetAt < 5000) return;
+    const { ok } = await this.probe(this.current);
+    if (!ok) {
+      this.health[this.current] = "down";
+      this.latency[this.current] = null;
+      await this.rotate(null, false, true);
+    } else if (forceReset && this.conn) {
+      this.lastResetAt = now;
+      this.switching = true;
+      setStatus("Reconnecting Wisp…", "");
+      try {
+        await this.apply(this.current);
+        setStatus(hostOf(this.current), "ok");
+        toast("Reconnected Wisp transport");
+        reloadActive();
+      } catch {
+        this.health[this.current] = "down";
+        await this.rotate(null, false, true);
+      } finally {
+        this.switching = false;
+      }
+    }
+  }
+};
+const hostOf = u => { try { return new URL(u).host; } catch { return u; } };
+function setStatus(text, cls) { const s = $("#status"); if (!s) return; s.className = cls; s.querySelector("span").textContent = text; }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && proxyReady) Wisp.checkCurrent(); });
+
+/* ============ PROXY SETUP ============ */
+let proxyReady = false;
+let swReg = null;
+const Scram = { controller: null };
+
+async function ensureSwAlive() {
+  if (!("serviceWorker" in navigator)) return false;
+  const scope = CONFIG.engine === "scramjet" ? "/" : __uv$config.prefix;
+  const reg = await navigator.serviceWorker.getRegistration(scope);
+  if (!reg || !reg.active || reg.active.state === "redundant" || (CONFIG.engine === "scramjet" && !navigator.serviceWorker.controller)) {
+    proxyReady = false;
+    initPromise = null;
+    await initProxyOnce();
+    return proxyReady;
+  }
+  try { reg.active.postMessage("ping"); } catch {}
+  return true;
+}
+
+async function syncAdBlock(enabled) {
+  CONFIG.adblock = !!enabled;
+  store.set("proxy.adblock", CONFIG.adblock);
+  try {
+    const cache = await caches.open("glatinum-settings");
+    await cache.put("/__glatinum_adblock", new Response(CONFIG.adblock ? "1" : "0"));
+  } catch {}
+  try {
+    const sw = (swReg && swReg.active) || navigator.serviceWorker.controller;
+    if (sw) sw.postMessage({ type: "adblock", enabled: CONFIG.adblock });
+  } catch {}
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    syncAdBlock(CONFIG.adblock);
+    if (proxyReady && Wisp.conn && Wisp.current) {
+      Wisp.apply(Wisp.current).catch(() => {});
+    }
+  });
+}
+async function initProxy() {
+  try {
+    if (!("serviceWorker" in navigator)) throw new Error("Service workers need HTTPS (or localhost).");
+
+    // Start probing Wisp servers in parallel with loading engine scripts & WASM
+    const probePromise = Wisp.probeAll();
+
+    if (CONFIG.engine === "scramjet") {
+      await loadScript(CONFIG.paths.scramjetDir + "scramjet.all.js");
+    } else {
+      await loadScript(CONFIG.paths.uvBundle);
+      await loadScript(CONFIG.paths.uvConfig);
+    }
+    const { BareMuxConnection } = await import(CONFIG.paths.baremux);
+    Wisp.conn = new BareMuxConnection(CONFIG.paths.baremuxWorker);
+    if (CONFIG.engine === "scramjet") {
+      const { ScramjetController } = $scramjetLoadController();
+      const d = CONFIG.paths.scramjetDir;
+      Scram.controller = new ScramjetController({
+        prefix: "/scramjet/",
+        files: { wasm: d + "scramjet.wasm.wasm", all: d + "scramjet.all.js", sync: d + "scramjet.sync.js" }
+      });
+      await Scram.controller.init();
+    }
+    // Unregister the inactive engine's SW so scopes never collide
+    const targetScope = new URL(CONFIG.engine === "scramjet" ? "/" : __uv$config.prefix, location.origin).href;
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.filter(r => r.scope !== targetScope).map(r => r.unregister().catch(() => {})));
+
+    const reg = CONFIG.engine === "scramjet"
+      ? await navigator.serviceWorker.register(CONFIG.paths.scramjetSw, { scope: "/" })
+      : await navigator.serviceWorker.register(CONFIG.paths.uvSw, { scope: __uv$config.prefix });
+    swReg = reg;
+
+    await new Promise((resolve, reject) => {
+      const sw = reg.active || reg.waiting || reg.installing;
+      if (!sw) return reject(new Error("Service worker did not install"));
+      if (sw.state === "activated") return resolve();
+      const t = setTimeout(() => reject(new Error("Service worker took too long to activate")), 10000);
+      sw.addEventListener("statechange", () => {
+        if (sw.state === "activated") { clearTimeout(t); resolve(); }
+        else if (sw.state === "redundant") { clearTimeout(t); reject(new Error("Service worker failed to install")); }
+      });
+    });
+
+    // On first install, wait briefly for clients.claim() to attach controller
+    if (!navigator.serviceWorker.controller) {
+      await new Promise(resolve => {
+        const t = setTimeout(resolve, 2000);
+        navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(t); resolve(); }, { once: true });
+      });
+    }
+
+    // Watch for SW becoming redundant or replaced mid-session
+    if (reg.active && !reg.active._watched) {
+      reg.active._watched = true;
+      reg.active.addEventListener("statechange", () => {
+        if (reg.active && reg.active.state === "redundant") {
+          proxyReady = false;
+          initPromise = null;
+          setStatus("Reconnecting SW…", "");
+          initProxyOnce();
+        }
+      });
+    }
+
+    await syncAdBlock(CONFIG.adblock);
+    const preProbed = await probePromise;
+    const ok = await Wisp.rotate(null, true, false, preProbed);
+    proxyReady = ok;
+    Wisp.startMonitor();
+    if (!ok) toast("No Wisp server reachable. Edit the list in settings.");
+  } catch (e) {
+    console.error(e);
+    setStatus("Proxy not available", "bad");
+    toast(e.message || "Proxy failed to start");
+  }
+}
+const proxify = url => location.origin + __uv$config.prefix + __uv$config.encodeUrl(url);
+const unproxify = href => {
+  try {
+    if (CONFIG.engine === "scramjet") {
+      const sjPrefix = location.origin + ((Scram.controller && Scram.controller.prefix) || "/scramjet/");
+      if (href.startsWith(sjPrefix)) {
+        if (Scram.controller && typeof Scram.controller.decodeUrl === "function") {
+          return Scram.controller.decodeUrl(href);
+        }
+        return decodeURIComponent(href.slice(sjPrefix.length));
+      }
+      return href;
+    }
+    const p = location.origin + __uv$config.prefix;
+    return href.startsWith(p) ? __uv$config.decodeUrl(href.slice(p.length)) : href;
+  } catch { return href; }
+};
+
+/* ============ BOOKMARKS BAR (APPS + CUSTOM BOOKMARKS) ============ */
+const BookmarksMgr = {
+  custom: store.get("glatinum.customBookmarks", []),
+  save() { store.set("glatinum.customBookmarks", this.custom); },
+  get all() { return [...APPS, ...this.custom]; },
+  findByUrl(url) {
+    if (!url) return null;
+    const norm = url.replace(/\/+$/, "");
+    return this.custom.find(b => String(b.url || "").replace(/\/+$/, "") === norm) || null;
+  },
+  add(name, url, iconUrl = "") {
+    const cleanUrl = /^https?:\/\//i.test(url) ? url : "https://" + url;
+    const item = { id: "bm-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), name: name.trim(), url: cleanUrl, iconUrl: iconUrl.trim() };
+    this.custom.push(item);
+    this.save();
+    refreshBookmarksEverywhere();
+    return item;
+  },
+  remove(id) {
+    this.custom = this.custom.filter(b => b.id !== id);
+    this.save();
+    refreshBookmarksEverywhere();
+  }
+};
+
+function refreshBookmarksEverywhere() {
+  renderBookmarksBar();
+  tabs.forEach(t => { if (t.ntp) buildNtpApps(t); });
+  updateBookmarkStar();
+}
+
+function updateBookmarkStar() {
+  const star = $("#bm-star");
+  if (!star) return;
+  const t = cur();
+  const saved = t && t.frame && t.url ? !!BookmarksMgr.findByUrl(t.url) : false;
+  star.classList.toggle("saved", saved);
+  star.title = saved ? "Bookmarked (click to manage)" : "Bookmark this page";
+}
+
+function renderBookmarksBar() {
+  const bar = $("#bookmarks");
+  bar.innerHTML = "";
+  const items = BookmarksMgr.all;
+  bar.classList.remove("empty");
+  for (const app of items) {
+    const b = document.createElement("button");
+    b.className = "bm";
+    b.title = app.name + " — " + app.url;
+    if (app.iconUrl) {
+      const img = document.createElement("img");
+      img.src = app.iconUrl;
+      img.alt = "";
+      img.onerror = () => {
+        const i = document.createElement("i");
+        i.textContent = (app.name[0] || "A").toUpperCase();
+        img.replaceWith(i);
+      };
+      b.appendChild(img);
+    } else {
+      const i = document.createElement("i");
+      i.textContent = (app.name[0] || "A").toUpperCase();
+      b.appendChild(i);
+    }
+    const span = document.createElement("span");
+    span.textContent = app.name;
+    b.appendChild(span);
+    b.onclick = () => openApp(cur(), app);
+    bar.appendChild(b);
+  }
+  const addBtn = document.createElement("button");
+  addBtn.className = "bm bm-add";
+  addBtn.title = "Add or manage custom bookmarks";
+  addBtn.textContent = "+ Bookmark";
+  addBtn.onclick = () => openBookmarksDialog();
+  bar.appendChild(addBtn);
+}
+
+/* ============ TABS ============ */
+let tabs = [], activeId = null, nextId = 1;
+const el = { tabs: $("#tabs"), view: $("#view"), url: $("#url"), newtab: $("#newtab") };
+
+function normalize(input) {
+  input = input.trim();
+  if (!input) return null;
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) return input;
+  if (/^[^\s]+\.[^\s]{2,}$/.test(input) && !input.includes(" ")) return "https://" + input;
+  if (/^localhost(:\d+)?(\/|$)/.test(input)) return "http://" + input;
+  return CONFIG.searchUrl + encodeURIComponent(input);
+}
+
+function buildNtpApps(t) {
+  const wrap = t.ntp.querySelector(".links");
+  wrap.innerHTML = "";
+  const items = BookmarksMgr.all;
+  if (!items.length) {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="app-ico">D</span><span class="app-name">DuckDuckGo</span>`;
+    b.onclick = () => go(t, "https://duckduckgo.com/");
+    wrap.appendChild(b);
+    return;
+  }
+  for (const app of items) {
+    const b = document.createElement("button");
+    b.title = app.name;
+    const ico = document.createElement("span");
+    ico.className = "app-ico";
+    if (app.iconUrl) {
+      const img = document.createElement("img");
+      img.src = app.iconUrl;
+      img.alt = "";
+      img.onerror = () => { ico.textContent = (app.name[0] || "A").toUpperCase(); };
+      ico.appendChild(img);
+    } else {
+      ico.textContent = (app.name[0] || "A").toUpperCase();
+    }
+    const nm = document.createElement("span");
+    nm.className = "app-name";
+    nm.textContent = app.name;
+    b.appendChild(ico);
+    b.appendChild(nm);
+    b.onclick = () => openApp(t, app);
+    wrap.appendChild(b);
+  }
+}
+
+function newTab(url) {
+  const t = { id: nextId++, title: "New Tab", url: "", displayUrl: "", app: null, isDirect: false, loading: false, frame: null, sj: null, ntp: null, btn: null };
+  t.ntp = document.createElement("div");
+  t.ntp.className = "ntp hide";
+  t.ntp.innerHTML = `<h1>Glatinum</h1>
+    <form><input type="text" placeholder="Search DuckDuckGo or type a URL" aria-label="Search" autocomplete="off"></form>
+    <div class="links"></div>
+    <button type="button" class="ntp-customize">Customize background</button>`;
+  t.ntp.querySelector("form").onsubmit = e => { e.preventDefault(); go(t, t.ntp.querySelector("input").value); };
+  t.ntp.querySelector(".ntp-customize").onclick = openThemeDialog;
+  buildNtpApps(t);
+  ThemeMgr.applyNtpBgToEl(t.ntp);
+  el.view.appendChild(t.ntp);
+
+  t.btn = document.createElement("div");
+  t.btn.className = "tab";
+  t.btn.setAttribute("role", "tab");
+  t.btn.innerHTML = `<span class="fav">·</span><button class="t"></button><button class="x" aria-label="Close tab">✕</button>`;
+  t.btn.querySelector(".t").onclick = () => activate(t.id);
+  t.btn.querySelector(".x").onclick = e => { e.stopPropagation(); closeTab(t.id); };
+  el.tabs.appendChild(t.btn);
+  tabs.push(t);
+  activate(t.id);
+  if (url) go(t, url); else el.url.focus();
+  render(t);
+}
+
+function ensureFrame(t, useProxy) {
+  if (t.frame && t.isDirect === !useProxy) return;
+  if (t.frame) { t.frame.remove(); t.frame = null; t.sj = null; }
+  t.isDirect = !useProxy;
+  t.frame = document.createElement("iframe");
+  t.frame.setAttribute("allow", "fullscreen; clipboard-read; clipboard-write");
+  t.frame.addEventListener("load", () => onFrameLoad(t));
+  t.frame.addEventListener("error", () => { t.loading = false; render(t); if (!t.isDirect) Wisp.reportFailure(); });
+  el.view.appendChild(t.frame);
+  if (useProxy && CONFIG.engine === "scramjet") {
+    t.sj = Scram.controller.createFrame(t.frame);
+    t.sj.addEventListener("urlchange", e => {
+      t.url = String(e.url || (e.detail && e.detail.url) || t.url);
+      if (!t.app) t.displayUrl = t.url;
+      render(t);
+    });
+  }
+}
+
+async function openApp(t, app) {
+  if (!t) return;
+  const pb = extractPopblockFlag(String(app.url || "").trim());
+  const rawUrl = pb.url;
+  const useProxy = isHttpUrl(rawUrl);
+
+  if (useProxy && (!proxyReady || !(await ensureSwAlive()))) {
+    t.loading = true;
+    render(t);
+    await initProxyOnce();
+    if (!proxyReady || !(await ensureSwAlive())) {
+      t.loading = false;
+      render(t);
+      toast("Proxy isn't ready. Check your Wisp servers.");
+      return;
+    }
+  }
+
+  ensureFrame(t, useProxy);
+  t.forcePopblockOrigin = pb.forced ? pb.origin : null;
+  t.app = app;
+  t.url = rawUrl;
+  t.displayUrl = app.name;
+  t.title = app.name;
+  t.loading = true;
+
+  if (useProxy) {
+    if (CONFIG.engine === "scramjet") t.sj.go(rawUrl);
+    else t.frame.src = proxify(rawUrl);
+  } else {
+    t.frame.src = rawUrl;
+  }
+  render(t);
+}
+
+async function go(t, input) {
+  const normalized = normalize(input);
+  if (!normalized) return;
+  const pb = extractPopblockFlag(normalized);
+  const url = pb.url;
+  if (!proxyReady) {
+    t.loading = true;
+    render(t);
+    await initProxyOnce();
+    if (!proxyReady) {
+      t.loading = false;
+      render(t);
+      toast("Proxy isn't ready. Check your Wisp servers.");
+      return;
+    }
+  }
+  ensureFrame(t, true);
+  if (pb.forced) t.forcePopblockOrigin = pb.origin;
+  else if (t.forcePopblockOrigin && pb.origin !== t.forcePopblockOrigin) t.forcePopblockOrigin = null;
+  t.app = null;
+  t.url = url;
+  t.displayUrl = url;
+  t.title = hostOf(url);
+  t.loading = true;
+  if (CONFIG.engine === "scramjet") t.sj.go(url); else t.frame.src = proxify(url);
+  render(t);
+}
+
+function extractPopblockFlag(rawUrl) {
+  try {
+    const u = new URL(rawUrl, location.href);
+    if (u.searchParams.get("glat-popblock") === "1") {
+      u.searchParams.delete("glat-popblock");
+      return { url: u.href, forced: true, origin: u.origin };
+    }
+    return { url: rawUrl, forced: false, origin: u.origin };
+  } catch {
+    return { url: rawUrl, forced: false, origin: null };
+  }
+}
+
+function isPopblockActive(t, currentHref) {
+  if (CONFIG.blockPopups) return true;
+  if (!t || !t.forcePopblockOrigin) return false;
+  try {
+    const curOrigin = new URL(currentHref || t.url, location.href).origin;
+    return curOrigin === t.forcePopblockOrigin;
+  } catch {
+    return false;
+  }
+}
+
+function navigateCapturedUrl(t, rawUrl, baseHref) {
+  if (isPopblockActive(t, baseHref)) {
+    toast("Popup blocked");
+    return;
+  }
+  if (!rawUrl || rawUrl === "about:blank" || /^javascript:/i.test(rawUrl)) return;
+  let resolved = rawUrl;
+  try { resolved = new URL(rawUrl, baseHref || location.href).href; } catch {}
+  const target = unproxify(resolved);
+  if (t.isDirect && !isHttpUrl(target)) {
+    t.loading = true;
+    t.frame.src = resolved;
+    render(t);
+    return;
+  }
+  go(t, target);
+}
+
+function installPopupInterceptor(t, w, d) {
+  if (w._glatinumPopupHooked) return;
+  w._glatinumPopupHooked = true;
+
+  // Intercept window.open(...): block completely if popblock is active, otherwise keep in tab
+  const makeStubWindow = () => {
+    const locObj = {
+      replace: u => navigateCapturedUrl(t, u, w.location.href),
+      assign: u => navigateCapturedUrl(t, u, w.location.href),
+    };
+    Object.defineProperty(locObj, "href", {
+      get: () => t.url || w.location.href,
+      set: u => navigateCapturedUrl(t, u, w.location.href),
+    });
+    const stub = { closed: false, focus() {}, blur() {}, close() {} };
+    Object.defineProperty(stub, "location", {
+      get: () => locObj,
+      set: u => navigateCapturedUrl(t, u, w.location.href),
+    });
+    return stub;
+  };
+
+  try {
+    w.open = function(url) {
+      if (isPopblockActive(t, w.location.href)) {
+        toast("Popup blocked");
+        return null;
+      }
+      if (url && String(url).trim() && String(url).trim() !== "about:blank") {
+        navigateCapturedUrl(t, String(url), w.location.href);
+      }
+      return makeStubWindow();
+    };
+  } catch {}
+
+  // Intercept target="_blank" (or non-_self) link clicks and Ctrl/Cmd/Shift-clicks
+  d.addEventListener("click", e => {
+    const a = e.target && e.target.closest ? e.target.closest("a[href], area[href]") : null;
+    if (!a) return;
+    const baseTarget = (d.querySelector("base[target]") || {}).target || "";
+    const target = (a.getAttribute("target") || baseTarget || "").toLowerCase();
+    const wantsNewTab = (target && target !== "_self") || e.ctrlKey || e.metaKey || e.shiftKey;
+    if (!wantsNewTab) return;
+    const href = a.getAttribute("href");
+    if (!href || href.startsWith("#") || /^javascript:/i.test(href)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    navigateCapturedUrl(t, a.href, w.location.href);
+  }, true);
+
+  // Block or contain target="_blank" form submissions
+  d.addEventListener("submit", e => {
+    const form = e.target;
+    if (!form || form.tagName !== "FORM") return;
+    const baseTarget = (d.querySelector("base[target]") || {}).target || "";
+    const target = (form.getAttribute("target") || baseTarget || "").toLowerCase();
+    if (target && target !== "_self") {
+      if (isPopblockActive(t, w.location.href)) {
+        e.preventDefault();
+        e.stopPropagation();
+        toast("Popup blocked");
+      } else {
+        form.setAttribute("target", "_self");
+      }
+    }
+  }, true);
+}
+
+function installAdBlockCosmetics(d) {
+  if (!CONFIG.adblock || !d) return;
+  try {
+    if (d.getElementById("glatinum-ab")) return;
+    const style = d.createElement("style");
+    style.id = "glatinum-ab";
+    style.textContent = `
+      ins.adsbygoogle, .adsbygoogle,
+      [id^="google_ads_"], [id*="div-gpt-ad"],
+      [data-ad-slot], [data-ad-unit], [data-google-query-id],
+      iframe[src*="doubleclick.net"], iframe[src*="googlesyndication.com"],
+      iframe[id^="google_ads_iframe"], .ad-container, .ad-banner, .advertisement {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+        min-height: 0 !important;
+      }
+    `;
+    (d.head || d.documentElement).appendChild(style);
+  } catch {}
+}
+
+function onFrameLoad(t) {
+  t.loading = false;
+  try {
+    const w = t.frame.contentWindow, d = w.document;
+    installPopupInterceptor(t, w, d);
+    installAdBlockCosmetics(d);
+    if (!t.isDirect && CONFIG.engine !== "scramjet") {
+      t.url = unproxify(w.location.href);
+      if (!t.uvHooked) {
+        t.uvHooked = true;
+        w.addEventListener("popstate", () => {
+          try { t.url = unproxify(w.location.href); if (!t.app) t.displayUrl = t.url; render(t); } catch {}
+        });
+      }
+    }
+    if (t.app) {
+      t.title = t.app.name;
+      t.displayUrl = t.app.name;
+    } else {
+      t.title = d.title || hostOf(t.url);
+      t.displayUrl = t.url;
+    }
+    if (!t.isDirect && d.body) {
+      const errText = (d.title || "") + " " + (d.body.textContent || "");
+      if (/MuxTaskEnded|hyper_util|Multiplexor task ended/i.test(errText)) {
+        Wisp.reportFailure(true);
+      } else if (d.body.children.length < 6 && /scramjet|bare-?mux|wisp|502 bad gateway|504 gateway|proxy error/i.test(errText)) {
+        Wisp.reportFailure(false);
+      }
+    }
+  } catch {}
+  render(t);
+}
+
+function activate(id) {
+  activeId = id;
+  tabs.forEach(render);
+  const t = cur();
+  el.url.value = t && t.frame ? (t.displayUrl || t.url) : "";
+  updateNav();
+  updateBookmarkStar();
+}
+function cur() { return tabs.find(t => t.id === activeId); }
+function closeTab(id) {
+  const i = tabs.findIndex(t => t.id === id); if (i < 0) return;
+  const t = tabs[i]; t.btn.remove(); t.ntp.remove(); t.frame && t.frame.remove();
+  tabs.splice(i, 1);
+  if (!tabs.length) return newTab();
+  if (activeId === id) activate(tabs[Math.min(i, tabs.length - 1)].id);
+}
+function render(t) {
+  const on = t.id === activeId;
+  t.btn.classList.toggle("active", on);
+  t.btn.classList.toggle("loading", !!t.loading);
+  t.btn.setAttribute("aria-selected", on);
+  t.btn.querySelector(".t").textContent = t.frame ? t.title : "New Tab";
+  const f = t.btn.querySelector(".fav");
+  if (t.app && t.app.iconUrl) {
+    f.innerHTML = `<img src="${t.app.iconUrl}" alt="">`;
+    f.style.background = "transparent";
+  } else {
+    f.textContent = t.frame ? (t.title[0] || "·").toUpperCase() : "·";
+    f.style.background = t.frame ? "#5f6368" : "transparent";
+  }
+  t.ntp.classList.toggle("hide", !(on && !t.frame));
+  if (t.frame) t.frame.classList.toggle("hide", !on);
+  if (on) {
+    if (document.activeElement !== el.url) el.url.value = t.frame ? (t.displayUrl || t.url) : "";
+    updateNav();
+    updateBookmarkStar();
+    syncLocation(t);
+  }
+}
+function syncLocation(t) {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (t.frame && t.url && !t.isDirect) q.set("url", t.url); else q.delete("url");
+    const qs = q.toString();
+    const next = location.pathname + (qs ? "?" + qs : "");
+    if (next !== location.pathname + location.search) history.replaceState(null, "", next);
+  } catch {}
+}
+function updateNav() { const t = cur(); const has = t && t.frame; $("#ext").disabled = !has || t.isDirect; $("#back").disabled = !has; $("#fwd").disabled = !has; $("#reload").disabled = !has; }
+function reloadActive() {
+  const t = cur();
+  if (!t || !t.frame) return;
+  t.loading = true;
+  render(t);
+  try {
+    t.frame.contentWindow.location.reload();
+  } catch {
+    if (!t.isDirect && CONFIG.engine === "scramjet" && t.sj && t.url) t.sj.go(t.url);
+    else t.frame.src = t.frame.src;
+  }
+}
+
+/* ============ EVENTS ============ */
+el.newtab.onclick = () => newTab();
+$("#collapse-btn").onclick = () => $("#sidebar").classList.toggle("collapsed");
+el.url.addEventListener("keydown", e => { if (e.key === "Enter") { go(cur(), el.url.value); el.url.blur(); } });
+el.url.addEventListener("focus", () => el.url.select());
+$("#back").onclick = () => { try { cur().frame.contentWindow.history.back(); } catch {} };
+$("#fwd").onclick = () => { try { cur().frame.contentWindow.history.forward(); } catch {} };
+$("#reload").onclick = reloadActive;
+const topUrl = url => {
+  if (CONFIG.engine === "scramjet") {
+    if (Scram.controller && typeof Scram.controller.encodeUrl === "function") return location.origin + Scram.controller.encodeUrl(url);
+    return location.origin + "/scramjet/" + encodeURIComponent(url);
+  }
+  return proxify(url);
+};
+$("#ext").onclick = () => {
+  const t = cur();
+  if (!t || !t.frame || !t.url) return toast("Load a page first");
+  if (t.isDirect) return window.open(t.url, "_blank");
+  window.open(topUrl(t.url), "_blank");
+};
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "t") { e.preventDefault(); newTab(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "w") { e.preventDefault(); closeTab(activeId); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "l") { e.preventDefault(); el.url.focus(); }
+});
+
+/* Bookmarks manager dialog */
+const bmDlg = $("#bm-dlg");
+function renderBookmarksDialog() {
+  const listEl = $("#bm-list");
+  listEl.innerHTML = "";
+  if (!BookmarksMgr.custom.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No custom bookmarks yet. Add one above or click the star in the address bar.";
+    listEl.appendChild(empty);
+    return;
+  }
+  for (const bm of BookmarksMgr.custom) {
+    const row = document.createElement("div");
+    row.className = "bm-item";
+    const meta = document.createElement("div");
+    meta.className = "bm-meta";
+    const strong = document.createElement("strong");
+    strong.textContent = bm.name;
+    const span = document.createElement("span");
+    span.textContent = bm.url;
+    meta.append(strong, span);
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "bm-del";
+    del.title = "Remove bookmark";
+    del.setAttribute("aria-label", "Remove " + bm.name);
+    del.textContent = "✕";
+    del.onclick = () => {
+      BookmarksMgr.remove(bm.id);
+      renderBookmarksDialog();
+      toast("Removed bookmark: " + bm.name);
+    };
+    row.append(meta, del);
+    listEl.appendChild(row);
+  }
+}
+function openBookmarksDialog(prefill = null) {
+  $("#bm-name").value = prefill && prefill.name ? prefill.name : "";
+  $("#bm-url").value = prefill && prefill.url ? prefill.url : "";
+  $("#bm-icon").value = "";
+  renderBookmarksDialog();
+  bmDlg.showModal();
+}
+$("#bm-star").onclick = () => {
+  const t = cur();
+  if (t && t.frame && t.url) {
+    const existing = BookmarksMgr.findByUrl(t.url);
+    if (existing) {
+      openBookmarksDialog();
+      return;
+    }
+    openBookmarksDialog({ name: t.title || hostOf(t.url), url: t.url });
+  } else {
+    openBookmarksDialog();
+  }
+};
+$("#bm-form").onsubmit = e => {
+  e.preventDefault();
+  const name = $("#bm-name").value.trim();
+  const url = $("#bm-url").value.trim();
+  const icon = $("#bm-icon").value.trim();
+  if (!name || !url) return;
+  BookmarksMgr.add(name, url, icon);
+  $("#bm-name").value = "";
+  $("#bm-url").value = "";
+  $("#bm-icon").value = "";
+  renderBookmarksDialog();
+  toast("Added bookmark: " + name);
+};
+$("#bm-done").onclick = () => bmDlg.close();
+
+/* Settings dialog */
+const dlg = $("#dlg");
+function renderServerList() {
+  const listEl = $("#srvlist");
+  listEl.innerHTML = "";
+  Wisp.servers.forEach((u, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `srv ${Wisp.health[u] || ""} ${i === Wisp.index ? "cur" : ""}`;
+    const dot = document.createElement("i");
+    dot.className = "d";
+    const code = document.createElement("code");
+    code.textContent = u;
+    const lat = document.createElement("span");
+    lat.className = "lat";
+    const rtt = Wisp.latency[u];
+    lat.textContent = rtt != null ? `${rtt} ms` : (Wisp.health[u] === "down" ? "down" : "unchecked");
+    const badge = document.createElement("span");
+    badge.textContent = i === Wisp.index ? "active" : "";
+    btn.append(dot, code, lat, badge);
+    btn.onclick = async () => {
+      if (!Wisp.conn) return;
+      const ok = await Wisp.selectServer(i, { reload: true });
+      if (ok) renderServerList();
+    };
+    listEl.appendChild(btn);
+  });
+}
+function openSettings() {
+  $("#browser-style-sel").value = CONFIG.browserStyle || "glatinum";
+  $("#apply-preset-theme-chk").checked = false;
+  $("#layout-sel").value = CONFIG.tabLayout;
+  $("#tab-shape-sel").value = CONFIG.tabShape || "rounded";
+  $("#omni-shape-sel").value = CONFIG.omniShape || "pill";
+  $("#framed-view-chk").checked = !!CONFIG.framedView;
+  $("#compact-chk").checked = !!CONFIG.compactUi;
+  $("#bookmarks-chk").checked = !!CONFIG.showBookmarks;
+  $("#engine-sel").value = CONFIG.engine;
+  $("#adblock-chk").checked = !!CONFIG.adblock;
+  $("#popblock-chk").checked = !!CONFIG.blockPopups;
+  $("#srvtext").value = Wisp.servers.join("\n");
+  renderServerList();
+  dlg.showModal();
+}
+$("#manage-bm-btn").onclick = () => { dlg.close(); openBookmarksDialog(); };
+$("#status").onclick = openSettings;
+$("#menu").onclick = openSettings;
+$("#dcancel").onclick = () => dlg.close();
+$("#dtest").onclick = async () => {
+  toast("Testing Wisp servers…");
+  await Wisp.probeAll();
+  renderServerList();
+};
+$("#dreset").onclick = () => {
+  $("#srvtext").value = CONFIG.wispServers.join("\n");
+  toast("Defaults restored in editor. Click Save to apply.");
+};
+$("#browser-style-sel").onchange = () => {
+  const key = $("#browser-style-sel").value;
+  const preset = BROWSER_PRESETS[key];
+  if (!preset) return;
+  $("#layout-sel").value = preset.tabLayout;
+  $("#tab-shape-sel").value = preset.tabShape;
+  $("#omni-shape-sel").value = preset.omniShape;
+  $("#framed-view-chk").checked = !!preset.framedView;
+  $("#apply-preset-theme-chk").checked = true;
+};
+
+$("#dsave").onclick = async () => {
+  CONFIG.browserStyle = $("#browser-style-sel").value;
+  CONFIG.tabLayout = $("#layout-sel").value;
+  CONFIG.tabShape = $("#tab-shape-sel").value;
+  CONFIG.omniShape = $("#omni-shape-sel").value;
+  CONFIG.framedView = $("#framed-view-chk").checked;
+  CONFIG.compactUi = $("#compact-chk").checked;
+  CONFIG.showBookmarks = $("#bookmarks-chk").checked;
+  store.set("glatinum.browserStyle", CONFIG.browserStyle);
+  store.set("glatinum.tabLayout", CONFIG.tabLayout);
+  store.set("glatinum.tabShape", CONFIG.tabShape);
+  store.set("glatinum.omniShape", CONFIG.omniShape);
+  store.set("glatinum.framedView", CONFIG.framedView);
+  store.set("glatinum.compactUi", CONFIG.compactUi);
+  store.set("glatinum.showBookmarks", CONFIG.showBookmarks);
+  if ($("#apply-preset-theme-chk").checked) {
+    const preset = BROWSER_PRESETS[CONFIG.browserStyle];
+    if (preset && preset.themeId) ThemeMgr.applyTheme(preset.themeId);
+  }
+  applyUiPrefs();
+
+  const abEnabled = $("#adblock-chk").checked;
+  const abChanged = abEnabled !== CONFIG.adblock;
+  await syncAdBlock(abEnabled);
+  CONFIG.blockPopups = $("#popblock-chk").checked;
+  store.set("proxy.blockPopups", CONFIG.blockPopups);
+  const newEngine = $("#engine-sel").value;
+  const engineChanged = newEngine !== CONFIG.engine;
+  if (engineChanged) {
+    store.set("proxy.engine", newEngine);
+  }
+  const list = $("#srvtext").value.split("\n").map(s => s.trim()).filter(s => /^wss?:\/\//i.test(s));
+  if (!list.length) return toast("Add at least one wss:// URL");
+  Wisp.servers = list; Wisp.index = 0; Wisp.health = {}; Wisp.latency = {}; store.set("wisp.servers", list);
+  dlg.close();
+  if (engineChanged) {
+    toast("Switching proxy engine…");
+    location.reload();
+    return;
+  }
+  if (Wisp.conn) { await Wisp.rotate(0, false, true); }
+  else if (abChanged) { reloadActive(); }
+};
+
+/* Theme & Background dialog */
+const themeDlg = $("#theme-dlg");
+function renderThemeDialog() {
+  const grid = $("#theme-grid");
+  grid.innerHTML = "";
+  for (const th of ThemeMgr.allThemes) {
+    const card = document.createElement("button");
+    card.className = "theme-card" + (th.id === ThemeMgr.activeThemeId ? " active" : "");
+    const c = th.colors || {};
+    const c1 = toCssColor(c.frame) || "#202124";
+    const c2 = toCssColor(c.toolbar) || "#35363a";
+    const c3 = toCssColor(c.ntp_link || c.tab_text) || "#8ab4f8";
+    card.innerHTML = `<div class="swatches"><span style="background:${c1}"></span><span style="background:${c2}"></span><span style="background:${c3}"></span></div><div class="tname"></div>`;
+    card.querySelector(".tname").textContent = th.name;
+    card.onclick = () => { ThemeMgr.applyTheme(th.id); renderThemeDialog(); };
+    grid.appendChild(card);
+  }
+
+  const bgGrid = $("#bg-grid");
+  bgGrid.innerHTML = "";
+  for (const th of ThemeMgr.allThemes) {
+    if (!th.ntpImageDataUrl && !th.ntpBackground) continue;
+    const card = document.createElement("button");
+    const bgVal = th.ntpImageDataUrl ? `url("${th.ntpImageDataUrl}")` : th.ntpBackground;
+    const isCur = ThemeMgr.ntpBg && ThemeMgr.ntpBg.fromTheme === th.id;
+    card.className = "bg-card" + (isCur ? " active" : "");
+    card.style.backgroundImage = bgVal;
+    card.textContent = th.name;
+    card.onclick = () => {
+      ThemeMgr.setNtpBackground({
+        type: th.ntpImageDataUrl ? "image" : "gradient",
+        value: th.ntpImageDataUrl || th.ntpBackground,
+        label: th.name,
+        fromTheme: th.id
+      });
+      renderThemeDialog();
+    };
+    bgGrid.appendChild(card);
+  }
+}
+function openThemeDialog() { renderThemeDialog(); themeDlg.showModal(); }
+$("#theme-btn").onclick = openThemeDialog;
+$("#tdone").onclick = () => themeDlg.close();
+$("#theme-file").onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    await ThemeMgr.importChromeThemeFile(file);
+    renderThemeDialog();
+  } catch (err) {
+    toast(err.message || "Failed to import Chrome theme");
+  }
+};
+$("#bg-file").onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    ThemeMgr.setNtpBackground({ type: "image", value: r.result, label: file.name, fromTheme: null });
+    renderThemeDialog();
+    toast("New Tab background updated");
+  };
+  r.readAsDataURL(file);
+};
+$("#bg-clear").onclick = () => {
+  ThemeMgr.setNtpBackground({ type: "none", value: "", label: "", fromTheme: null });
+  renderThemeDialog();
+  toast("New Tab background cleared");
+};
+
+/* ============ START ============ */
+applyUiPrefs();
+ThemeMgr.applyTheme(ThemeMgr.activeThemeId);
+renderBookmarksBar();
+
+let initPromise;
+const initProxyOnce = () => (initPromise ||= initProxy().then(() => { initPromise = proxyReady ? initPromise : null; }));
+const params = new URLSearchParams(location.search);
+const startUrl = params.get("url");
+if (params.get("glat-popblock") === "1") CONFIG.blockPopups = true;
+const fv = (params.get("fullviewport") || "").toLowerCase();
+if (fv === "true" || fv === "1") document.body.classList.add("fv");
+const topLevel = ["true", "1"].includes((params.get("topLevel") || "").toLowerCase());
+if (topLevel && startUrl) {
+  initProxyOnce().then(() => {
+    if (proxyReady) location.replace(topUrl(normalize(startUrl)));
+    else toast("Proxy isn't ready. Check your Wisp servers.");
+  });
+} else {
+  newTab(startUrl || undefined);
+  initProxyOnce();
+}
+</script>
+</body>
+</html>

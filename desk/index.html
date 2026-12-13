@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MLPCSim</title>
+<title>glatinumdesk</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <base href=".." target="_blank">
 <style>
@@ -53,8 +53,8 @@ body.dn-open #start-orb::before{content:'';position:absolute;left:0;right:0;top:
 #dn-menu,#dn-all{display:none;position:fixed;color:#fff;font-family:var(--font)}
 body.dn-open #dn-menu{display:flex}
 body.dn-open.dn-all #dn-all{display:flex}
-#dn-menu{z-index:100;left:var(--dn-left);bottom:0;width:142px;max-height:calc(100vh - 12px);flex-direction:column;padding:14px 0 calc(var(--dn-tb-h) + 12px);background:var(--dn-panel);border-radius:14px 14px 0 0;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 6px 24px rgba(0,0,0,.45);transform-origin:bottom left;animation:dn-menu-in .22s cubic-bezier(.2,.8,.3,1) both}
-#dn-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 8px 0 11px;scrollbar-width:thin;scrollbar-color:#808080 transparent}
+#dn-menu{z-index:100;left:0;bottom:0;width:150px;max-height:calc(100vh - 12px);flex-direction:column;padding:14px 0 calc(var(--dn-tb-h) + 12px);background:var(--dn-panel);border-radius:0 14px 0 0;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 6px 24px rgba(0,0,0,.45);transform-origin:bottom left;animation:dn-menu-in .22s cubic-bezier(.2,.8,.3,1) both}
+#dn-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 0px 0 11px;scrollbar-width:thin;scrollbar-color:#808080 transparent}
 .dn-row{display:flex;align-items:center;gap:5px;height:38px;margin:0 -4px 7px;padding:0 4px;border-radius:10px;cursor:pointer;transition:background .15s}
 .dn-row:hover,.dn-cell:hover{background:rgba(255,255,255,.12)}
 .dn-ico{width:68px;height:68px;border-radius:14px;background:#000;border:1px solid var(--dn-edge);overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s}
@@ -70,7 +70,7 @@ body.dn-open.dn-all #dn-all{display:flex}
 .dn-btn:active{transform:scale(.96)}
 .dn-btn.dn-off{background:#c40000;border-color:#ff6b6b}
 .dn-btn.dn-off:hover{background:#e00000}
-#dn-all{z-index:99;left:var(--dn-left);bottom:calc(var(--dn-tb-h) + 35px);width:797px;max-width:calc(100vw - var(--dn-left) - 12px);height:max(160px,calc(var(--dn-mh,413px) - 93px));max-height:calc(100vh - 93px);flex-direction:column;padding-top:15px;background:var(--dn-panel);border-radius:14px;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 6px 24px rgba(0,0,0,.45);transform-origin:left bottom;animation:dn-all-in .24s cubic-bezier(.2,.8,.3,1) both}
+#dn-all{z-index:99;left:0;bottom:calc(var(--dn-tb-h) + 35px);width:797px;max-width:calc(100vw - 12px);height:max(160px,calc(var(--dn-mh,413px) - 93px));max-height:calc(100vh - 93px);flex-direction:column;padding-top:15px;background:var(--dn-panel);border-radius:0 14px 14px 0;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 6px 24px rgba(0,0,0,.45);transform-origin:left bottom;animation:dn-all-in .24s cubic-bezier(.2,.8,.3,1) both}
 .dn-all-head{flex-shrink:0;padding-left:158px;font-size:24px;line-height:28px;color:#fff}
 #dn-grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:5px 7px 12px 150px;display:grid;grid-template-columns:repeat(auto-fill,80px);grid-auto-rows:min-content;row-gap:15px;justify-content:start;align-content:start;scrollbar-width:thin;scrollbar-color:#808080 transparent}
 .dn-cell{width:80px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 0 2px;border-radius:10px;cursor:pointer;transition:background .15s}
@@ -89,6 +89,7 @@ body.dn-closing #dn-all,body.dn-all-closing #dn-all{animation:dn-all-out .15s ea
   #dn-grid{grid-template-columns:repeat(auto-fill,64px);row-gap:10px}
 }
 @media (prefers-reduced-motion:reduce){#dn-menu,#dn-all{animation:none!important}}
+
 
 /* ── Windows ── */
 #wins-layer{position:fixed;z-index:5;inset:0;pointer-events:none}
@@ -259,7 +260,7 @@ body[data-theme="defaultnewest"] #tb-clock{border-top-color:#000}
 body[data-theme="defaultnewest"].dn-open #dn-menu{display:flex}
 body[data-theme="defaultnewest"].dn-open.dn-all #dn-all{display:flex}
 body[data-theme="defaultnewest"] #dn-menu,
-body[data-theme="defaultnewest"] #dn-all{box-sizing:border-box;left:var(--dn-left);bottom:calc(var(--dn-tb-h) + 1px);width:414px;height:408px;max-width:calc(var(--vw,100vw) - var(--dn-left) - 7px);max-height:calc(var(--vh,100vh) - var(--dn-tb-h) - 8px);padding:0;background:var(--dn-panel);border:2px solid #fff;border-radius:0;box-shadow:none;overflow:hidden}
+body[data-theme="defaultnewest"] #dn-all{box-sizing:border-box;left:var(--dn-left);bottom:calc(var(--dn-tb-h) + 1px);width:377px;height:408px;max-width:calc(var(--vw,100vw) - var(--dn-left) - 7px);max-height:calc(var(--vh,100vh) - var(--dn-tb-h) - 8px);padding:0;background:var(--dn-panel);border:2px solid #fff;border-radius:0;box-shadow:none;overflow:hidden}
 body[data-theme="defaultnewest"] #dn-menu{z-index:100;transform-origin:bottom left;animation:dnn-in .2s cubic-bezier(.2,.8,.3,1) both}
 body[data-theme="defaultnewest"] #dn-all{z-index:101;flex-direction:column;transform-origin:right bottom;animation:dnn-all-in .22s cubic-bezier(.2,.8,.3,1) both}
 body[data-theme="defaultnewest"].dn-closing #dn-menu{animation:dnn-out .15s ease-in both;pointer-events:none}
@@ -308,9 +309,8 @@ body[data-theme="defaultnewest"] .dn-row .dn-name{height:16px}
 body[data-theme="defaultnewest"] .dn-cell .dn-name{min-height:16px}
 body[data-theme="defaultnewest"] .dn-cell .dn-name.dn-scrolling{height:32px}
 /* all apps: grid starts after the left tab */
-body[data-theme="defaultnewest"] #dn-grid{flex:1;min-height:0;margin-top:41px;padding:1px 3px 9px 42px;grid-template-columns:repeat(var(--dn-cols,5),74px);row-gap:12px;justify-content:start;align-content:start;scrollbar-width:none}
-body[data-theme="defaultnewest"] #dn-all p{flex:none;margin:0!important;padding:4px 11px 5px 42px;max-height:37px;overflow:auto;font-size:9px;line-height:11px;color:#a6a6a6;scrollbar-width:none}
-@media (max-width:560px){body[data-theme="defaultnewest"] #dn-grid{padding-left:48px}}
+body[data-theme="defaultnewest"] #dn-grid{flex:1;min-height:0;margin-top:41px;padding:1px 3px 9px 0;grid-template-columns:repeat(var(--dn-cols,5),74px);row-gap:12px;justify-content:start;align-content:start;scrollbar-width:none}
+body[data-theme="defaultnewest"] #dn-all p{flex:none;margin:0!important;padding:4px 11px 5px 0;max-height:37px;overflow:auto;font-size:9px;line-height:11px;color:#a6a6a6;scrollbar-width:none}
 
 /* ── windows ── */
 body[data-theme="defaultnewest"] .app-win{box-sizing:border-box;border:3px solid #000!important;border-radius:0;overflow:hidden;box-shadow:none;background:#0a0a0a}
@@ -386,24 +386,23 @@ body[data-theme="defaultnewest"] .notif{background:var(--nt-bg);color:var(--nt-f
   <div id="dnn-clock"></div>
   <div id="wins-layer"></div>
   <div id="dn-all">
-    <button class="dnn-tab" onclick="dnToggleAll()" title="Menu">V MENU</button>
-    <div class="dn-all-head"><span class="dnn-m">MENU </span>ALL APPS</div>
-    <div id="dn-grid"></div>
+    <img src='https://i.redd.it/jc0xncynt5sf1.png' ></img>
+    <div id="dn-list"></div>
   </div>
   <div id="dn-menu">
-    <div class="dnn-head"><span>MENU</span> PINNED</div>
-    <button class="dnn-tab" onclick="dnToggleAll()" title="All apps">ALL APPS V</button>
-    <div id="dn-list"></div>
+    <div class="dn-all-head"><span class="dnn-m">MENU </span>APPLICATIONS</div>
+    <div id="dn-grid"></div>
+   
     <div class="dn-btns">
-      <button class="dn-btn" onclick="dnToggleAll()">All apps &gt;</button>
-      <button class="dn-btn dn-off" onclick="powerMenu(event)">Power</button>
+     
+      
     </div>
   </div>
   <div id="taskbar">
     <div id="start-orb" onclick="toggleMenu()" title="Menu"><i class="fa-solid fa-grip"></i></div>
     <div id="tb-apps"></div>
     <div id="tb-right">
-      <div id="tray-fs" title="Back to Fullscreen" onclick="goFullscreen()"><i class="fa-solid fa-expand"></i><span>Back to Fullscreen</span></div>
+     
       <div id="tb-clock"></div>
     </div>
   </div>
@@ -427,11 +426,42 @@ body[data-theme="defaultnewest"] .notif{background:var(--nt-bg);color:var(--nt-f
       <button class="btn-s btn-d" onclick="resetAll()">Reset</button>
       <button class="btn-p" onclick="saveSettings()">Apply</button>
       <button class="btn-s" onclick="closeModal()">Cancel</button>
+     <button class="btn-s" onclick="(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); closeModal(); await w(1000); toggleMenu(); await w(100); for(let i=0; i<9; i++) { dnToggleAll(); await w(100); } toggleMenu(); })()">funny</button>
     </div>
   </div>
 </div>
 
 <script>
+  const WALLPAPER_PRESETS = [
+  {name:'Mountains', url:'https://picsum.photos/seed/win81-mountains/1600/900'},
+  {name:'Forest',    url:'https://picsum.photos/seed/win81-forest/1600/900'},
+  {name:'Ocean',      url:'https://picsum.photos/seed/win81-ocean/1600/900'},
+  {name:'Desert',     url:'https://picsum.photos/seed/win81-desert/1600/900'},
+  {name:'City Night', url:'https://picsum.photos/seed/win81-citynight/1600/900'},
+  {name:'Autumn',     url:'https://picsum.photos/seed/win81-autumn/1600/900'},
+  {name:'Abstract',   url:'https://picsum.photos/seed/win81-abstract/1600/900'},
+  {name:'Minimal',    url:'https://picsum.photos/seed/win81-minimal/1600/900'},
+  {name:'Snow',       url:'https://picsum.photos/seed/win81-snow/1600/900'},
+  {name:'Space',      url:'https://picsum.photos/seed/win81-space/1600/900'},
+  {name:'d13',      url:'./wp/d13.svg'},
+  {name:'d12', url:'./wp/d12.png'},
+  {name:'d11',    url:'./wp/d11.png'},
+  {name:'d10',      url:'./wp/d10.svg'},
+  {name:'d9',     url:'./wp/d9.svg'},
+  {name:'d8', url:'./wp/d8.svg'},
+  {name:'d7',     url:'./wp/d7.png'},
+  {name:'d6',   url:'./wp/d6.svg'},
+  {name:'d5',   url:'./wp/d5.png'},
+  {name:'d4',       url:'./wp/d4.jpg'},
+];
+const DEFAULT_TILES = [
+
+
+];
+const DEFAULT_DICONS = [
+
+];
+const DEFAULT_GROUPS = ['Apps'];
 const ICON_LIB = [
   {k:'globe',    fa:'fa-solid fa-globe'},
   {k:'earth',    fa:'fa-solid fa-earth-americas'},
@@ -538,10 +568,10 @@ const S={
   apps:clone(DEFAULT_APPS).filter(a=>!GONE_IDS.has(a.id)&&!GONE_URLS.has(a.url)),
   tiles:clone(DEFAULT_TILES),
   dicons:clone(DEFAULT_DICONS),
-  tbPins:['app-ie','app-term','app-yt','app-ai','app-set'],
+  tbPins:[],
   openWins:[],nextWin:1,
 };
-const KEY='mlpcsim';
+const KEY='glatinumdesk';
 const getApp=id=>S.apps.find(a=>a.id===id);
 function loadS(){
   try{
@@ -776,7 +806,7 @@ function launchApp(app,fromMenu=true){
   setMenu(false);
   if(app.url==='__desktop__')return;
   if(!app.url&&app.id==='app-set'){openModal();return;}
-  if(!app.url||app.url.startsWith('__')){notify(`${app.name} isn't available in MLPCSim.`);return;}
+  if(!app.url||app.url.startsWith('__')){notify(`${app.name} isn't available in glatinumdesk.`);return;}
   const w={id:'w'+(S.nextWin++),name:app.name,url:app.url,icon:app.icon,appId:app.id,minimized:false};
   S.openWins.push(w);buildWindow(w,fromMenu);renderTaskbar();
 }
@@ -895,9 +925,6 @@ function showCtx(e,items){
 function showAppCtx(e,app){
   const pinned=S.tiles.some(t=>t.appId===app.id);
   showCtx(e,[
-    pinned
-      ?{label:'Unpin from menu',ico:'fa-solid fa-thumbtack',fn:()=>{S.tiles=S.tiles.filter(t=>t.appId!==app.id);saveS();renderMenu();}}
-      :{label:'Pin to menu',ico:'fa-solid fa-thumbtack',fn:()=>{S.tiles.push({id:uid(),appId:app.id,size:'medium',group:'Apps'});saveS();renderMenu();}},
     isTbPinned(app.id)
       ?{label:'Unpin from taskbar',ico:'fa-solid fa-thumbtack-slash',fn:()=>unpinFromTaskbar(app.id)}
       :{label:'Pin to taskbar',ico:'fa-solid fa-thumbtack',fn:()=>pinToTaskbar(app.id)},
@@ -951,7 +978,7 @@ function saveSettings(){
   saveS();applyAccent();tickClock();closeModal();notify('Personalization applied!');
 }
 function resetAll(){
-  if(!confirm('Reset MLPCSim settings, pins and desktop icons?'))return;
+  if(!confirm('Reset glatinumdesk settings, pins and desktop icons?'))return;
   try{localStorage.removeItem(KEY);}catch(e){}
   location.reload();
 }
