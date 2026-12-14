@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iframe Link Tester</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Cuts off the top 40px of the iframe in both menu and full-viewport modes */
+    .iframe-crop-wrapper {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #ffffff;
+    }
+
+    .iframe-cropped {
+      position: absolute;
+      top: -80px;
+      left: 0;
+      width: 100%;
+      height: calc(100% + 80px);
+      border: 0;
+      background-color: #ffffff;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 flex flex-col h-screen w-screen">
+  <!-- Top Menu Bar (visible on load, hidden when "Works" is clicked) -->
+  <header id="menuBar" class="shrink-0 bg-slate-900 border-b border-slate-800 px-3 py-2.5 sm:px-4 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+      <span id="counterBadge" class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+        1 / 5
+      </span>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <span id="currentUrlText" class="text-sm font-medium text-slate-100 truncate" title=""></span>
+          <span id="lastWorkingTag" class="hidden shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Last working
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        id="worksBtn"
+        type="button"
+        class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white transition-colors shadow-sm cursor-pointer"
+      >
+        Works
+      </button>
+      <button
+        id="notWorkingBtn"
+        type="button"
+        class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white transition-colors shadow-sm cursor-pointer"
+      >
+        Not working
+      </button>
+    </div>
+  </header>
+
+  <!-- Iframe Viewport Container -->
+  <main id="viewportContainer" class="iframe-crop-wrapper">
+    <iframe
+      id="previewFrame"
+      class="iframe-cropped"
+      title="URL Preview"
+      src="about:blank"
+      referrerpolicy="no-referrer"
+      sandbox="allow-scripts allow-same-origin allow-forms"
+    ></iframe>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="hidden fixed bottom-4 right-4 z-40 px-4 py-2.5 rounded-lg bg-slate-800 text-slate-100 text-sm font-medium border border-slate-700 shadow-lg"
+    role="status"
+    aria-live="polite"
+  ></div>
+
+  <!-- Edit URLs Modal -->
+  <div
+    id="urlsModal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div class="w-full max-w-lg rounded-xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 id="modalTitle" class="text-base font-semibold text-slate-100">Edit URL List</h2>
+        <button
+          id="closeModalBtn"
+          type="button"
+          class="text-slate-400 hover:text-slate-200 text-sm font-medium px-2 py-1 rounded cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-slate-400">
+          Enter one URL per line. <code class="px-1 py-0.5 rounded bg-slate-800 text-slate-200">/search</code> is automatically appended to each URL.
+        </p>
+        <textarea
+          id="urlsTextarea"
+          rows="7"
+          class="w-full rounded-lg bg-slate-950 border border-slate-700 text-slate-100 text-sm p-3 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+          placeholder="https://example.com&#10;https://archive.org"
+        ></textarea>
+        <div id="modalError" class="hidden text-xs text-rose-400"></div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-900/80 border-t border-slate-800 flex items-center justify-between gap-2">
+        <button
+          id="resetDefaultsBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
+        >
+          Reset Defaults
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            id="cancelModalBtn"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            id="saveUrlsBtn"
+            type="button"
+            class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+          >
+            Save &amp; Load
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        URLS: 'iframeTester.urls',
+        LAST_WORKING: 'iframeTester.lastWorkingUrl',
+        STATUSES: 'iframeTester.statuses'
+      };
+
+      const DEFAULT_URLS = [
+        'https://api-www.studycare.help'
+      ];
+
+      const menuBar = document.getElementById('menuBar');
+      const counterBadge = document.getElementById('counterBadge');
+      const currentUrlText = document.getElementById('currentUrlText');
+      const lastWorkingTag = document.getElementById('lastWorkingTag');
+      const previewFrame = document.getElementById('previewFrame');
+      const worksBtn = document.getElementById('worksBtn');
+      const notWorkingBtn = document.getElementById('notWorkingBtn');
+      const toastEl = document.getElementById('toast');
+
+      const urlsModal = document.getElementById('urlsModal');
+      const urlsTextarea = document.getElementById('urlsTextarea');
+      const modalError = document.getElementById('modalError');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const cancelModalBtn = document.getElementById('cancelModalBtn');
+      const saveUrlsBtn = document.getElementById('saveUrlsBtn');
+      const resetDefaultsBtn = document.getElementById('resetDefaultsBtn');
+
+      let urls = [];
+      let currentIndex = 0;
+      let lastWorkingUrl = null;
+      let statuses = {};
+      let toastTimer = null;
+
+      function readStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function writeStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          // Ignore storage quota or sandbox restrictions
+        }
+      }
+
+      function normalizeBaseUrl(raw) {
+        const trimmed = (raw || '').trim();
+        if (!trimmed) return '';
+        const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+        return withProtocol.replace(/\/+$/, '');
+      }
+
+      function buildSearchUrl(raw) {
+        const base = normalizeBaseUrl(raw);
+        if (!base) return 'about:blank';
+        if (/\/search$/i.test(base)) return base;
+        return base + '/search';
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 2400);
+      }
+
+      function getCurrentBaseUrl() {
+        if (!urls.length) return '';
+        return urls[currentIndex] || urls[0];
+      }
+
+      function loadCurrentIframe(forceReload) {
+        const baseUrl = getCurrentBaseUrl();
+        const searchUrl = buildSearchUrl(baseUrl);
+
+        counterBadge.textContent = urls.length ? `${currentIndex + 1} / ${urls.length}` : '0 / 0';
+        currentUrlText.textContent = searchUrl;
+        currentUrlText.title = searchUrl;
+
+        const isLastWorking = Boolean(lastWorkingUrl && normalizeBaseUrl(lastWorkingUrl) === normalizeBaseUrl(baseUrl));
+        if (isLastWorking) {
+          lastWorkingTag.classList.remove('hidden');
+        } else {
+          lastWorkingTag.classList.add('hidden');
+        }
+
+        if (forceReload || previewFrame.src !== searchUrl) {
+          previewFrame.src = searchUrl;
+        }
+      }
+
+      function enterFullViewportMode() {
+        menuBar.classList.add('hidden');
+      }
+
+      function exitFullViewportMode() {
+        menuBar.classList.remove('hidden');
+      }
+
+      function handleWorksClick() {
+        const baseUrl = getCurrentBaseUrl();
+        if (!baseUrl) return;
+
+        lastWorkingUrl = baseUrl;
+        statuses[baseUrl] = 'working';
+        writeStorage(STORAGE_KEYS.LAST_WORKING, lastWorkingUrl);
+        writeStorage(STORAGE_KEYS.STATUSES, statuses);
+
+        loadCurrentIframe(true);
+        enterFullViewportMode();
+      }
+
+      function handleNotWorkingClick() {
+        if (!urls.length) return;
+        const baseUrl = getCurrentBaseUrl();
+        statuses[baseUrl] = 'not_working';
+        writeStorage(STORAGE_KEYS.STATUSES, statuses);
+
+        if (urls.length === 1) {
+          showToast('Only 1 URL in list — reloading');
+          loadCurrentIframe(true);
+          return;
+        }
+
+        currentIndex = (currentIndex + 1) % urls.length;
+        loadCurrentIframe(true);
+      }
+
+      function openUrlsModal() {
+        modalError.classList.add('hidden');
+        urlsTextarea.value = urls.join('\n');
+        urlsModal.classList.remove('hidden');
+        urlsTextarea.focus();
+      }
+
+      function closeUrlsModal() {
+        urlsModal.classList.add('hidden');
+      }
+
+      function handleSaveUrls() {
+        const lines = urlsTextarea.value
+          .split('\n')
+          .map(normalizeBaseUrl)
+          .filter(Boolean);
+
+        const uniqueLines = Array.from(new Set(lines));
+
+        if (!uniqueLines.length) {
+          modalError.textContent = 'Please enter at least one valid URL.';
+          modalError.classList.remove('hidden');
+          return;
+        }
+
+        urls = uniqueLines;
+        writeStorage(STORAGE_KEYS.URLS, urls);
+
+        if (lastWorkingUrl) {
+          const idx = urls.findIndex((u) => normalizeBaseUrl(u) === normalizeBaseUrl(lastWorkingUrl));
+          currentIndex = idx >= 0 ? idx : 0;
+        } else {
+          currentIndex = 0;
+        }
+
+        closeUrlsModal();
+        loadCurrentIframe(true);
+        showToast(`Saved ${urls.length} URL${urls.length === 1 ? '' : 's'}`);
+      }
+
+      function handleResetDefaults() {
+        urlsTextarea.value = DEFAULT_URLS.join('\n');
+        modalError.classList.add('hidden');
+      }
+
+      function init() {
+        const savedUrls = readStorage(STORAGE_KEYS.URLS, null);
+        urls = Array.isArray(savedUrls) && savedUrls.length
+          ? savedUrls.map(normalizeBaseUrl).filter(Boolean)
+          : DEFAULT_URLS.slice();
+
+        statuses = readStorage(STORAGE_KEYS.STATUSES, {}) || {};
+        const savedLastWorking = readStorage(STORAGE_KEYS.LAST_WORKING, null);
+
+        if (savedLastWorking) {
+          lastWorkingUrl = normalizeBaseUrl(savedLastWorking);
+          const matchIndex = urls.findIndex((u) => normalizeBaseUrl(u) === lastWorkingUrl);
+          if (matchIndex >= 0) {
+            currentIndex = matchIndex;
+          } else {
+            urls.unshift(lastWorkingUrl);
+            writeStorage(STORAGE_KEYS.URLS, urls);
+            currentIndex = 0;
+          }
+        } else {
+          currentIndex = 0;
+        }
+
+        // Always show the menu when opened/reopened, loaded with the last working URL if available
+        exitFullViewportMode();
+        loadCurrentIframe(true);
+      }
+
+      worksBtn.addEventListener('click', handleWorksClick);
+      notWorkingBtn.addEventListener('click', handleNotWorkingClick);
+      closeModalBtn.addEventListener('click', closeUrlsModal);
+      cancelModalBtn.addEventListener('click', closeUrlsModal);
+      saveUrlsBtn.addEventListener('click', handleSaveUrls);
+      resetDefaultsBtn.addEventListener('click', handleResetDefaults);
+
+      urlsModal.addEventListener('click', (e) => {
+        if (e.target === urlsModal) closeUrlsModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!urlsModal.classList.contains('hidden')) {
+            closeUrlsModal();
+          } else if (menuBar.classList.contains('hidden')) {
+            exitFullViewportMode();
+          }
+        }
+      });
+
+      init();
+    })();
+  </script>
+</body>
+</html>

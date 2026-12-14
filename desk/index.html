@@ -376,7 +376,7 @@ body[data-theme="defaultnewest"] #ctx .sep:hover{background:var(--ctx-sep)}
 body[data-theme="defaultnewest"] #notifs{bottom:calc(var(--off-bot) + 10px)}
 body[data-theme="defaultnewest"] .notif{background:var(--nt-bg);color:var(--nt-fg);border-radius:var(--nt-r);border-left-width:var(--nt-bl)}
 </style>
-<script src="./constants.js"></script>
+<script src="./constants.js" onerror="console.warn('constants.js not found, using empty app list')"></script>
 </head>
 <body data-theme="defaultnewest">
 
@@ -386,7 +386,7 @@ body[data-theme="defaultnewest"] .notif{background:var(--nt-bg);color:var(--nt-f
   <div id="dnn-clock"></div>
   <div id="wins-layer"></div>
   <div id="dn-all">
-    <img src='https://i.redd.it/jc0xncynt5sf1.png' ></img>
+    <img src='https://i.pinimg.com/736x/a4/6e/45/a46e45adb247e379489b62b6859b0349.jpg' ></img>
     <div id="dn-list"></div>
   </div>
   <div id="dn-menu">
@@ -561,11 +561,17 @@ function makeIconEl(app,cls,dark){
 }
 
 /* ── state ── */
+const EXTRA_APPS = [
+  { id: 'app-my-app', name: 'Browser', url: 'browse.html', icon: 'globe', iconUrl: '' }
+];
 const GONE_IDS=new Set(['app-xwp','app-plug']);                 // apps that depended on removed features
 const GONE_URLS=new Set(['__terminal__','__physics__','__taskmgr__']);
 const S={
   accent:'#0078d4',clock24:false,desktopBgImage:WALLPAPER_PRESETS&&WALLPAPER_PRESETS[0]?WALLPAPER_PRESETS[0].url:'',
-  apps:clone(DEFAULT_APPS).filter(a=>!GONE_IDS.has(a.id)&&!GONE_URLS.has(a.url)),
+  apps:[
+    ...(typeof DEFAULT_APPS!=='undefined'&&Array.isArray(DEFAULT_APPS)?clone(DEFAULT_APPS):[]),
+    ...EXTRA_APPS
+  ].filter(a=>!GONE_IDS.has(a.id)&&!GONE_URLS.has(a.url)),
   tiles:clone(DEFAULT_TILES),
   dicons:clone(DEFAULT_DICONS),
   tbPins:[],

@@ -698,6 +698,18 @@ dialog select,dialog input[type="text"],dialog input[type="url"]{background:var(
 <script src="constants.js" onerror="console.warn('constants.js not found, using empty app list')"></script>
 
 <script>
+  const EXTRA_APPS = [
+  {
+    name: "Doge Fallback Browser",
+    url: "./doge/index.html",
+    iconUrl: "" // optional; omit or "" for letter fallback
+  }
+];
+
+const APPS = [
+  ...(typeof DEFAULT_APPS !== "undefined" && Array.isArray(DEFAULT_APPS) ? DEFAULT_APPS : []),
+  ...EXTRA_APPS
+];
 /* ============ HELPERS ============ */
 const $ = s => document.querySelector(s);
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2800); };
@@ -706,7 +718,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Failed to load " + src)); document.head.appendChild(s); });
-const APPS = typeof DEFAULT_APPS !== "undefined" && Array.isArray(DEFAULT_APPS) ? DEFAULT_APPS : [];
+
 const isHttpUrl = u => /^https?:\/\//i.test(String(u || "").trim());
 
 /* ============ CONFIG ============ */
