@@ -318,7 +318,7 @@ body.browser-operagx.tabs-horizontal .tab.active{box-shadow:inset 0 2px 0 var(--
   scrollbar-width:thin;
 }
 #bookmarks.empty{display:none}
-body.no-bookmarks #bookmarks{display:none}
+body.no-bookmarks #bookmarks,body.on-ntp #bookmarks{display:none}
 .bm{
   display:inline-flex;
   align-items:center;
@@ -380,99 +380,219 @@ body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
 .ntp{
   position:absolute;
   inset:0;
-  background-color:var(--ntp-bg);
+  background-color:#193551;
+  background-image:
+    linear-gradient(rgba(120,175,230,.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,175,230,.11) 1px, transparent 1px);
+  background-size:6px 6px;
+  background-position:center;
+  color:#fff;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:42px 54px 26px;
+  overflow-y:auto;
+}
+.ntp.has-bg{
   background-size:cover;
   background-position:center;
   background-repeat:no-repeat;
-  color:var(--ntp-fg);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:flex-start;
-  padding:72px 24px 32px;
-  gap:24px;
-  overflow-y:auto;
 }
 .ntp.has-bg::before{
   content:"";
   position:fixed;
   inset:0;
-  background:rgba(0,0,0,.28);
+  background:rgba(0,0,0,.38);
   pointer-events:none;
 }
 .ntp > *{position:relative;z-index:1}
-.ntp h1{margin:0;font:600 58px/1 "Product Sans","Segoe UI",system-ui,sans-serif;letter-spacing:-2px;text-shadow:0 2px 12px rgba(0,0,0,.25)}
-.ntp form{width:min(584px,86vw)}
+.ntp-grid{
+  display:grid;
+  grid-template-columns:minmax(280px, 38%) minmax(0, 1fr);
+  align-items:stretch;
+  gap:0;
+  width:100%;
+  max-width:1360px;
+  flex:1;
+  min-height:0;
+  margin:0 auto;
+}
+.ntp-col{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.ntp-left{
+  padding-right:26px;
+}
+.ntp-right{
+  padding-left:26px;
+  border-left:2px dotted #6ca8e6;
+}
+.ntp h1{
+  margin:0 0 18px;
+  font:800 clamp(50px, 5.2vw, 76px)/.95 "Product Sans","Segoe UI",system-ui,sans-serif;
+  letter-spacing:-1.5px;
+  color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.22);
+}
+.ntp-right-head{
+  margin-bottom:10px;
+}
+.ntp-right h2{
+  margin:0 0 6px;
+  font:700 clamp(26px, 2.5vw, 36px)/1.05 "Product Sans","Segoe UI",system-ui,sans-serif;
+  letter-spacing:-0.4px;
+  color:#fff;
+}
+.ntp-desc{
+  margin:0;
+  font-size:12px;
+  line-height:1.35;
+  color:rgba(255,255,255,.92);
+  font-weight:600;
+  max-width:640px;
+}
+.ntp form,.ntp-app-search-wrap{
+  width:100%;
+  margin:0 0 14px;
+}
 .ntp input{
   width:100%;
-  height:46px;
-  border-radius:23px;
-  border:1px solid var(--border);
-  padding:0 22px;
+  height:42px;
+  border-radius:21px;
+  border:1.5px solid rgba(255,255,255,.42);
+  padding:0 20px;
   font:inherit;
-  font-size:16px;
-  background:#fff;
-  color:#202124;
+  font-size:18px;
+  background:rgba(58,60,62,.86);
+  color:#fff;
   outline:0;
-  box-shadow:0 2px 10px rgba(0,0,0,.15);
+  box-shadow:0 2px 10px rgba(0,0,0,.2);
 }
-.ntp input:focus{box-shadow:0 0 0 3px var(--ac)}
-.ntp .links{
+.ntp input::placeholder{color:rgba(255,255,255,.78)}
+.ntp input:focus{border-color:#7db9f5;box-shadow:0 0 0 2px rgba(108,168,230,.45)}
+.ntp-subhead{
+  margin:2px 0 8px;
+  font-size:14px;
+  font-weight:700;
+  color:#fff;
+}
+.ntp .links,.ntp .apps-grid{
   display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(108px,1fr));
-  gap:12px;
-  width:min(760px,92vw);
+  gap:14px;
+  width:100%;
+  align-content:start;
 }
-.ntp .links button{
-  padding:12px 8px;
+.ntp .links{
+  grid-template-columns:repeat(auto-fill,minmax(74px,1fr));
+}
+.ntp .apps-grid{
+  grid-template-columns:repeat(auto-fill,minmax(98px,1fr));
+  margin-top:8px;
+}
+.ntp .links button,.ntp .apps-grid button{
+  padding:0;
   border-radius:12px;
   display:flex;
   flex-direction:column;
-  align-items:center;
-  gap:8px;
-  color:var(--ntp-fg);
-  background:rgba(128,128,128,.12);
-  backdrop-filter:blur(8px);
-  text-align:center;
+  align-items:flex-start;
+  gap:4px;
+  color:#fff;
+  background:transparent;
+  text-align:left;
 }
-.ntp .links button:hover{background:rgba(128,128,128,.24)}
-.ntp .links .app-ico{
-  width:44px;
-  height:44px;
-  border-radius:12px;
-  background:var(--frame);
+.ntp .links button:hover .app-ico,.ntp .apps-grid button:hover .app-ico{
+  filter:brightness(1.1);
+  transform:translateY(-2px);
+}
+.ntp .links .app-ico,.ntp .apps-grid .app-ico{
+  border-radius:14px;
+  background:linear-gradient(180deg, #5d9ee0 0%, #4b8bd1 100%);
+  border:1.5px solid rgba(155,205,255,.45);
+  box-shadow:0 3px 10px rgba(0,0,0,.22);
   display:grid;
   place-items:center;
   font-style:normal;
-  font-weight:600;
-  font-size:18px;
-  color:var(--fg);
+  font-weight:700;
+  color:#fff;
   overflow:hidden;
   flex-shrink:0;
+  transition:transform .14s ease, filter .14s ease;
 }
-.ntp .links .app-ico img{width:100%;height:100%;object-fit:contain;padding:4px}
-.ntp .links .app-name{
-  font-size:12px;
-  line-height:1.25;
+.ntp .links .app-ico{
+  width:64px;
+  height:64px;
+  font-size:24px;
+}
+.ntp .apps-grid .app-ico{
+  width:86px;
+  height:86px;
+  font-size:32px;
+}
+.ntp .links .app-ico.add-ico{
+  background:rgba(75,139,209,.28);
+  border:1.5px dashed rgba(155,205,255,.65);
+  font-size:28px;
+  font-weight:400;
+}
+.ntp .links .app-ico img,.ntp .apps-grid .app-ico img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  padding:8px;
+}
+.ntp .links .app-name,.ntp .apps-grid .app-name{
+  font-size:13px;
+  line-height:1.2;
+  color:rgba(255,255,255,.95);
+  text-shadow:0 1px 3px rgba(0,0,0,.4);
   display:-webkit-box;
   -webkit-line-clamp:2;
   -webkit-box-orient:vertical;
   overflow:hidden;
-  width:100%;
+  max-width:100%;
 }
+.ntp-empty{
+  grid-column:1 / -1;
+  font-size:13px;
+  color:rgba(255,255,255,.72);
+  padding:8px 0;
+}
+.ntp-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  width:100%;
+  max-width:1360px;
+  margin:28px auto 0;
+  font-size:13px;
+  color:rgba(255,255,255,.9);
+  flex-wrap:wrap;
+}
+.ntp-footer a{
+  color:#5ea2f2;
+  text-decoration:underline;
+}
+.ntp-footer a:hover{color:#8dc0ff}
 .ntp-customize{
-  position:absolute;
-  right:16px;
-  bottom:16px;
-  z-index:2;
-  padding:8px 14px;
+  padding:7px 14px;
   border-radius:18px;
-  background:rgba(0,0,0,.45);
+  background:rgba(0,0,0,.42);
   color:#fff;
   font-size:12px;
+  border:1px solid rgba(255,255,255,.18);
   backdrop-filter:blur(8px);
+  flex-shrink:0;
 }
-.ntp-customize:hover{background:rgba(0,0,0,.65)}
+.ntp-customize:hover{background:rgba(0,0,0,.62)}
+@media (max-width:780px){
+  .ntp{padding:24px 18px 20px}
+  .ntp-grid{grid-template-columns:1fr;gap:28px}
+  .ntp-left{padding-right:0}
+  .ntp-right{padding-left:0;border-left:0;border-top:2px dotted #6ca8e6;padding-top:20px}
+}
 
 /* Browser Dialogs */
 dialog{border:0;border-radius:14px;background:var(--frame-inactive);color:var(--fg);padding:20px;width:min(560px,92vw);max-height:86vh;overflow-y:auto;box-shadow:0 12px 40px #000a;font:13px/1.4 "Segoe UI",system-ui,Roboto,sans-serif}
@@ -1379,12 +1499,15 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       const bg = this.ntpBg;
       if (!bg || bg.type === "none") {
         el.style.backgroundImage = "";
+        el.style.backgroundSize = "";
         el.classList.remove("has-bg");
       } else if (bg.type === "image") {
         el.style.backgroundImage = `url("${bg.value}")`;
+        el.style.backgroundSize = "cover";
         el.classList.add("has-bg");
       } else if (bg.type === "gradient") {
         el.style.backgroundImage = bg.value;
+        el.style.backgroundSize = "cover";
         el.classList.remove("has-bg");
       }
     },
@@ -1816,7 +1939,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
   const BookmarksMgr = {
     custom: store.get("glatinum.customBookmarks", []),
     save() { store.set("glatinum.customBookmarks", this.custom); },
-    get all() { return [...APPS, ...this.custom]; },
+    get all() { return [...this.custom]; },
     findByUrl(url) {
       if (!url) return null;
       const norm = url.replace(/\/+$/, "");
@@ -1839,7 +1962,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
 
   function refreshBookmarksEverywhere() {
     renderBookmarksBar();
-    tabs.forEach(t => { if (t.ntp) buildNtpApps(t); });
+    tabs.forEach(t => { if (t.ntp) buildNtpBookmarks(t); });
     updateBookmarkStar();
   }
 
@@ -2111,38 +2234,63 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     return CONFIG.searchUrl + encodeURIComponent(input);
   }
 
-  function buildNtpApps(t) {
+  function createTileButton(item, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.title = item.url ? (item.name + " — " + item.url) : item.name;
+    const ico = document.createElement("span");
+    ico.className = "app-ico";
+    if (item.iconUrl) {
+      const img = document.createElement("img");
+      img.src = item.iconUrl;
+      img.alt = "";
+      img.onerror = () => { ico.textContent = (item.name[0] || "A").toUpperCase(); };
+      ico.appendChild(img);
+    } else {
+      ico.textContent = (item.name[0] || "A").toUpperCase();
+    }
+    const nm = document.createElement("span");
+    nm.className = "app-name";
+    nm.textContent = item.name;
+    b.appendChild(ico);
+    b.appendChild(nm);
+    b.onclick = onClick;
+    return b;
+  }
+
+  function buildNtpBookmarks(t) {
     const wrap = t.ntp.querySelector(".links");
+    if (!wrap) return;
     wrap.innerHTML = "";
-    const items = BookmarksMgr.all;
+    const items = BookmarksMgr.custom;
+    for (const bm of items) {
+      wrap.appendChild(createTileButton(bm, () => openApp(t, bm)));
+    }
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.title = "Add or manage bookmarks";
+    addBtn.innerHTML = `<span class="app-ico add-ico">+</span><span class="app-name">Add bookmark</span>`;
+    addBtn.onclick = () => openBookmarksDialog();
+    wrap.appendChild(addBtn);
+  }
+
+  function buildNtpApplications(t, filterQuery = "") {
+    const wrap = t.ntp.querySelector(".apps-grid");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    const q = String(filterQuery || "").trim().toLowerCase();
+    const items = q
+      ? APPS.filter(app => (app.name || "").toLowerCase().includes(q) || (app.url || "").toLowerCase().includes(q))
+      : APPS;
     if (!items.length) {
-      const b = document.createElement("button");
-      b.innerHTML = `<span class="app-ico">D</span><span class="app-name">DuckDuckGo</span>`;
-      b.onclick = () => go(t, "https://duckduckgo.com/");
-      wrap.appendChild(b);
+      const empty = document.createElement("div");
+      empty.className = "ntp-empty";
+      empty.textContent = q ? `No applications matching "${filterQuery.trim()}".` : "No applications configured.";
+      wrap.appendChild(empty);
       return;
     }
     for (const app of items) {
-      const b = document.createElement("button");
-      b.title = app.name;
-      const ico = document.createElement("span");
-      ico.className = "app-ico";
-      if (app.iconUrl) {
-        const img = document.createElement("img");
-        img.src = app.iconUrl;
-        img.alt = "";
-        img.onerror = () => { ico.textContent = (app.name[0] || "A").toUpperCase(); };
-        ico.appendChild(img);
-      } else {
-        ico.textContent = (app.name[0] || "A").toUpperCase();
-      }
-      const nm = document.createElement("span");
-      nm.className = "app-name";
-      nm.textContent = app.name;
-      b.appendChild(ico);
-      b.appendChild(nm);
-      b.onclick = () => openApp(t, app);
-      wrap.appendChild(b);
+      wrap.appendChild(createTileButton(app, () => openApp(t, app)));
     }
   }
 
@@ -2150,13 +2298,32 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     const t = { id: nextId++, title: "New Tab", url: "", displayUrl: "", app: null, isDirect: false, loading: false, frame: null, sj: null, ntp: null, btn: null };
     t.ntp = document.createElement("div");
     t.ntp.className = "ntp hide";
-    t.ntp.innerHTML = `<h1>Glatinum</h1>
-      <form><input type="text" placeholder="Search DuckDuckGo or type a URL" aria-label="Search" autocomplete="off"></form>
-      <div class="links"></div>
-      <button type="button" class="ntp-customize">Customize background</button>`;
-    t.ntp.querySelector("form").onsubmit = e => { e.preventDefault(); go(t, t.ntp.querySelector("input").value); };
+    t.ntp.innerHTML = `
+      <div class="ntp-grid">
+        <section class="ntp-col ntp-left" aria-label="Search and bookmarks">
+          <h1>Glatinum</h1>
+          <form class="ntp-search-form"><input type="text" placeholder="Search the web or type a URL" aria-label="Search the web or type a URL" autocomplete="off"></form>
+          <div class="ntp-subhead">Your bookmarks</div>
+          <div class="links"></div>
+        </section>
+        <section class="ntp-col ntp-right" aria-label="Glatinum applications">
+          <div class="ntp-right-head">
+            <h2>Glatinum applications</h2>
+            <p class="ntp-desc">If you can find what you want here, use it in this application list, not the proxy. Loading apps you find from this list ensures improved experience. Use the proxy when what you want isn't here, or if it doesn't work.</p>
+          </div>
+          <div class="ntp-app-search-wrap"><input type="text" class="ntp-app-search" placeholder="Search all applications" aria-label="Search all applications" autocomplete="off"></div>
+          <div class="apps-grid"></div>
+        </section>
+      </div>
+      <footer class="ntp-footer">
+        <span>2026-2027 &mdash; Glatinum is a site developed by 1 person. You can support the development by creating issues and PRs on our GitHub repo: <a href="https://github.com/fidgetsetc/Glatinum" target="_blank" rel="noopener noreferrer">fidgetsetc/Glatinum</a></span>
+        <button type="button" class="ntp-customize">Customize background</button>
+      </footer>`;
+    t.ntp.querySelector(".ntp-search-form").onsubmit = e => { e.preventDefault(); go(t, t.ntp.querySelector(".ntp-search-form input").value); };
+    t.ntp.querySelector(".ntp-app-search").addEventListener("input", e => buildNtpApplications(t, e.target.value));
     t.ntp.querySelector(".ntp-customize").onclick = openThemeDialog;
-    buildNtpApps(t);
+    buildNtpBookmarks(t);
+    buildNtpApplications(t);
     ThemeMgr.applyNtpBgToEl(t.ntp);
     el.view.appendChild(t.ntp);
 
@@ -2453,6 +2620,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     t.ntp.classList.toggle("hide", !(on && !t.frame));
     if (t.frame) t.frame.classList.toggle("hide", !on);
     if (on) {
+      document.body.classList.toggle("on-ntp", !t.frame);
       if (document.activeElement !== el.url) el.url.value = t.frame ? (t.displayUrl || t.url) : "";
       updateNav();
       updateBookmarkStar();
