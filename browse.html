@@ -389,9 +389,7 @@ body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
   color:#fff;
   display:flex;
   flex-direction:column;
-  justify-content:space-between;
-  padding:42px 54px 26px;
-  overflow-y:auto;
+  overflow:hidden;
 }
 .ntp.has-bg{
   background-size:cover;
@@ -416,6 +414,9 @@ body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
   flex:1;
   min-height:0;
   margin:0 auto;
+  padding:42px 54px 24px;
+  overflow-y:auto;
+  box-sizing:border-box;
 }
 .ntp-col{
   display:flex;
@@ -486,11 +487,21 @@ body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
 }
 .ntp .links{
   grid-template-columns:repeat(auto-fill,minmax(74px,1fr));
+  min-height:92px;
+  border-radius:12px;
+  outline:2px dashed transparent;
+  outline-offset:6px;
+}
+.ntp .links.drag-over{
+  outline-color:rgba(125,185,245,.9);
+  background:rgba(93,158,224,.14);
 }
 .ntp .apps-grid{
   grid-template-columns:repeat(auto-fill,minmax(98px,1fr));
   margin-top:8px;
 }
+.ntp .apps-grid button[draggable="true"]{cursor:grab}
+.ntp .apps-grid button.dragging{opacity:.5;cursor:grabbing}
 .ntp .links button,.ntp .apps-grid button{
   padding:0;
   border-radius:12px;
@@ -502,15 +513,8 @@ body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
   background:transparent;
   text-align:left;
 }
-.ntp .links button:hover .app-ico,.ntp .apps-grid button:hover .app-ico{
-  filter:brightness(1.1);
-  transform:translateY(-2px);
-}
 .ntp .links .app-ico,.ntp .apps-grid .app-ico{
   border-radius:14px;
-  background:linear-gradient(180deg, #5d9ee0 0%, #4b8bd1 100%);
-  border:1.5px solid rgba(155,205,255,.45);
-  box-shadow:0 3px 10px rgba(0,0,0,.22);
   display:grid;
   place-items:center;
   font-style:normal;
@@ -518,17 +522,22 @@ body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
   color:#fff;
   overflow:hidden;
   flex-shrink:0;
-  transition:transform .14s ease, filter .14s ease;
 }
 .ntp .links .app-ico{
   width:64px;
   height:64px;
   font-size:24px;
+  background:linear-gradient(180deg, #5d9ee0 0%, #4b8bd1 100%);
+  border:1.5px solid rgba(155,205,255,.45);
+  box-shadow:0 3px 10px rgba(0,0,0,.22);
 }
 .ntp .apps-grid .app-ico{
   width:86px;
   height:86px;
   font-size:32px;
+  background:transparent;
+  border:0;
+  box-shadow:none;
 }
 .ntp .links .app-ico.add-ico{
   background:rgba(75,139,209,.28);
@@ -536,11 +545,17 @@ body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
   font-size:28px;
   font-weight:400;
 }
-.ntp .links .app-ico img,.ntp .apps-grid .app-ico img{
+.ntp .links .app-ico img{
   width:100%;
   height:100%;
   object-fit:contain;
   padding:8px;
+}
+.ntp .apps-grid .app-ico img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  padding:0;
 }
 .ntp .links .app-name,.ntp .apps-grid .app-name{
   font-size:13px;
@@ -565,11 +580,16 @@ body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
   justify-content:space-between;
   gap:16px;
   width:100%;
-  max-width:1360px;
-  margin:28px auto 0;
+  flex-shrink:0;
+  padding:10px 54px 12px;
+  background:rgba(18,38,58,.92);
+  border-top:1px solid rgba(120,175,230,.22);
+  backdrop-filter:blur(8px);
   font-size:13px;
   color:rgba(255,255,255,.9);
   flex-wrap:wrap;
+  box-sizing:border-box;
+  z-index:2;
 }
 .ntp-footer a{
   color:#5ea2f2;
@@ -588,8 +608,8 @@ body.fv #sidebar,body.fv #bar,body.fv #bookmarks,body.fv #bar-line{display:none}
 }
 .ntp-customize:hover{background:rgba(0,0,0,.62)}
 @media (max-width:780px){
-  .ntp{padding:24px 18px 20px}
-  .ntp-grid{grid-template-columns:1fr;gap:28px}
+  .ntp-grid{grid-template-columns:1fr;gap:28px;padding:24px 18px 20px}
+  .ntp-footer{padding:10px 18px 12px}
   .ntp-left{padding-right:0}
   .ntp-right{padding-left:0;border-left:0;border-top:2px dotted #6ca8e6;padding-top:20px}
 }
@@ -628,6 +648,78 @@ dialog select,dialog input[type="text"],dialog input[type="url"]{background:var(
 .bm-item .bm-meta span{display:block;font-size:11px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bm-del{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--bad);flex-shrink:0}
 .bm-del:hover{background:var(--tab-hover)}
+
+/* Chromium-style bookmark popover */
+#bm-pop{
+  position:fixed;
+  z-index:6000;
+  width:320px;
+  max-width:calc(100vw - 16px);
+  background:var(--frame-inactive);
+  color:var(--fg);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:14px 16px 12px;
+  box-shadow:0 8px 28px rgba(0,0,0,.45);
+  display:none;
+  flex-direction:column;
+  gap:10px;
+  font:13px/1.4 "Segoe UI",system-ui,Roboto,sans-serif;
+}
+#bm-pop.open{display:flex}
+#bm-pop-title{
+  margin:0;
+  font-size:15px;
+  font-weight:600;
+  color:var(--fg);
+}
+.bm-pop-field{
+  display:grid;
+  grid-template-columns:46px 1fr;
+  align-items:center;
+  gap:8px;
+}
+.bm-pop-field label{
+  font-size:12px;
+  color:var(--fg2);
+}
+.bm-pop-field input{
+  width:100%;
+  background:var(--omni-bg);
+  color:var(--omni-fg);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:6px 9px;
+  font:inherit;
+  font-size:13px;
+  outline:0;
+}
+.bm-pop-field input:focus{border-color:var(--ac)}
+.bm-pop-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:2px;
+}
+.bm-pop-actions button{
+  padding:6px 14px;
+  border-radius:16px;
+  font-size:12px;
+  font-weight:500;
+  cursor:pointer;
+}
+#bm-pop-remove{
+  background:transparent;
+  color:var(--ac);
+  border:1px solid var(--border);
+}
+#bm-pop-remove:hover{background:var(--tab-hover)}
+#bm-pop-done{
+  background:var(--ac);
+  color:#202124;
+  border:0;
+}
+#bm-pop-done:hover{filter:brightness(1.08)}
 
 .theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
 .theme-card{
@@ -1032,6 +1124,21 @@ body[data-theme="defaultnewest"] .notif{background:var(--nt-bg);color:var(--nt-f
 
 <div id="notifs"></div>
 <div id="ctx"></div>
+<form id="bm-pop" aria-label="Bookmark">
+  <h3 id="bm-pop-title">Bookmark added</h3>
+  <div class="bm-pop-field">
+    <label for="bm-pop-name">Name</label>
+    <input type="text" id="bm-pop-name" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="bm-pop-field">
+    <label for="bm-pop-url">URL</label>
+    <input type="text" id="bm-pop-url" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="bm-pop-actions">
+    <button type="button" id="bm-pop-remove">Remove</button>
+    <button type="submit" id="bm-pop-done">Done</button>
+  </div>
+</form>
 
 <!-- ============ PROXY & WISP SETTINGS DIALOG ============ -->
 <dialog id="dlg">
@@ -1053,7 +1160,7 @@ body[data-theme="defaultnewest"] .notif{background:var(--nt-bg);color:var(--nt-f
     <input type="checkbox" id="popblock-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer">
   </div>
   <h3>Wisp Servers</h3>
-  <p>One Wisp URL per line, starting with <code>wss://</code>. Click any server below to switch to it.</p>
+  <p>One Wisp URL per line, starting with <code>wss://</code>. Servers are checked in the background to keep the fastest one active. The bottom server is reserved for testing and excluded from automatic parallel selection. Click any server to switch to it.</p>
   <div id="srvlist"></div>
   <textarea id="srvtext" spellcheck="false" aria-label="Wisp server list"></textarea>
   <div class="row split">
@@ -1295,9 +1402,12 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     probeTimeoutMs: 4000,
     healthCheckMs: 15000,
     failuresBeforeSwitch: 2,
+    fastestSwitchMarginMs: 40,
+    fastestSwitchRatio: 0.8,
     engine: store.get("proxy.engine", "scramjet"),
     adblock: store.get("proxy.adblock", true),
     blockPopups: store.get("proxy.blockPopups", false),
+    familyDns: true,
     tabLayout: store.get("glatinum.tabLayout", "vertical"),
     compactUi: store.get("glatinum.compactUi", false),
     showBookmarks: store.get("glatinum.showBookmarks", true),
@@ -1657,13 +1767,67 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       });
     },
 
+    isTestingServer(idx) {
+      return this.servers.length > 1 && idx === this.servers.length - 1;
+    },
+
+    getParallelWisps() {
+      return this.servers
+        .map((url, idx) => ({ idx, url, ok: this.health[url] === "up", rtt: this.latency[url] ?? Infinity }))
+        .filter(s => s.ok && !this.isTestingServer(s.idx))
+        .sort((a, b) => a.rtt - b.rtt);
+    },
+
     async probeAll() {
-      return Promise.all(this.servers.map(async (url, idx) => {
+      const results = await Promise.all(this.servers.map(async (url, idx) => {
         const res = await this.probe(url);
         this.health[url] = res.ok ? "up" : "down";
         this.latency[url] = res.rtt;
-        return { idx, url, ...res };
+        return { idx, url, testing: this.isTestingServer(idx), ...res };
       }));
+      if (typeof renderServerList === "function" && dlg && dlg.open) {
+        renderServerList();
+      }
+      return results;
+    },
+
+    async raceWorkingWisps(candidates) {
+      if (!candidates.length) return null;
+      if (candidates.length === 1) {
+        const r = await this.probe(candidates[0].url);
+        this.health[candidates[0].url] = r.ok ? "up" : "down";
+        this.latency[candidates[0].url] = r.rtt;
+        return r.ok ? { ...candidates[0], ...r } : null;
+      }
+      try {
+        return await Promise.any(candidates.map(async c => {
+          const r = await this.probe(c.url);
+          this.health[c.url] = r.ok ? "up" : "down";
+          this.latency[c.url] = r.rtt;
+          if (!r.ok) throw new Error("down");
+          return { ...c, ...r };
+        }));
+      } catch {
+        return null;
+      }
+    },
+
+    rankCandidates(results, preferredIdx = null) {
+      const healthy = results.filter(r => r.ok);
+      const nonTesting = healthy.filter(r => !this.isTestingServer(r.idx));
+      const testing = healthy.filter(r => this.isTestingServer(r.idx));
+      const sortFn = (a, b) => {
+        if (preferredIdx !== null) {
+          if (a.idx === preferredIdx) return -1;
+          if (b.idx === preferredIdx) return 1;
+        }
+        return (a.rtt ?? 9999) - (b.rtt ?? 9999);
+      };
+      nonTesting.sort(sortFn);
+      testing.sort(sortFn);
+      return preferredIdx !== null && this.isTestingServer(preferredIdx)
+        ? [...healthy].sort(sortFn)
+        : [...nonTesting, ...testing];
     },
 
     get current() { return this.servers[this.index]; },
@@ -1716,18 +1880,8 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
           if (!silent) toast("All Wisp servers are down. Retrying…");
           return false;
         }
-        const lastGood = store.get("wisp.lastGood", null);
-        healthy.sort((a, b) => {
-          if (preferredIdx !== null) {
-            if (a.idx === preferredIdx) return -1;
-            if (b.idx === preferredIdx) return 1;
-          } else if (silent && lastGood) {
-            if (a.url === lastGood) return -1;
-            if (b.url === lastGood) return 1;
-          }
-          return (a.rtt ?? 9999) - (b.rtt ?? 9999);
-        });
-        for (const candidate of healthy) {
+        const ranked = this.rankCandidates(results, preferredIdx);
+        for (const candidate of ranked) {
           try {
             await this.apply(candidate.url);
             const changed = candidate.idx !== this.index;
@@ -1750,22 +1904,55 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       }
     },
 
+    bgChecking: false,
     async checkCurrent() {
-      if (this.switching || !this.current || !this.conn) return;
+      if (this.switching || this.bgChecking || !this.conn || !this.servers.length) return;
       if (document.hidden || window.Glatinum.mode !== "browser") return;
-      const hasProxiedTab = tabs.some(t => t.frame && !t.isDirect);
-      if (!hasProxiedTab) return;
-      await ensureSwAlive();
-      const { ok, rtt } = await this.probe(this.current);
-      this.health[this.current] = ok ? "up" : "down";
-      this.latency[this.current] = rtt;
-      if (ok) {
+      this.bgChecking = true;
+      try {
+        const hasProxiedTab = tabs.some(t => t.frame && !t.isDirect);
+        if (hasProxiedTab) await ensureSwAlive();
+        const results = await this.probeAll();
+        const curRes = results[this.index];
+        const parallelPool = results
+          .filter(r => r.ok && !this.isTestingServer(r.idx))
+          .sort((a, b) => (a.rtt ?? 9999) - (b.rtt ?? 9999));
+
+        if (!curRes || !curRes.ok) {
+          this.fails++;
+          if (this.fails >= CONFIG.failuresBeforeSwitch || !curRes) {
+            await this.rotate(null, !hasProxiedTab, hasProxiedTab, results);
+          }
+          return;
+        }
+
         this.fails = 0;
+        const best = parallelPool[0];
+        const curIsTesting = this.isTestingServer(this.index);
+        if (best && best.idx !== this.index) {
+          const curRtt = curRes.rtt ?? Infinity;
+          const bestRtt = best.rtt ?? Infinity;
+          const meaningfullyFaster = bestRtt < (curRtt - CONFIG.fastestSwitchMarginMs) && bestRtt < (curRtt * CONFIG.fastestSwitchRatio);
+          if (curIsTesting || meaningfullyFaster) {
+            this.switching = true;
+            try {
+              await this.apply(best.url);
+              this.index = best.idx;
+              store.set("wisp.lastGood", best.url);
+              setStatus(hostOf(best.url), "ok");
+              if (dlg && dlg.open) renderServerList();
+              return;
+            } catch {
+              this.health[best.url] = "down";
+            } finally {
+              this.switching = false;
+            }
+          }
+        }
         setStatus(hostOf(this.current), "ok");
-        return;
+      } finally {
+        this.bgChecking = false;
       }
-      this.fails++;
-      if (this.fails >= CONFIG.failuresBeforeSwitch) await this.rotate(null, false, true);
     },
 
     startMonitor() {
@@ -1782,6 +1969,25 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       if (!ok) {
         this.health[this.current] = "down";
         this.latency[this.current] = null;
+        const pool = this.getParallelWisps().filter(w => w.idx !== this.index);
+        const winner = await this.raceWorkingWisps(pool);
+        if (winner) {
+          this.switching = true;
+          try {
+            await this.apply(winner.url);
+            this.index = winner.idx;
+            this.fails = 0;
+            store.set("wisp.lastGood", winner.url);
+            setStatus(hostOf(winner.url), "ok");
+            toast("Switched to " + hostOf(winner.url));
+            reloadActive();
+            return;
+          } catch {
+            this.health[winner.url] = "down";
+          } finally {
+            this.switching = false;
+          }
+        }
         await this.rotate(null, false, true);
       } else if (forceReset && this.conn) {
         this.lastResetAt = now;
@@ -1936,22 +2142,89 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
   };
 
   /* BOOKMARKS MANAGER */
+  function sanitizeBookmarkUrl(rawUrl) {
+    const s = String(rawUrl || "").trim();
+    return s.replace(/^https?:\/\/(\.\.?\/)/i, "$1");
+  }
+  function normalizeBookmarkUrl(u) {
+    const s = sanitizeBookmarkUrl(u);
+    if (!s) return "";
+    try {
+      return new URL(s, location.href).href.replace(/\/+$/, "");
+    } catch {
+      return s.replace(/\/+$/, "");
+    }
+  }
+  function findMatchingApp(url) {
+    const norm = normalizeBookmarkUrl(url);
+    if (!norm) return null;
+    return APPS.find(a => normalizeBookmarkUrl(a.url) === norm) || null;
+  }
+  function resolveItemIcon(item) {
+    if (!item) return "";
+    const explicit = String(item.iconUrl || "").trim();
+    if (explicit) return explicit;
+    const cleanUrl = sanitizeBookmarkUrl(item.url);
+    const matchedApp = findMatchingApp(cleanUrl);
+    if (matchedApp && matchedApp.iconUrl) return matchedApp.iconUrl;
+    if (isHttpUrl(cleanUrl) && !BlockFilter.isLocalUrl(cleanUrl)) {
+      try {
+        const u = new URL(cleanUrl);
+        return `https://www.google.com/s2/favicons?sz=128&domain=${encodeURIComponent(u.hostname)}`;
+      } catch {}
+    }
+    return "";
+  }
+
   const BookmarksMgr = {
-    custom: store.get("glatinum.customBookmarks", []),
+    custom: store.get("glatinum.customBookmarks", []).map(b => ({
+      ...b,
+      url: sanitizeBookmarkUrl(b.url)
+    })),
     save() { store.set("glatinum.customBookmarks", this.custom); },
     get all() { return [...this.custom]; },
     findByUrl(url) {
       if (!url) return null;
-      const norm = url.replace(/\/+$/, "");
-      return this.custom.find(b => String(b.url || "").replace(/\/+$/, "") === norm) || null;
+      const norm = normalizeBookmarkUrl(url);
+      return this.custom.find(b => normalizeBookmarkUrl(b.url) === norm) || null;
     },
     add(name, url, iconUrl = "") {
-      const cleanUrl = /^https?:\/\//i.test(url) ? url : "https://" + url;
-      const item = { id: "bm-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), name: name.trim(), url: cleanUrl, iconUrl: iconUrl.trim() };
+      const trimmedUrl = sanitizeBookmarkUrl(url);
+      const isLocalOrRel = /^(?:\.\.?\/|\/(?!\/)|file:)/i.test(trimmedUrl) || BlockFilter.isLocalUrl(trimmedUrl);
+      const cleanUrl = (/^[a-z][a-z0-9+.-]*:/i.test(trimmedUrl) || isLocalOrRel)
+        ? trimmedUrl
+        : "https://" + trimmedUrl;
+      let resolvedIcon = String(iconUrl || "").trim();
+      if (!resolvedIcon) {
+        const matchedApp = findMatchingApp(cleanUrl);
+        if (matchedApp && matchedApp.iconUrl) resolvedIcon = matchedApp.iconUrl;
+      }
+      const item = { id: "bm-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), name: name.trim(), url: cleanUrl, iconUrl: resolvedIcon };
       this.custom.push(item);
       this.save();
       refreshBookmarksEverywhere();
       return item;
+    },
+    update(id, { name, url, iconUrl }) {
+      const bm = this.custom.find(b => b.id === id);
+      if (!bm) return null;
+      if (typeof name === "string" && name.trim()) bm.name = name.trim();
+      if (typeof url === "string" && url.trim()) {
+        const trimmedUrl = sanitizeBookmarkUrl(url);
+        const isLocalOrRel = /^(?:\.\.?\/|\/(?!\/)|file:)/i.test(trimmedUrl) || BlockFilter.isLocalUrl(trimmedUrl);
+        bm.url = (/^[a-z][a-z0-9+.-]*:/i.test(trimmedUrl) || isLocalOrRel)
+          ? trimmedUrl
+          : "https://" + trimmedUrl;
+      }
+      if (typeof iconUrl === "string") {
+        bm.iconUrl = iconUrl.trim();
+      } else if (!bm.iconUrl) {
+        const matchedApp = findMatchingApp(bm.url);
+        if (matchedApp && matchedApp.iconUrl) bm.iconUrl = matchedApp.iconUrl;
+      }
+      this.save();
+      refreshBookmarksEverywhere();
+      return bm;
     },
     remove(id) {
       this.custom = this.custom.filter(b => b.id !== id);
@@ -1972,7 +2245,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     const t = cur();
     const saved = t && t.frame && t.url ? !!BookmarksMgr.findByUrl(t.url) : false;
     star.classList.toggle("saved", saved);
-    star.title = saved ? "Bookmarked (click to manage)" : "Bookmark this page";
+    star.title = saved ? "Edit bookmark for this tab" : "Bookmark this tab";
   }
 
   function renderBookmarksBar() {
@@ -1984,9 +2257,10 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       const b = document.createElement("button");
       b.className = "bm";
       b.title = app.name + " — " + app.url;
-      if (app.iconUrl) {
+      const iconSrc = resolveItemIcon(app);
+      if (iconSrc) {
         const img = document.createElement("img");
-        img.src = app.iconUrl;
+        img.src = iconSrc;
         img.alt = "";
         img.onerror = () => {
           const i = document.createElement("i");
@@ -2003,6 +2277,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       span.textContent = app.name;
       b.appendChild(span);
       b.onclick = () => openApp(cur(), app);
+      b.oncontextmenu = e => showBookmarkCtx(e, app, b);
       bar.appendChild(b);
     }
     const addBtn = document.createElement("button");
@@ -2196,6 +2471,42 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       return this.checkText(parts.join("\n"));
     },
 
+    dnsCache: new Map(),
+    async checkFamilyDns(rawUrl) {
+      if (!rawUrl || this.isBlockPage(rawUrl) || this.isExcluded(rawUrl)) return null;
+      let host = "";
+      try {
+        const u = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl);
+        if (!/^https?:$/i.test(u.protocol)) return null;
+        host = u.hostname.replace(/^www\./i, "").toLowerCase();
+      } catch {
+        return null;
+      }
+      if (!host || /^(?:\d+\.){3}\d+$/.test(host) || host.includes(":")) return null;
+      const now = Date.now();
+      const cached = this.dnsCache.get(host);
+      if (cached && now - cached.ts < 600000) return cached.hit;
+
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 1500);
+      try {
+        const res = await fetch(`https://family.cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=A`, {
+          headers: { Accept: "application/dns-json" },
+          signal: ctrl.signal
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const blocked = Array.isArray(data.Answer) && data.Answer.some(a => a.type === 1 && a.data === "0.0.0.0");
+        const hit = blocked ? { type: "family-dns", match: host } : null;
+        this.dnsCache.set(host, { ts: now, hit });
+        return hit;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(to);
+      }
+    },
+
     buildBlockUrl(hit, targetUrl) {
       const q = new URLSearchParams();
       if (hit && hit.type) q.set("reason", hit.type);
@@ -2217,7 +2528,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     t.title = "Blocked";
     t.loading = false;
     t.frame.src = blockUrl;
-    toast("Blocked (" + (hit.type === "site" ? "restricted site" : "restricted keyword") + ")");
+    toast("Blocked (" + (hit.type === "site" ? "restricted site" : hit.type === "family-dns" ? "Cloudflare Family DNS" : "restricted keyword") + ")");
     render(t);
   }
 
@@ -2240,9 +2551,10 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     b.title = item.url ? (item.name + " — " + item.url) : item.name;
     const ico = document.createElement("span");
     ico.className = "app-ico";
-    if (item.iconUrl) {
+    const iconSrc = resolveItemIcon(item);
+    if (iconSrc) {
       const img = document.createElement("img");
-      img.src = item.iconUrl;
+      img.src = iconSrc;
       img.alt = "";
       img.onerror = () => { ico.textContent = (item.name[0] || "A").toUpperCase(); };
       ico.appendChild(img);
@@ -2264,7 +2576,9 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     wrap.innerHTML = "";
     const items = BookmarksMgr.custom;
     for (const bm of items) {
-      wrap.appendChild(createTileButton(bm, () => openApp(t, bm)));
+      const btn = createTileButton(bm, () => openApp(t, bm));
+      btn.oncontextmenu = e => showBookmarkCtx(e, bm, btn);
+      wrap.appendChild(btn);
     }
     const addBtn = document.createElement("button");
     addBtn.type = "button";
@@ -2290,7 +2604,20 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       return;
     }
     for (const app of items) {
-      wrap.appendChild(createTileButton(app, () => openApp(t, app)));
+      const btn = createTileButton(app, () => openApp(t, app));
+      btn.draggable = true;
+      btn.addEventListener("dragstart", e => {
+        btn.classList.add("dragging");
+        const payload = JSON.stringify({ name: app.name, url: app.url, iconUrl: app.iconUrl || "" });
+        e.dataTransfer.setData("application/x-glatinum-app", payload);
+        e.dataTransfer.setData("text/plain", app.url || app.name || "");
+        e.dataTransfer.effectAllowed = "copy";
+      });
+      btn.addEventListener("dragend", () => {
+        btn.classList.remove("dragging");
+        t.ntp.querySelectorAll(".links.drag-over").forEach(z => z.classList.remove("drag-over"));
+      });
+      wrap.appendChild(btn);
     }
   }
 
@@ -2322,6 +2649,35 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     t.ntp.querySelector(".ntp-search-form").onsubmit = e => { e.preventDefault(); go(t, t.ntp.querySelector(".ntp-search-form input").value); };
     t.ntp.querySelector(".ntp-app-search").addEventListener("input", e => buildNtpApplications(t, e.target.value));
     t.ntp.querySelector(".ntp-customize").onclick = openThemeDialog;
+    const bmZone = t.ntp.querySelector(".links");
+    if (bmZone) {
+      const isAppDrag = e => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("application/x-glatinum-app"));
+      bmZone.addEventListener("dragover", e => {
+        if (!isAppDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        bmZone.classList.add("drag-over");
+      });
+      bmZone.addEventListener("dragleave", e => {
+        if (!bmZone.contains(e.relatedTarget)) bmZone.classList.remove("drag-over");
+      });
+      bmZone.addEventListener("drop", e => {
+        if (!isAppDrag(e)) return;
+        e.preventDefault();
+        bmZone.classList.remove("drag-over");
+        let data = null;
+        try {
+          data = JSON.parse(e.dataTransfer.getData("application/x-glatinum-app"));
+        } catch {}
+        if (!data || !data.name || !data.url) return;
+        if (BookmarksMgr.findByUrl(data.url)) {
+          toast(data.name + " is already in bookmarks");
+          return;
+        }
+        BookmarksMgr.add(data.name, data.url, data.iconUrl || "");
+        toast("Added " + data.name + " to bookmarks");
+      });
+    }
     buildNtpBookmarks(t);
     buildNtpApplications(t);
     ThemeMgr.applyNtpBgToEl(t.ntp);
@@ -2359,18 +2715,25 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
         t.url = nextUrl;
         if (!t.app) t.displayUrl = t.url;
         render(t);
+        BlockFilter.checkFamilyDns(nextUrl).then(dnsHit => {
+          if (dnsHit && t.url === nextUrl) redirectToBlockPage(t, dnsHit, nextUrl);
+        });
       });
     }
   }
 
   async function openApp(t, app) {
     if (!t) return;
-    const pb = extractPopblockFlag(String(app.url || "").trim());
+    const pb = extractPopblockFlag(sanitizeBookmarkUrl(app.url));
     const rawUrl = pb.url;
     if (!BlockFilter.loaded) await BlockFilter.load();
     const blockHit = BlockFilter.checkUrl(rawUrl);
     if (blockHit) { redirectToBlockPage(t, blockHit, rawUrl); return; }
-    const useProxy = isHttpUrl(rawUrl);
+    const useProxy = isHttpUrl(rawUrl) && !BlockFilter.isLocalUrl(rawUrl);
+    if (useProxy) {
+      const dnsHit = await BlockFilter.checkFamilyDns(rawUrl);
+      if (dnsHit) { redirectToBlockPage(t, dnsHit, rawUrl); return; }
+    }
 
     if (useProxy && (!proxyReady || !(await ensureSwAlive()))) {
       t.loading = true;
@@ -2409,6 +2772,8 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     if (!BlockFilter.loaded) await BlockFilter.load();
     const blockHit = BlockFilter.isExcluded(url) ? null : (BlockFilter.checkUrl(url) || (!isHttpUrl(input.trim()) ? BlockFilter.checkText(input) : null));
     if (blockHit) { redirectToBlockPage(t, blockHit, url); return; }
+    const dnsHit = await BlockFilter.checkFamilyDns(url);
+    if (dnsHit) { redirectToBlockPage(t, dnsHit, url); return; }
     if (!proxyReady) {
       t.loading = true;
       render(t);
@@ -2725,16 +3090,139 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
   function openBookmarksDialog(prefill = null) {
     $("#bm-name").value = prefill && prefill.name ? prefill.name : "";
     $("#bm-url").value = prefill && prefill.url ? prefill.url : "";
-    $("#bm-icon").value = "";
+    $("#bm-icon").value = prefill && prefill.iconUrl ? prefill.iconUrl : "";
     renderBookmarksDialog();
     bmDlg.showModal();
   }
+  const bmPop = $("#bm-pop");
+  let bmPopId = null;
+
+  function closeBookmarkPopover() {
+    if (!bmPop) return;
+    bmPop.classList.remove("open");
+    bmPopId = null;
+  }
+
+  function openBookmarkPopover(bm, { isNew = false, anchor = null } = {}) {
+    if (!bmPop || !bm) return;
+    bmPopId = bm.id;
+    $("#bm-pop-title").textContent = isNew ? "Bookmark added" : "Edit bookmark";
+    $("#bm-pop-name").value = bm.name || "";
+    $("#bm-pop-url").value = bm.url || "";
+    bmPop.classList.add("open");
+
+    const target = anchor || $("#bm-star");
+    const rect = target ? target.getBoundingClientRect() : { right: window.innerWidth - 16, left: window.innerWidth - 336, bottom: 48 };
+    const popW = bmPop.offsetWidth || 320;
+    const popH = bmPop.offsetHeight || 168;
+    const left = Math.max(8, Math.min(rect.right - popW, window.innerWidth - popW - 8));
+    const top = (rect.bottom + popH + 12 > window.innerHeight)
+      ? Math.max(8, rect.top - popH - 8)
+      : rect.bottom + 8;
+    bmPop.style.left = left + "px";
+    bmPop.style.top = top + "px";
+
+    setTimeout(() => {
+      const nameInput = $("#bm-pop-name");
+      nameInput.focus();
+      nameInput.select();
+    }, 0);
+  }
+
+  bmPop.onsubmit = e => {
+    e.preventDefault();
+    if (!bmPopId) return closeBookmarkPopover();
+    const name = $("#bm-pop-name").value.trim();
+    const url = $("#bm-pop-url").value.trim();
+    if (!name || !url) return;
+    BookmarksMgr.update(bmPopId, { name, url });
+    closeBookmarkPopover();
+  };
+
+  $("#bm-pop-remove").onclick = () => {
+    if (!bmPopId) return closeBookmarkPopover();
+    const removed = BookmarksMgr.custom.find(b => b.id === bmPopId);
+    BookmarksMgr.remove(bmPopId);
+    closeBookmarkPopover();
+    if (removed) toast("Removed bookmark: " + removed.name);
+  };
+
+  document.addEventListener("mousedown", e => {
+    if (!bmPop.classList.contains("open")) return;
+    if (e.target.closest("#bm-pop,#bm-star")) return;
+    closeBookmarkPopover();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && bmPop.classList.contains("open")) {
+      closeBookmarkPopover();
+    }
+  });
+
+  function showBookmarkCtx(e, bm, anchorEl) {
+    e.preventDefault();
+    e.stopPropagation();
+    const m = $("#ctx");
+    if (!m) return;
+    const items = [
+      { label: "Open", ico: "fa-solid fa-arrow-up-right-from-square", fn: () => openApp(cur(), bm) },
+      { label: "Open in new tab", ico: "fa-solid fa-plus", fn: () => { newTab(); openApp(cur(), bm); } },
+      "-",
+      { label: "Edit…", ico: "fa-solid fa-pen", fn: () => openBookmarkPopover(bm, { isNew: false, anchor: anchorEl }) },
+      { label: "Copy URL", ico: "fa-solid fa-copy", fn: () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(bm.url).then(() => toast("Copied URL")).catch(() => toast("Could not copy URL"));
+        } else {
+          toast("Could not copy URL");
+        }
+      } },
+      "-",
+      { label: "Delete", ico: "fa-solid fa-trash", fn: () => {
+        BookmarksMgr.remove(bm.id);
+        toast("Removed bookmark: " + bm.name);
+      } }
+    ];
+    m.innerHTML = "";
+    items.forEach(it => {
+      if (it === "-") {
+        const s = document.createElement("div");
+        s.className = "sep";
+        m.appendChild(s);
+        return;
+      }
+      const d = document.createElement("div");
+      const i = document.createElement("i");
+      i.className = it.ico;
+      i.style.cssText = "width:16px;opacity:.7";
+      d.appendChild(i);
+      d.appendChild(document.createTextNode(it.label));
+      d.onclick = () => { m.style.display = "none"; it.fn(); };
+      m.appendChild(d);
+    });
+    m.style.display = "block";
+    m.style.left = Math.max(0, Math.min(e.clientX, window.innerWidth - m.offsetWidth - 6)) + "px";
+    m.style.top = Math.max(0, Math.min(e.clientY, window.innerHeight - m.offsetHeight - 6)) + "px";
+  }
+
   $("#bm-star").onclick = () => {
+    if (bmPop.classList.contains("open")) {
+      closeBookmarkPopover();
+      return;
+    }
     const t = cur();
     if (t && t.frame && t.url) {
       const existing = BookmarksMgr.findByUrl(t.url);
-      if (existing) { openBookmarksDialog(); return; }
-      openBookmarksDialog({ name: t.title || hostOf(t.url), url: t.url });
+      if (existing) {
+        openBookmarkPopover(existing, { isNew: false, anchor: $("#bm-star") });
+        return;
+      }
+      const matchedApp = (t.app && t.app.iconUrl) ? t.app : findMatchingApp(t.url);
+      const created = BookmarksMgr.add(
+        t.title || hostOf(t.url),
+        t.url,
+        matchedApp && matchedApp.iconUrl ? matchedApp.iconUrl : ""
+      );
+      openBookmarkPopover(created, { isNew: true, anchor: $("#bm-star") });
     } else {
       openBookmarksDialog();
     }
@@ -2772,7 +3260,8 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       const rtt = Wisp.latency[u];
       lat.textContent = rtt != null ? `${rtt} ms` : (Wisp.health[u] === "down" ? "down" : "unchecked");
       const badge = document.createElement("span");
-      badge.textContent = i === Wisp.index ? "active" : "";
+      const isTest = Wisp.isTestingServer(i);
+      badge.textContent = i === Wisp.index ? (isTest ? "active · test" : "active") : (isTest ? "test" : "");
       btn.append(dot, code, lat, badge);
       btn.onclick = async () => {
         if (!Wisp.conn) return;
