@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>playtube</title>
+    <title>bluetube</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -48,7 +48,7 @@
             cursor: pointer;
         }
         #yt-logo .logo-icon {
-            background: #ff0000;
+            background: #000dff;
             border-radius: 6px;
             width: 34px;
             height: 24px;
@@ -382,17 +382,17 @@
         /* Clock */
         #clock-display { font-size: 13px; color: #aaa; margin-left: auto; padding-right: 4px; }
 
-        /* Saved badge in sidebar */
+        /* downloaded badge in sidebar */
         .nav-badge { margin-left: auto; font-size: 11px; background: #272727; color: #ddd; border-radius: 8px; padding: 1px 7px; }
 
-        /* Save-for-offline section */
-        .save-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid #272727; margin-bottom: 8px; cursor: pointer; }
-        .save-row:hover { background: #1a1a1a; }
-        .save-row.disabled { cursor: default; }
-        .save-row.disabled:hover { background: none; }
-        .save-row .save-icon { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #666; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; }
-        .save-row.saved .save-icon { border-color: #3ea6ff; background: #1a3a5c; }
-        .save-note { font-size: 12px; color: #666; margin-top: 4px; }
+        /* download-for-offline section */
+        .download-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid #272727; margin-bottom: 8px; cursor: pointer; }
+        .download-row:hover { background: #1a1a1a; }
+        .download-row.disabled { cursor: default; }
+        .download-row.disabled:hover { background: none; }
+        .download-row .download-icon { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #666; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; }
+        .download-row.downloaded .download-icon { border-color: #3ea6ff; background: #1a3a5c; }
+        .download-note { font-size: 12px; color: #666; margin-top: 4px; }
 
         /* Direct video sources */
         .direct-src-url { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
@@ -464,7 +464,7 @@
         .ch-head { display: flex; align-items: center; gap: 24px; margin-bottom: 20px; }
         .ch-title { font-size: 28px; font-weight: 700; }
         .ch-tabs { border-bottom: 1px solid #272727; padding-bottom: 12px; margin-bottom: 20px; }
-        .ch-about { max-width: 720px; font-size: 14px; line-height: 1.6; color: #ddd; }
+        .ch-about { max-width: 360px; font-size: 14px; line-height: 1.6; color: #ddd; }
         .ch-about .ch-sub { margin-top: 16px; }
         .center-spin { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 260px; gap: 16px; color: #aaa; }
         .center-spin i { font-size: 36px; color: #3ea6ff; }
@@ -542,7 +542,7 @@
         body.tv-playing #main-content { padding: 0 !important; overflow: hidden !important; }
         body.tv-playing #player-sidebar, body.tv-playing #player-extras, body.tv-playing .player-title,
         body.tv-playing .player-channel, body.tv-playing #player-main > button { display: none !important; }
-        body.tv-playing #yt-custom-player, body.tv-playing #yt-saved-player {
+        body.tv-playing #yt-custom-player, body.tv-playing #yt-downloaded-player {
             position: fixed !important; inset: 0; width: 100vw !important; height: 100vh !important; z-index: 500; }
         body.tv-playing .ytcp-controls { display: none !important; }
 
@@ -640,7 +640,7 @@
     <button class="hdr-icon-btn" id="back-btn" title="Back (Alt+←)" onclick="goBack()" disabled><i class="fa fa-arrow-left"></i></button>
     <div id="yt-logo" onclick="goHome()">
         <div class="logo-icon"><i class="fa fa-play"></i></div>
-        <div class="logo-text">playtube<span> by scrappy73</span></div>
+        <div class="logo-text">bluetube<span></span></div>
     </div>
     <div id="search-form">
         <input id="search-input" type="text" placeholder="Search" onkeypress="handleSearch(event)">
@@ -648,7 +648,7 @@
     </div>
     <div style="display:flex;align-items:center;gap:4px;margin-left:auto;">
         <button class="hdr-icon-btn" title="Settings" onclick="goSettings()"><i class="fa fa-gear"></i></button>
-        <span id="clock-display">--:-- --</span>
+        
     </div>
 </div>
 
@@ -657,25 +657,23 @@
     <!-- Sidebar -->
     <div id="sidebar">
         <div class="sidebar-item active" id="nav-home" onclick="goHome()">
-            <i class="fa fa-house"></i> Home
+            Home
         </div>
         <div class="sidebar-item" id="nav-shorts" onclick="goShorts()">
-            <i class="fa fa-film"></i> Shorts
+            Shorts
         </div>
         <div class="sidebar-item" id="nav-playlists" onclick="goPlaylists()">
-            <i class="fa fa-list-ul"></i> Playlists<span class="nav-badge" id="pl-badge"></span>
+            Playlists<span class="nav-badge" id="pl-badge"></span>
         </div>
-        <div class="sidebar-item" id="nav-saved" onclick="goSaved()">
-            <i class="fa fa-bookmark"></i> Saved<span class="nav-badge" id="saved-badge"></span>
+        <div class="sidebar-item" id="nav-downloaded" onclick="godownloaded()">
+            Downloads<span class="nav-badge" id="downloaded-badge"></span>
         </div>
         <div class="sidebar-item" id="nav-settings" onclick="goSettings()">
-            <i class="fa fa-gear"></i> Settings
+            Settings
         </div>
-        <hr class="sidebar-divider">
-        <div class="sidebar-section-label">Info</div>
-        <div class="sidebar-item" style="cursor:default;color:#aaa;font-size:12px;height:auto;padding:4px 20px;">
-            Powered by Invidious
-        </div>
+<br>
+<p>By default, your feed shows pre-filled keywords to mix up your feed. If you don't like any, you can remove them in Settings.</p>
+        
     </div>
 
     <!-- Main -->
@@ -685,33 +683,34 @@
 <script>
 // ─── State ───────────────────────────────────────────────────────────────────
 const state = {
-    view: 'home',      // home | search | player | settings | saved | savedPlayer
+    view: 'home',      // home | search | player | settings | downloaded | downloadedPlayer
     selectedItem: null,
     searchQuery: '',
-    ytMethod: 'direct',
+    ytMethod: 'pre',
     ytInstance: 'https://invidious.f5.si',
     isLoading: false,
     feedLoading: false,
+    feedRemaining: 0,
     activeChip: 'All',
-    savedLoading: false,
-    savedRecord: null,
+    downloadedLoading: false,
+    downloadedRecord: null,
 };
 
 // Feed queries stored in localStorage so they persist
 function loadFeedQueries() {
     try { return JSON.parse(localStorage.getItem('yyt_feed_queries') || 'null'); } catch { return null; }
 }
-function saveFeedQueries(q) {
+function downloadFeedQueries(q) {
     try { localStorage.setItem('yyt_feed_queries', JSON.stringify(q)); } catch {}
 }
-let feedQueries = loadFeedQueries() || ['youtube'];
+let feedQueries = loadFeedQueries() || ['youtube','yt','mrbeast','bfdi','ai','ryan trahan','roblox','minecraft','gaming','bringus studios','apple','tiktok','shorts','s73.scr','object show','osc'];
 
 const db = { feed: [], search: [] };
 
 // ─── Direct video sources (hardcoded) ─────────────────────────────────────────
 // Add direct links per video ID here. Up to 3 sources per ID; empty strings are ignored,
 // so leave unused slots as '' (or just list fewer). Used by the "Direct links" playback method;
-// videos not listed here fall back to YouTube 720p.
+// videos not listed here fall back to YouTube 360p.
 const DIRECT_MAX = 3;
 const DIRECT_SOURCES = {
     // 'VIDEO_ID': ['https://example.com/a.mp4', 'https://example.com/b.mp4', 'https://example.com/c.mp4'],
@@ -728,8 +727,7 @@ function directSidebarHTML(item) {
     if (state.ytMethod !== 'direct') return '';
     const list = getDirectSources(item.id);
     if (!list.length) return `
-        <h3 style="margin-top:24px">Direct sources</h3>
-        <div class="settings-desc">No direct sources are set for this video, so it's playing through YouTube 720p.</div>`;
+        `;
     return `
         <h3 style="margin-top:24px">Direct sources</h3>
         <div class="settings-desc" style="margin-bottom:8px">Tap a source to switch. A failing source falls through to the next automatically.</div>
@@ -756,11 +754,11 @@ function proxiedForFetch(url) {
     return PROXY + encodeURIComponent(url);
 }
 
-// ─── Saved videos (local only — no download/export path exists anywhere) ──────
+// ─── downloaded videos (local only — no download/export path exists anywhere) ──────
 // The video's own bytes are fetched once and kept in IndexedDB as blobs, keyed by "<id>_<quality>".
 // Playback reads those blobs back into object URLs; there is no link, button, or code path that ever
 // hands the blob or its URL to anything outside this page (no <a download>, no window.open, no export).
-const IDB_NAME = 'yoyletube_saved', IDB_VERSION = 1, IDB_STORE = 'videos';
+const IDB_NAME = 'bluetube_downloaded', IDB_VERSION = 1, IDB_STORE = 'videos';
 function idbOpen() {
     return new Promise((resolve, reject) => {
         const req = indexedDB.open(IDB_NAME, IDB_VERSION);
@@ -796,16 +794,16 @@ async function idbDelete(key) {
         tx.onerror = () => reject(tx.error);
     });
 }
-// Lightweight metadata list (no blobs) kept in localStorage so the Saved page can render instantly
+// Lightweight metadata list (no blobs) kept in localStorage so the downloaded page can render instantly
 // without pulling every stored video's bytes into memory just to list them.
-function loadSavedMeta() { try { return JSON.parse(localStorage.getItem('yyt_saved_meta') || '[]'); } catch { return []; } }
-function persistSavedMeta() { try { localStorage.setItem('yyt_saved_meta', JSON.stringify(savedMeta)); } catch {} }
-let savedMeta = loadSavedMeta();
-let saveInProgress = null; // the "<id>_<quality>" key currently downloading, or null
+function loaddownloadedMeta() { try { return JSON.parse(localStorage.getItem('yyt_downloaded_meta') || '[]'); } catch { return []; } }
+function persistdownloadedMeta() { try { localStorage.setItem('yyt_downloaded_meta', JSON.stringify(downloadedMeta)); } catch {} }
+let downloadedMeta = loaddownloadedMeta();
+let downloadInProgress = null; // the "<id>_<quality>" key currently downloading, or null
 
-// Only two qualities are ever offered or stored: 720p (itags 136+140, synced the same way the
+// Only two qualities are ever offered or stored: 360p (itags 136+140, synced the same way the
 // live "manual merged" player does it) and 360p (itag 18, a single pre-merged stream).
-const SAVE_ITAGS = { '720p': { video: 136, audio: 140 }, '360p': { video: 18, audio: null } };
+const download_ITAGS = {'360p': { video: 18, audio: null } };
 
 async function fetchBlobWithFallback(id, itag, instances) {
     let lastErr;
@@ -825,43 +823,43 @@ async function fetchBlobWithFallback(id, itag, instances) {
     throw lastErr || new Error('All servers failed');
 }
 
-async function saveVideoQuality(item, quality) {
+async function downloadVideoQuality(item, quality) {
     const key = item.id + '_' + quality;
-    if (saveInProgress || savedMeta.some(m => m.key === key)) return;
-    saveInProgress = key;
+    if (downloadInProgress || downloadedMeta.some(m => m.key === key)) return;
+    downloadInProgress = key;
     render();
     try {
         const instances = getMediaInstances();
-        const itags = SAVE_ITAGS[quality];
+        const itags = download_ITAGS[quality];
         const videoBlob = await fetchBlobWithFallback(item.id, itags.video, instances);
         const audioBlob = itags.audio ? await fetchBlobWithFallback(item.id, itags.audio, instances) : null;
         await idbPut({ key, id: item.id, quality, title: item.title, channel: item.channel, videoBlob, audioBlob });
-        savedMeta = [{ key, id: item.id, quality, title: item.title, channel: item.channel,
-                        savedAt: Date.now(), size: videoBlob.size + (audioBlob ? audioBlob.size : 0) },
-                      ...savedMeta.filter(m => m.key !== key)];
-        persistSavedMeta();
+        downloadedMeta = [{ key, id: item.id, quality, title: item.title, channel: item.channel,
+                        downloadedAt: Date.now(), size: videoBlob.size + (audioBlob ? audioBlob.size : 0) },
+                      ...downloadedMeta.filter(m => m.key !== key)];
+        persistdownloadedMeta();
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-        toastMsg('Saved ' + quality + ' for offline viewing');
+        toastMsg('downloaded ' + quality + ' for offline viewing');
     } catch (e) {
-        toastMsg("Couldn't save that video — try again");
+        toastMsg("Couldn't download that video — try again");
     }
-    saveInProgress = null;
+    downloadInProgress = null;
     render();
 }
-async function removeSaved(key) {
+async function removedownloaded(key) {
     try { await idbDelete(key); } catch {}
-    savedMeta = savedMeta.filter(m => m.key !== key);
-    persistSavedMeta();
+    downloadedMeta = downloadedMeta.filter(m => m.key !== key);
+    persistdownloadedMeta();
     render();
 }
-async function playSaved(key) {
-    state.view = 'savedPlayer';
-    state.savedLoading = true;
-    state.savedRecord = null;
-    setNavActive('nav-saved');
+async function playdownloaded(key) {
+    state.view = 'downloadedPlayer';
+    state.downloadedLoading = true;
+    state.downloadedRecord = null;
+    setNavActive('nav-downloaded');
     render();
-    try { state.savedRecord = await idbGet(key); } catch { state.savedRecord = null; }
-    state.savedLoading = false;
+    try { state.downloadedRecord = await idbGet(key); } catch { state.downloadedRecord = null; }
+    state.downloadedLoading = false;
     render();
 }
 
@@ -872,10 +870,10 @@ function toastMsg(msg) {
     clearTimeout(toastMsg._t);
     toastMsg._t = setTimeout(() => { t.style.opacity = '0'; }, 2500);
 }
-function updateSavedBadge() {
+function updatedownloadedBadge() {
     if (typeof updatePlBadge === 'function') updatePlBadge();
-    const el = document.getElementById('saved-badge');
-    if (el) el.textContent = savedMeta.length ? String(savedMeta.length) : '';
+    const el = document.getElementById('downloaded-badge');
+    if (el) el.textContent = downloadedMeta.length ? String(downloadedMeta.length) : '';
 }
 
 // ─── Instances ────────────────────────────────────────────────────────────────
@@ -957,14 +955,14 @@ function updateClock() {
     let h = now.getHours(), m = now.getMinutes();
     const ap = h >= 12 ? 'pm' : 'am';
     h = h % 12 || 12;
-    document.getElementById('clock-display').textContent = `${h}:${m < 10 ? '0' + m : m} ${ap}`;
+    
 }
 setInterval(updateClock, 1000);
 updateClock();
 
 // ─── Navigation ───────────────────────────────────────────────────────────────
 function setNavActive(id) {
-    ['nav-home','nav-shorts','nav-playlists','nav-settings','nav-saved'].forEach(n => {
+    ['nav-home','nav-shorts','nav-playlists','nav-settings','nav-downloaded'].forEach(n => {
         const el = document.getElementById(n);
         if (el) el.classList.toggle('active', n === id);
     });
@@ -987,30 +985,101 @@ function goSettings() {
     setNavActive('nav-settings');
     render();
 }
-function goSaved() {
-    state.view = 'saved';
-    setNavActive('nav-saved');
+function godownloaded() {
+    state.view = 'downloaded';
+    setNavActive('nav-downloaded');
     render();
 }
 
 // ─── Feed ──────────────────────────────────────────────────────────────────────
-async function loadFeed() {
-    state.feedLoading = true;
-    render();
-    // Pick a random query from the feed list
-    const query = feedQueries[Math.floor(Math.random() * feedQueries.length)] || 'youtube';
-    try {
-        const data = await searchInvidious(query);
-        const videos = Array.isArray(data)
-            ? data.filter(v => v.type === 'video').map(v => mkItem(v))
-            : [];
-        // Shuffle so it feels like a real mixed feed
-        db.feed = videos.sort(() => Math.random() - 0.5);
-    } catch (e) {
-        db.feed = [];
+const FEED_SLOTS = 12;
+let feedGen = 0;
+
+function feedSkeletonHTML() {
+    return `
+        <div class="video-card feed-skel">
+            <div class="video-thumb skeleton" style="border-radius:12px"></div>
+            <div class="video-meta">
+                <div class="video-meta-avatar skeleton" style="background:#272727"></div>
+                <div style="flex:1">
+                    <div class="skeleton" style="height:14px;border-radius:4px;margin-bottom:8px;width:90%"></div>
+                    <div class="skeleton" style="height:12px;border-radius:4px;width:60%"></div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function appendHomeFeedCard(item) {
+    if (state.view !== 'home' || tv.on) return;
+    const grid = document.getElementById('home-video-grid');
+    if (!grid) { render(); return; }
+    const temp = document.createElement('div');
+    temp.innerHTML = videoCardHTML(item).trim();
+    const card = temp.firstElementChild;
+    if (card) card.classList.add('fade-in');
+    const firstSkel = grid.querySelector('.feed-skel');
+    if (firstSkel) {
+        grid.insertBefore(card, firstSkel);
+        firstSkel.remove();
+    } else {
+        grid.appendChild(card);
     }
-    state.feedLoading = false;
+    hydrateAvatars();
+}
+
+function removeOneHomeSkeleton() {
+    if (state.view !== 'home' || tv.on) return;
+    const grid = document.getElementById('home-video-grid');
+    if (!grid) return;
+    const firstSkel = grid.querySelector('.feed-skel');
+    if (firstSkel) firstSkel.remove();
+}
+
+function loadFeed() {
+    const gen = ++feedGen;
+    const seen = new Set();
+    db.feed = [];
+    state.feedLoading = true;
+    state.feedRemaining = FEED_SLOTS;
     render();
+
+    const pool = feedQueries.length > 0 ? feedQueries : ['youtube'];
+
+    // Launch all slots in parallel, each with its own randomly picked query.
+    // Whichever resolves first is shown and pushed first.
+    for (let i = 0; i < FEED_SLOTS; i++) {
+        const query = pool[Math.floor(Math.random() * pool.length)] || 'youtube';
+        searchInvidious(query)
+            .then(data => {
+                if (gen !== feedGen) return;
+                const videos = Array.isArray(data)
+                    ? data.filter(v => v && v.type === 'video' && v.videoId)
+                    : [];
+                const fresh = videos.filter(v => !seen.has(v.videoId));
+                if (fresh.length === 0) {
+                    removeOneHomeSkeleton();
+                    return;
+                }
+                const picked = fresh[Math.floor(Math.random() * fresh.length)];
+                seen.add(picked.videoId);
+                const item = mkItem(picked);
+                db.feed.push(item);
+                appendHomeFeedCard(item);
+            })
+            .catch(() => {
+                if (gen !== feedGen) return;
+                removeOneHomeSkeleton();
+            })
+            .finally(() => {
+                if (gen !== feedGen) return;
+                state.feedRemaining = Math.max(0, state.feedRemaining - 1);
+                if (state.feedRemaining === 0) {
+                    state.feedLoading = false;
+                    if (state.view === 'home' && !tv.on) render();
+                }
+            });
+    }
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────
@@ -1066,7 +1135,7 @@ function addFeedQuery() {
     const val = input.value.trim().toLowerCase();
     if (!val || feedQueries.includes(val)) { input.value = ''; return; }
     feedQueries.push(val);
-    saveFeedQueries(feedQueries);
+    downloadFeedQueries(feedQueries);
     db.feed = []; // reset so next home visit reloads
     render();
     input.value = '';
@@ -1075,13 +1144,13 @@ function removeFeedQuery(q) {
     if (q === 'youtube' && feedQueries.length === 1) return; // always keep at least one
     feedQueries = feedQueries.filter(x => x !== q);
     if (feedQueries.length === 0) feedQueries = ['youtube'];
-    saveFeedQueries(feedQueries);
+    downloadFeedQueries(feedQueries);
     db.feed = [];
     render();
 }
 function resetFeedQueries() {
     feedQueries = ['youtube'];
-    saveFeedQueries(feedQueries);
+    downloadFeedQueries(feedQueries);
     db.feed = [];
     render();
 }
@@ -1114,13 +1183,13 @@ function render() {
     else if (state.view === 'playlist') html = renderPlaylistView();
     else if (state.view === 'player')  html = renderPlayer();
     else if (state.view === 'settings') html = renderSettings();
-    else if (state.view === 'saved')    html = renderSaved();
-    else if (state.view === 'savedPlayer') html = renderSavedPlayerView();
+    else if (state.view === 'downloaded')    html = renderdownloaded();
+    else if (state.view === 'downloadedPlayer') html = renderdownloadedPlayerView();
     area.innerHTML = `<div class="fade-in" style="width:100%;height:100%">${html}</div>`;
     if (isShorts) shortsInit();
     if (state.view === 'player') { attachManualSyncLogic(); setupPlayerExtras(); }
-    if (state.view === 'savedPlayer' && state.savedRecord && !state.savedLoading) attachSavedPlayerLogic(state.savedRecord);
-    updateSavedBadge();
+    if (state.view === 'downloadedPlayer' && state.downloadedRecord && !state.downloadedLoading) attachdownloadedPlayerLogic(state.downloadedRecord);
+    updatedownloadedBadge();
     hydrateAvatars();
     lastSnap = takeSnap();
     const bb = document.getElementById('back-btn');
@@ -1155,41 +1224,26 @@ function videoCardHTML(item) {
 }
 
 function renderHome() {
-    if (state.feedLoading) {
-        const skels = Array(12).fill(0).map(() => `
-            <div class="video-card">
-                <div class="video-thumb skeleton" style="border-radius:12px"></div>
-                <div class="video-meta">
-                    <div class="video-meta-avatar skeleton" style="background:#272727"></div>
-                    <div style="flex:1">
-                        <div class="skeleton" style="height:14px;border-radius:4px;margin-bottom:8px;width:90%"></div>
-                        <div class="skeleton" style="height:12px;border-radius:4px;width:60%"></div>
-                    </div>
-                </div>
-            </div>
-        `).join('');
-        return `
-            <div class="chips-bar">
-                <button class="chip active">All</button>
-            </div>
-            <div class="video-grid">${skels}</div>
-        `;
-    }
     const chips = ['All', ...feedQueries.map(q => q.charAt(0).toUpperCase() + q.slice(1))];
     const chipsHTML = chips.map(c => `
         <button class="chip ${state.activeChip === c ? 'active' : ''}"
                 onclick="setActiveChip('${c}')">${c}</button>
     `).join('');
     const items = db.feed.length > 0 ? db.feed : [];
-    const cardsHTML = items.length > 0
-        ? items.map(videoCardHTML).join('')
+    const skelCount = state.feedLoading ? Math.max(0, state.feedRemaining) : 0;
+    const skelsHTML = skelCount > 0 ? Array(skelCount).fill(0).map(feedSkeletonHTML).join('') : '';
+    const cardsHTML = items.length > 0 || skelCount > 0
+        ? items.map(videoCardHTML).join('') + skelsHTML
         : `<div style="color:#aaa;font-size:14px;grid-column:1/-1">No videos loaded yet.</div>`;
-    return `
-        <div class="chips-bar">${chipsHTML}</div>
-        <div class="video-grid">${cardsHTML}</div>
+    const refreshHTML = state.feedLoading ? '' : `
         <div style="text-align:center;margin-top:24px">
             <button class="yt-btn-ghost" onclick="refreshFeed()"><i class="fa fa-rotate-right" style="margin-right:6px"></i>Refresh feed</button>
         </div>
+    `;
+    return `
+        <div class="chips-bar">${chipsHTML}</div>
+        <div class="video-grid" id="home-video-grid">${cardsHTML}</div>
+        ${refreshHTML}
     `;
 }
 
@@ -1198,16 +1252,27 @@ function setActiveChip(chip) {
     if (chip === 'All') {
         refreshFeed();
     } else {
+        const gen = ++feedGen;
         const q = chip.toLowerCase();
+        db.feed = [];
         state.feedLoading = true;
+        state.feedRemaining = FEED_SLOTS;
         render();
         searchInvidious(q).then(data => {
+            if (gen !== feedGen) return;
             db.feed = Array.isArray(data)
                 ? data.filter(v => v.type === 'video').map(v => mkItem(v)).sort(() => Math.random() - 0.5)
                 : [];
+            state.feedRemaining = 0;
             state.feedLoading = false;
             render();
-        }).catch(() => { db.feed = []; state.feedLoading = false; render(); });
+        }).catch(() => {
+            if (gen !== feedGen) return;
+            db.feed = [];
+            state.feedRemaining = 0;
+            state.feedLoading = false;
+            render();
+        });
     }
 }
 
@@ -1232,14 +1297,14 @@ function renderGrid(items, loading, heading) {
 function renderPlayer() {
     const item = state.selectedItem;
     let playerHTML = '';
-    // "Direct links" plays the user's own sources for this ID; without any it falls back to YouTube 720p.
+    // "Direct links" plays the user's own sources for this ID; without any it falls back to YouTube 360p.
     const directList = state.ytMethod === 'direct' ? getDirectSources(item.id) : [];
     const isDirect = directList.length > 0;
     const is720 = !isDirect && state.ytMethod !== 'pre';
     const mediaInstances = getMediaInstances();
     const videoUrl = isDirect ? proxied(directList[0]) : mediaUrl(mediaInstances[0], item.id, is720 ? 136 : 18);
     const audioUrl = is720 ? mediaUrl(mediaInstances[0], item.id, 140) : '';
-    const errBtn = isDirect ? ['manual', 'Use YouTube instead'] : is720 ? ['pre', 'Switch to 360p'] : ['manual', 'Try 720p'];
+    const errBtn = isDirect ? ['manual', 'Use YouTube instead'] : is720 ? ['pre', 'Switch to 360p'] : ['manual', 'Try 360p'];
     playerHTML = `
         <div id="yt-custom-player" class="ytcp" style="position:relative;width:100%;height:100%;background:#000;overflow:hidden;user-select:none" oncontextmenu="return false">
             <video id="yt-dash-video" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain" ${is720 ? 'muted' : ''} playsinline preload="auto" src="${videoUrl}" controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback></video>
@@ -1266,7 +1331,7 @@ function renderPlayer() {
                     <span id="ytcp-time" class="ytcp-time">0:00 / 0:00</span>
                     <span style="flex:1"></span>
                     <button id="ytcp-cc" class="ytcp-btn ytcp-hidden" title="Captions"><i class="fa fa-closed-captioning"></i></button>
-                    <span class="ytcp-badge">${isDirect ? 'Direct' : is720 ? '720p' : '360p'}</span>
+                    <span class="ytcp-badge">${isDirect ? 'Direct' : is720 ? '360p' : '360p'}</span>
                     <button id="ytcp-fs" class="ytcp-btn"><i id="ytcp-fs-icon" class="fa fa-expand"></i></button>
                 </div>
             </div>
@@ -1283,64 +1348,47 @@ function renderPlayer() {
                 <div class="player-channel ${item.channelId ? 'link' : ''}" ${item.channelId ? `onclick="openChannel('${esc(item.channelId)}')"` : ''}>${esc(item.channel || '')}</div>
             </div>
             <div id="player-sidebar">
-                <h3>Playback method</h3>
-                <div class="method-option ${state.ytMethod === 'manual' ? 'selected' : ''}" onclick="setYTMethod('manual')">
-                    <div class="method-radio"></div>
-                    <div>
-                        <div class="method-label">Manual merged <span style="color:#3ea6ff;font-size:12px">(Recommended)</span></div>
-                        <div class="method-desc">720p — separate video + audio streams synced together</div>
-                    </div>
+                
+                <div class="">
+                    
+                    
                 </div>
-                <div class="method-option ${state.ytMethod === 'pre' ? 'selected' : ''}" onclick="setYTMethod('pre')">
-                    <div class="method-radio"></div>
-                    <div>
-                        <div class="method-label">Pre-merged</div>
-                        <div class="method-desc">360p — single combined stream, more compatible</div>
-                    </div>
-                </div>
-                <div class="method-option ${state.ytMethod === 'direct' ? 'selected' : ''}" onclick="setYTMethod('direct')">
-                    <div class="method-radio"></div>
-                    <div>
-                        <div class="method-label">Direct links</div>
-                        <div class="method-desc">Your own video links for this ID (up to ${DIRECT_MAX})</div>
-                    </div>
-                </div>
+                
                 ${directSidebarHTML(item)}
-                ${saveSectionHTML(item)}
+                ${downloadSectionHTML(item)}
                 ${playlistSidebarHTML(item)}
             </div>
         </div>
     `;
 }
 
-function saveSectionHTML(item) {
-    const have = q => savedMeta.find(m => m.id === item.id && m.quality === q);
-    const busy = q => saveInProgress === item.id + '_' + q;
+function downloadSectionHTML(item) {
+    const have = q => downloadedMeta.find(m => m.id === item.id && m.quality === q);
+    const busy = q => downloadInProgress === item.id + '_' + q;
     const row = q => {
         const h = have(q), b = busy(q);
         if (h) return `
-            <div class="save-row saved disabled">
-                <div class="save-icon"><i class="fa fa-check" style="font-size:10px;color:#3ea6ff"></i></div>
+            <div class="download-row downloaded disabled">
+                <div class="download-icon"><i class="fa fa-check" style="font-size:10px;color:#3ea6ff"></i></div>
                 <div style="flex:1">
-                    <div class="method-label">${q} saved</div>
-                    <div class="method-desc">Available offline in Saved — not downloadable</div>
+                    <div class="method-label">${q} downloaded</div>
+                    <div class="method-desc">Available offline in downloaded — not downloadable</div>
                 </div>
-                <button class="yt-btn-ghost" style="padding:4px 10px;font-size:12px" onclick="event.stopPropagation();removeSaved('${h.key}')">Remove</button>
+                <button class="yt-btn-ghost" style="padding:4px 10px;font-size:12px" onclick="event.stopPropagation();removedownloaded('${h.key}')">Remove</button>
             </div>`;
         return `
-            <div class="save-row ${b ? 'disabled' : ''}" ${b ? '' : `onclick="saveVideoQuality(state.selectedItem,'${q}')"`}>
-                <div class="save-icon">${b ? '<i class="fa fa-circle-notch fa-spin" style="font-size:10px;color:#3ea6ff"></i>' : ''}</div>
+            <div class="download-row ${b ? 'disabled' : ''}" ${b ? '' : `onclick="downloadVideoQuality(state.selectedItem,'${q}')"`}>
+                
                 <div style="flex:1">
-                    <div class="method-label">${b ? 'Saving ' + q + '…' : 'Save ' + q}</div>
-                    <div class="method-desc">${b ? 'Downloading, please wait' : 'Keep this video for offline playback in this app'}</div>
+                    <div class="method-label">${b ? 'Downloading...' : 'Download this video'}</div>
+                    <div class="method-desc">${b ? 'Downloading, please wait' : ''}</div>
                 </div>
             </div>`;
     };
     return `
-        <h3 style="margin-top:24px">Save for offline</h3>
-        ${row('720p')}
+        <h3 style="margin-top:24px">download for offline</h3>
         ${row('360p')}
-        <div class="save-note">Saved videos live only inside this page's local storage. There is no download, export, or share link — they can't be taken outside the app.</div>
+        <div class="download-note">You can download a video for quick viewing anytime. You can't natively take it out due to YouTube policy, however you could possibly find ways to do so.</div>
     `;
 }
 
@@ -1359,8 +1407,7 @@ function renderSettings() {
             <div class="settings-section">
                 <div class="settings-sub">Home feed queries</div>
                 <div class="settings-desc">
-                    The home feed randomly picks one of these queries each time it loads, mixing results together.
-                    The default is <strong style="color:#3ea6ff">youtube</strong>.
+                    The feed will randomly pick videos from these queries to show in the feed, instead of using an algrolithm. I totally butchered that. Oh well.
                 </div>
                 <div class="tag-list">${queryPills}</div>
                 <div class="tag-input-row">
@@ -1405,41 +1452,20 @@ function renderSettings() {
             </div>
 
             <div class="settings-section">
-                <div class="settings-sub">Playback method</div>
-                <div class="settings-desc">Default method used when opening a video.</div>
-                <div class="method-option ${state.ytMethod === 'manual' ? 'selected' : ''}" onclick="setYTMethod('manual')" style="border:1px solid #272727;border-radius:8px;margin-bottom:8px">
-                    <div class="method-radio"></div>
-                    <div>
-                        <div class="method-label">Manual merged (720p) <span style="color:#3ea6ff;font-size:12px">Recommended</span></div>
-                        <div class="method-desc">Separate video + audio streams kept in sync. Higher quality.</div>
-                    </div>
-                </div>
-                <div class="method-option ${state.ytMethod === 'pre' ? 'selected' : ''}" onclick="setYTMethod('pre')" style="border:1px solid #272727;border-radius:8px">
-                    <div class="method-radio"></div>
-                    <div>
-                        <div class="method-label">Pre-merged (360p)</div>
-                        <div class="method-desc">Single combined stream. More compatible, lower quality.</div>
-                    </div>
-                </div>
-                <div class="method-option ${state.ytMethod === 'direct' ? 'selected' : ''}" onclick="setYTMethod('direct')" style="border:1px solid #272727;border-radius:8px;margin-top:8px">
-                    <div class="method-radio"></div>
-                    <div>
-                        <div class="method-label">Direct links</div>
-                        <div class="method-desc">Play direct video links hardcoded for specific video IDs (DIRECT_SOURCES in the code). Videos without links use YouTube 720p.</div>
-                    </div>
-                </div>
+                <br>
+               
             </div>
 
         </div>
     `;
 }
 
-// ─── Saved videos page ──────────────────────────────────────────────────────
-function savedCardHTML(m) {
+// ─── downloaded videos page ──────────────────────────────────────────────────────
+function downloadedCardHTML(m) {
     const sizeMB = (m.size / 1024 / 1024).toFixed(1);
     const initial = (m.channel || '?')[0].toUpperCase();
     return `
-        <div class="video-card" onclick="playSaved('${m.key}')">
+        <div class="video-card" onclick="playdownloaded('${m.key}')">
             <div class="video-thumb">
                 <img src="https://img.youtube.com/vi/${m.id}/mqdefault.jpg"
                      onerror="this.src='https://placehold.co/320x180/1a1a1a/555?text=No+Thumbnail'">
@@ -1453,39 +1479,39 @@ function savedCardHTML(m) {
                 </div>
             </div>
             <div style="margin-top:8px">
-                <button class="yt-btn-ghost" style="padding:4px 12px;font-size:12px" onclick="event.stopPropagation();removeSaved('${m.key}')">
+                <button class="yt-btn-ghost" style="padding:4px 12px;font-size:12px" onclick="event.stopPropagation();removedownloaded('${m.key}')">
                     <i class="fa fa-trash" style="margin-right:4px"></i>Remove
                 </button>
             </div>
         </div>
     `;
 }
-function renderSaved() {
-    if (!savedMeta.length) {
+function renderdownloaded() {
+    if (!downloadedMeta.length) {
         return `
-            <div class="settings-title">Saved videos</div>
+            <div class="settings-title">downloaded videos</div>
             <div style="color:#aaa;font-size:14px;max-width:520px">
-                Nothing saved yet. Open any video and choose <strong style="color:#3ea6ff">Save 720p</strong> or
-                <strong style="color:#3ea6ff">Save 360p</strong> to keep its actual video and audio stored here for
-                offline playback. Saved videos stay inside this page's local storage only — there's no download,
+                Nothing downloaded yet. Open any video and choose <strong style="color:#3ea6ff">download 360p</strong> or
+                <strong style="color:#3ea6ff">download 360p</strong> to keep its actual video and audio stored here for
+                offline playback. downloaded videos stay inside this page's local storage only — there's no download,
                 export, or share link, so they can never leave the app.
             </div>
         `;
     }
-    const totalMB = (savedMeta.reduce((s, m) => s + (m.size || 0), 0) / 1024 / 1024).toFixed(1);
+    const totalMB = (downloadedMeta.reduce((s, m) => s + (m.size || 0), 0) / 1024 / 1024).toFixed(1);
     return `
-        <div class="settings-title">Saved videos</div>
+        <div class="settings-title">downloaded videos</div>
         <div style="color:#aaa;font-size:13px;margin-bottom:20px">
-            ${savedMeta.length} saved · ${totalMB} MB used · stored only in this page, not downloadable
+            ${downloadedMeta.length} downloaded · ${totalMB} MB used · stored only in this page, not downloadable
         </div>
-        <div class="video-grid">${savedMeta.map(savedCardHTML).join('')}</div>
+        <div class="video-grid">${downloadedMeta.map(downloadedCardHTML).join('')}</div>
     `;
 }
 
-function renderSavedPlayerHTML(rec) {
+function renderdownloadedPlayerHTML(rec) {
     const hasAudio = !!rec.audioBlob;
     return `
-        <div id="yt-saved-player" class="ytcp" style="position:relative;width:100%;height:100%;background:#000;overflow:hidden;user-select:none" oncontextmenu="return false">
+        <div id="yt-downloaded-player" class="ytcp" style="position:relative;width:100%;height:100%;background:#000;overflow:hidden;user-select:none" oncontextmenu="return false">
             <video id="ytsp-video" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain" ${hasAudio ? 'muted' : ''} playsinline
                    controlsList="nodownload noremoteplayback" disablePictureInPicture disableRemotePlayback></video>
             ${hasAudio ? `<audio id="ytsp-audio" controlsList="nodownload" disableRemotePlayback></audio>` : ''}
@@ -1504,48 +1530,48 @@ function renderSavedPlayerHTML(rec) {
                     <input id="ytsp-vol" class="ytcp-vol" type="range" min="0" max="1" step="0.05" value="1">
                     <span id="ytsp-time" class="ytcp-time">0:00 / 0:00</span>
                     <span style="flex:1"></span>
-                    <span class="ytcp-badge">${rec.quality} · Saved</span>
+                    <span class="ytcp-badge">${rec.quality} · downloaded</span>
                     <button id="ytsp-fs" class="ytcp-btn"><i id="ytsp-fs-icon" class="fa fa-expand"></i></button>
                 </div>
             </div>
         </div>
     `;
 }
-function renderSavedPlayerView() {
-    if (state.savedLoading) {
+function renderdownloadedPlayerView() {
+    if (state.downloadedLoading) {
         return `
             <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:16px;color:#aaa">
                 <i class="fa fa-circle-notch fa-spin" style="font-size:40px;color:#3ea6ff"></i>
-                <div>Loading saved video…</div>
+                <div>Loading downloaded video…</div>
             </div>`;
     }
-    const rec = state.savedRecord;
+    const rec = state.downloadedRecord;
     if (!rec) {
         return `
             <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:16px;color:#aaa">
                 <i class="fa fa-triangle-exclamation" style="font-size:36px;color:#fbbf24"></i>
-                <div>Couldn't find that saved video.</div>
-                <button class="yt-btn" onclick="goSaved()">Back to Saved</button>
+                <div>Couldn't find that downloaded video.</div>
+                <button class="yt-btn" onclick="godownloaded()">Back to downloaded</button>
             </div>`;
     }
     return `
         <div id="player-page">
             <div id="player-main" style="width:100%">
                 <div style="width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;position:relative">
-                    ${renderSavedPlayerHTML(rec)}
+                    ${renderdownloadedPlayerHTML(rec)}
                 </div>
                 <div class="player-title">${rec.title}</div>
-                <div class="player-channel">${rec.channel || ''} · ${rec.quality} · Saved for offline</div>
-                <button class="yt-btn-ghost" style="margin-top:12px" onclick="goSaved()"><i class="fa fa-arrow-left" style="margin-right:6px"></i>Back to Saved</button>
+                <div class="player-channel">${rec.channel || ''} · ${rec.quality} · downloaded for offline</div>
+                <button class="yt-btn-ghost" style="margin-top:12px" onclick="godownloaded()"><i class="fa fa-arrow-left" style="margin-right:6px"></i>Back to downloaded</button>
             </div>
         </div>
     `;
 }
 
-// Plays a saved video straight from its IndexedDB blob(s) via object URLs — nothing is ever written
+// Plays a downloaded video straight from its IndexedDB blob(s) via object URLs — nothing is ever written
 // to disk or exposed as a link; the URLs are revoked the moment this view is left.
-function attachSavedPlayerLogic(rec) {
-    const root = document.getElementById('yt-saved-player');
+function attachdownloadedPlayerLogic(rec) {
+    const root = document.getElementById('yt-downloaded-player');
     const vid  = document.getElementById('ytsp-video');
     const aud  = document.getElementById('ytsp-audio'); // null for 360p (single stream)
     if (!root || !vid) return;
@@ -1829,13 +1855,13 @@ function paintComments(id, box) {
 function attachManualSyncLogic() {
     const root = document.getElementById('yt-custom-player');
     const vid  = document.getElementById('yt-dash-video');
-    const aud  = document.getElementById('yt-dash-audio');   // only exists in 720p; 360p is a single stream with its own audio
+    const aud  = document.getElementById('yt-dash-audio');   // only exists in 360p; 360p is a single stream with its own audio
     if (!root || !vid) return;
     const hasAudio = !!aud;
     const itagV = hasAudio ? 136 : 18;
     const directList = state.ytMethod === 'direct' ? getDirectSources(state.selectedItem.id) : [];
     const isDirect = directList.length > 0;           // direct links: one self-contained file per source, no audio element
-    const qualityLabel = hasAudio ? '720p' : '360p';
+    const qualityLabel = hasAudio ? '360p' : '360p';
 
     const instances = isDirect ? directList.map(proxied) : getMediaInstances();
     let instanceIdx = 0, errIdx = -1;
@@ -1906,7 +1932,7 @@ function attachManualSyncLogic() {
     function seekTo(t) {
         const dur = getDuration(); t = Math.max(0, dur ? Math.min(t, dur) : t);
         ended = false; lastAlignVt = -1;
-        // 720p: hold both streams still while they re-buffer at the new spot; tick() restarts them together.
+        // 360p: hold both streams still while they re-buffer at the new spot; tick() restarts them together.
         if (hasAudio) pauseBoth();
         vid.currentTime = t;
         if (hasAudio) aud.currentTime = t;
@@ -1948,7 +1974,7 @@ function attachManualSyncLogic() {
         if (destroyed) return;
         const dur = getDuration(), vt = vid.currentTime;
 
-        // Keep the separate audio stream locked to the video (720p only).
+        // Keep the separate audio stream locked to the video (360p only).
         if (hasAudio && playing) {
             const audOk = aud.ended || aud.readyState >= 3;
             if (!vid.ended && (vid.readyState < 3 || !audOk)) {
@@ -1999,7 +2025,7 @@ function attachManualSyncLogic() {
     }
 
     function applyVolume() {
-        const out = hasAudio ? aud : vid;     // 720p: the video element stays muted, the audio element carries the sound
+        const out = hasAudio ? aud : vid;     // 360p: the video element stays muted, the audio element carries the sound
         out.volume = ytVolume; out.muted = ytMuted;
         ui.vol.value = ytMuted ? 0 : ytVolume;
         ui.muteIcon.className = 'fa ' + ((ytMuted || ytVolume === 0) ? 'fa-volume-xmark' : ytVolume < 0.5 ? 'fa-volume-low' : 'fa-volume-high');
@@ -2321,7 +2347,7 @@ function renderChannel() {
 // ── Local playlists ──
 function loadPlaylists() { try { const v = JSON.parse(localStorage.getItem('yyt_playlists') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
 let playlists = loadPlaylists();
-function savePlaylists() {
+function downloadPlaylists() {
     try { localStorage.setItem('yyt_playlists', JSON.stringify(playlists)); } catch {}
     updatePlBadge();
 }
@@ -2334,7 +2360,7 @@ function createPlaylist(name) {
     if (!name) return null;
     const p = { id: 'pl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, items: [], created: Date.now() };
     playlists.unshift(p);
-    savePlaylists();
+    downloadPlaylists();
     return p;
 }
 const plHas = (p, id) => p.items.some(x => x.id === id);
@@ -2352,7 +2378,7 @@ function showPlMenu(e, vid) {
     if (!m) { m = document.createElement('div'); m.id = 'pl-menu'; document.body.appendChild(m); }
     const v = esc(vid);
     m.innerHTML = `
-        <div class="pl-menu-title">Save to…</div>
+        <div class="pl-menu-title">download to…</div>
         ${playlists.map(p => `
             <div class="pl-menu-row" onclick="event.stopPropagation();plToggle('${p.id}','${v}')">
                 <i class="fa ${plHas(p, vid) ? 'fa-square-check' : 'fa-square'}"></i> ${esc(p.name)}
@@ -2370,8 +2396,8 @@ function plToggle(plId, vid) {
     const p = playlists.find(x => x.id === plId), it = itemReg[vid];
     if (!p || !it) return;
     if (plHas(p, vid)) { p.items = p.items.filter(x => x.id !== vid); toastMsg('Removed from ' + p.name); }
-    else { p.items.push(plSlim(it)); toastMsg('Saved to ' + p.name); }
-    savePlaylists();
+    else { p.items.push(plSlim(it)); toastMsg('downloaded to ' + p.name); }
+    downloadPlaylists();
     showPlMenu(null, vid);
     if (state.view === 'playlists') render();
 }
@@ -2497,7 +2523,7 @@ function renderPlaylistView() {
     const tools = local
         ? `<button class="yt-btn-ghost" onclick="renamePlaylist()"><i class="fa fa-pen" style="margin-right:6px"></i>Rename</button>
            <button class="yt-btn-ghost" onclick="deletePlaylist()"><i class="fa fa-trash" style="margin-right:6px"></i>Delete</button>`
-        : `<button class="yt-btn-ghost" onclick="saveRemoteAsLocal()"><i class="fa fa-plus" style="margin-right:6px"></i>Save to my playlists</button>
+        : `<button class="yt-btn-ghost" onclick="downloadRemoteAsLocal()"><i class="fa fa-plus" style="margin-right:6px"></i>download to my playlists</button>
            ${lv.authorId ? `<button class="yt-btn-ghost" onclick="openChannel('${esc(lv.authorId)}')">Go to channel</button>` : ''}`;
     const more = !local && !lv.done ? `<div style="text-align:center;margin-top:20px;max-width:900px">${lv.busy
         ? '<i class="fa fa-circle-notch fa-spin" style="color:#3ea6ff;font-size:24px"></i>'
@@ -2518,34 +2544,34 @@ function plMove(i, d) {
     const p = playlists.find(x => x.id === state.listView.id), j = i + d;
     if (!p || j < 0 || j >= p.items.length) return;
     [p.items[i], p.items[j]] = [p.items[j], p.items[i]];
-    savePlaylists(); keepScrollRender();
+    downloadPlaylists(); keepScrollRender();
 }
 function plRemove(i) {
     const p = playlists.find(x => x.id === state.listView.id);
     if (!p) return;
     p.items.splice(i, 1);
-    savePlaylists(); keepScrollRender();
+    downloadPlaylists(); keepScrollRender();
 }
 function renamePlaylist() {
     const p = playlists.find(x => x.id === state.listView.id);
     if (!p) return;
     const n = prompt('Rename playlist', p.name);
-    if (n && n.trim()) { p.name = n.trim(); savePlaylists(); render(); }
+    if (n && n.trim()) { p.name = n.trim(); downloadPlaylists(); render(); }
 }
 function deletePlaylist() {
     const p = playlists.find(x => x.id === state.listView.id);
     if (!p || !confirm('Delete "' + p.name + '"?')) return;
     playlists = playlists.filter(x => x !== p);
-    savePlaylists();
+    downloadPlaylists();
     goPlaylists();
 }
-function saveRemoteAsLocal() {
+function downloadRemoteAsLocal() {
     const lv = state.listView;
     const p = createPlaylist(lv.title || 'Playlist');
     if (!p) return;
     p.items = lv.items.map(plSlim);
-    savePlaylists();
-    toastMsg('Saved to your playlists');
+    downloadPlaylists();
+    toastMsg('downloaded to your playlists');
 }
 
 // Play-through queue
@@ -2606,11 +2632,11 @@ function takeSnap() {
         view: state.view, searchQuery: state.searchQuery, searchType: state.searchType, searchRes: db.searchRes,
         selectedItem: state.selectedItem, ch: state.ch, listView: state.listView,
         playlistCtx: state.playlistCtx ? { ...state.playlistCtx } : null,
-        savedRecord: state.savedRecord, activeChip: state.activeChip
+        downloadedRecord: state.downloadedRecord, activeChip: state.activeChip
     };
 }
 function navFor(view) {
-    return ({ home: 'nav-home', shorts: 'nav-shorts', saved: 'nav-saved', savedPlayer: 'nav-saved',
+    return ({ home: 'nav-home', shorts: 'nav-shorts', downloaded: 'nav-downloaded', downloadedPlayer: 'nav-downloaded',
               settings: 'nav-settings', playlists: 'nav-playlists' })[view] || '';
 }
 function goBack() {
@@ -2618,8 +2644,8 @@ function goBack() {
     if (!s) return;
     Object.assign(state, {
         view: s.view, searchQuery: s.searchQuery, searchType: s.searchType, selectedItem: s.selectedItem,
-        ch: s.ch, listView: s.listView, playlistCtx: s.playlistCtx, savedRecord: s.savedRecord,
-        activeChip: s.activeChip, savedLoading: false, isLoading: false
+        ch: s.ch, listView: s.listView, playlistCtx: s.playlistCtx, downloadedRecord: s.downloadedRecord,
+        activeChip: s.activeChip, downloadedLoading: false, isLoading: false
     });
     db.searchRes = s.searchRes;
     document.getElementById('search-input').value = s.view === 'search' ? s.searchQuery : '';
@@ -2643,7 +2669,7 @@ function loadList(key, def) {
     try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(v) && v.length ? v : [...def]; }
     catch { return [...def]; }
 }
-function saveList(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
+function downloadList(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
 let shortTags = loadList('yyt_short_tags', DEFAULT_SHORT_TAGS);
 let shortCreators = loadList('yyt_short_creators', DEFAULT_SHORT_CREATORS);
 
@@ -3084,12 +3110,12 @@ function addShortTag() {
     if (!val) return;
     if (!val.includes('#')) val = '#' + val;
     if (shortTags.includes(val)) return;
-    shortTags.push(val); saveList('yyt_short_tags', shortTags);
+    shortTags.push(val); downloadList('yyt_short_tags', shortTags);
     shortsHardReset(); render();
 }
 function removeShortTag(i) {
     if (shortTags.length <= 1) return;
-    shortTags.splice(i, 1); saveList('yyt_short_tags', shortTags);
+    shortTags.splice(i, 1); downloadList('yyt_short_tags', shortTags);
     shortsHardReset(); render();
 }
 function addShortCreator() {
@@ -3097,18 +3123,18 @@ function addShortCreator() {
     const val = input.value.trim();
     input.value = '';
     if (!val || shortCreators.some(c => normName(c) === normName(val))) return;
-    shortCreators.push(val); saveList('yyt_short_creators', shortCreators);
+    shortCreators.push(val); downloadList('yyt_short_creators', shortCreators);
     shortsHardReset(); render();
 }
 function removeShortCreator(i) {
     shortCreators.splice(i, 1);
     if (shortCreators.length === 0) shortCreators = [...DEFAULT_SHORT_CREATORS];
-    saveList('yyt_short_creators', shortCreators);
+    downloadList('yyt_short_creators', shortCreators);
     shortsHardReset(); render();
 }
 function resetShortSources() {
     shortTags = [...DEFAULT_SHORT_TAGS]; shortCreators = [...DEFAULT_SHORT_CREATORS];
-    saveList('yyt_short_tags', shortTags); saveList('yyt_short_creators', shortCreators);
+    downloadList('yyt_short_tags', shortTags); downloadList('yyt_short_creators', shortCreators);
     shortsHardReset(); render();
 }
 
@@ -3126,7 +3152,7 @@ const TV_DEF = {
     pad:  { up:[12], down:[13], left:[14], right:[15], select:[0], back:[1], menu:[2], playPause:[9], seekBack:[4], seekFwd:[5], volUp:[7], volDown:[6], mute:[3], captions:[10], comments:[8] }
 };
 const TV_PAD_NAMES = ['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','D-Up','D-Down','D-Left','D-Right','Home'];
-const TV_SEL = '.video-card,.pl-row,.ch-row,.queue-row,.sidebar-item,.chip,.yt-btn:not([disabled]),.yt-btn-ghost:not([disabled]),.method-option,.save-row:not(.disabled),.hdr-icon-btn:not(:disabled),#search-input,#search-btn,.tag-input,.tag-pill button,.pl-tools button:not(:disabled),.tvh-card,.tvh-tab,.pl-menu-row,#pl-menu input,#pl-menu button,.shorts-nav button,.ytcp-error button';
+const TV_SEL = '.video-card,.pl-row,.ch-row,.queue-row,.sidebar-item,.chip,.yt-btn:not([disabled]),.yt-btn-ghost:not([disabled]),.method-option,.download-row:not(.disabled),.hdr-icon-btn:not(:disabled),#search-input,#search-btn,.tag-input,.tag-pill button,.pl-tools button:not(:disabled),.tvh-card,.tvh-tab,.pl-menu-row,#pl-menu input,#pl-menu button,.shorts-nav button,.ytcp-error button';
 const tvClone = o => JSON.parse(JSON.stringify(o));
 const tvNum = (v, d, lo, hi) => { v = Number(v); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 const tvNk = k => (k && k.length === 1 ? k.toLowerCase() : k);
@@ -3144,9 +3170,9 @@ function tvLoad() {
 }
 const tv = Object.assign(tvLoad(), { cur: null, sigIdx: null, sigKey: null, modal: null, remap: null, panelOpen: false, sel: 0, items: [],
     panelTimer: 0, progIv: 0, raf: 0, held: {}, fsByUs: false, resume: null, synth: false, hintId: null, urls: [], comm: false, commIv: 0, commSig: '', job: null, status: null, sub: null, startT: 0, startAt: 0 });
-function tvSave() { try { localStorage.setItem('yyt_tv', JSON.stringify({ on: tv.on, ox: tv.ox, oy: tv.oy, scale: tv.scale, cacheOn: tv.cacheOn, cacheKeep: tv.cacheKeep, keys: tv.keys, pad: tv.pad })); } catch {} }
+function tvdownload() { try { localStorage.setItem('yyt_tv', JSON.stringify({ on: tv.on, ox: tv.ox, oy: tv.oy, scale: tv.scale, cacheOn: tv.cacheOn, cacheKeep: tv.cacheKeep, keys: tv.keys, pad: tv.pad })); } catch {} }
 
-const tvPlaying = () => state.view === 'player' || (state.view === 'savedPlayer' && !!state.savedRecord && !state.savedLoading);
+const tvPlaying = () => state.view === 'player' || (state.view === 'downloadedPlayer' && !!state.downloadedRecord && !state.downloadedLoading);
 const tvFsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
 function tvEnterFs() {
     if (tvFsEl()) return Promise.resolve(false);
@@ -3164,17 +3190,17 @@ function tvApply() {
     else if (!tv.raf) tv.raf = requestAnimationFrame(tvPoll);
 }
 function tvToggle() {
-    tv.on = !tv.on; tvSave(); tvApply();
+    tv.on = !tv.on; tvdownload(); tvApply();
     if (tv.on) { tvEnterFs(); render(); tvAskOverscan(); }
     else { tvExitFs(); render(); }
 }
-function tvStep(k, d) { tv[k] = tvNum(+(tv[k] + d).toFixed(2), 1.25, .75, 2); tvSave(); tvApply(); keepScrollRender(); }
+function tvStep(k, d) { tv[k] = tvNum(+(tv[k] + d).toFixed(2), 1.25, .75, 2); tvdownload(); tvApply(); keepScrollRender(); }
 function tvOs(axis, d) {
     const k = axis === 'x' ? 'ox' : 'oy';
-    tv[k] = tvNum(+(tv[k] + d).toFixed(1), 0, 0, 15); tvSave(); tvApply();
+    tv[k] = tvNum(+(tv[k] + d).toFixed(1), 0, 0, 15); tvdownload(); tvApply();
     const e = document.getElementById('tv-os-' + axis); if (e) e.textContent = tv[k] + '%';
 }
-function tvResetMap() { tv.keys = tvClone(TV_DEF.keys); tv.pad = tvClone(TV_DEF.pad); tvSave(); keepScrollRender(); toastMsg('Controls reset'); }
+function tvResetMap() { tv.keys = tvClone(TV_DEF.keys); tv.pad = tvClone(TV_DEF.pad); tvdownload(); keepScrollRender(); toastMsg('Controls reset'); }
 
 // ── Modals ──
 function tvOpenModal(type, html, cls) {
@@ -3187,7 +3213,7 @@ function tvOpenModal(type, html, cls) {
 }
 function tvCloseModal(quiet) {
     if (!tv.modal) return;
-    tv.modal.el.remove(); tv.modal = null; tvSave();
+    tv.modal.el.remove(); tv.modal = null; tvdownload();
     if (quiet) return;
     if (state.view === 'settings') keepScrollRender();
     tvRestore();
@@ -3226,7 +3252,7 @@ function tvAssign(val) {
     const map = r.kind === 'key' ? tv.keys : tv.pad;
     for (const a in map) map[a] = map[a].filter(x => x !== val);
     map[r.action] = [val];
-    tvCancelRemap(); tvSave();
+    tvCancelRemap(); tvdownload();
     toastMsg('Mapped ' + (r.kind === 'key' ? tvKeyName(val) : tvPadName(val)));
     if (state.view === 'settings') keepScrollRender();
 }
@@ -3405,7 +3431,7 @@ function tvBuildItems() {
         const cur = modes.includes(state.ytMethod) ? state.ytMethod : 'manual';
         const cmx = commentsCache[it.id];
         L.push({ icon: 'fa-comments', label: 'Comments' + (cmx && cmx.total ? ' · ' + fmtCount(cmx.total) : ''), run: tvOpenComments });
-        L.push({ icon: 'fa-gear', label: 'Quality: ' + { direct: 'Direct', manual: '720p', pre: '360p' }[cur] + ' (change)', run: () => {
+        L.push({ icon: 'fa-gear', label: 'Quality: ' + { direct: 'Direct', manual: '360p', pre: '360p' }[cur] + ' (change)', run: () => {
             const { v } = tvMedia(); tv.resume = { id: it.id, t: v ? v.currentTime : 0 };
             setYTMethod(modes[(modes.indexOf(cur) + 1) % modes.length]);
         } });
@@ -3427,7 +3453,7 @@ function tvProgress() {
 function tvRenderPanel() {
     let p = document.getElementById('tv-panel');
     if (!p) { p = document.createElement('div'); p.id = 'tv-panel'; document.body.appendChild(p); }
-    const rec = state.view === 'savedPlayer' ? state.savedRecord : state.selectedItem;
+    const rec = state.view === 'downloadedPlayer' ? state.downloadedRecord : state.selectedItem;
     tv.items = tvBuildItems();
     tv.sel = Math.max(0, Math.min(tv.sel, tv.items.length - 1));
     p.innerHTML = `<div class="tvp-title">${esc(rec ? rec.title : '')}</div><div class="tvp-ch">${esc(rec ? rec.channel || '' : '')}</div>
@@ -3491,8 +3517,8 @@ function tvCycleCaptions() {
 }
 
 // ── Cache while playing ──
-// The stream plays live from the network. After a few seconds a second download saves a copy to IndexedDB
-// (separate from Saved); when it finishes, playback hops onto the local copy at the same position.
+// The stream plays live from the network. After a few seconds a second download downloads a copy to IndexedDB
+// (separate from downloaded); when it finishes, playback hops onto the local copy at the same position.
 const TV_CACHE_MAX = 700 * 1048576;
 const tvcKey = (id, q) => 'c_' + id + '_' + q;
 function tvcMeta() { try { const m = JSON.parse(localStorage.getItem('yyt_cache_meta') || '[]'); return Array.isArray(m) ? m : []; } catch { return []; } }
@@ -3519,13 +3545,13 @@ async function tvCacheClear() {
 function tvCacheToggle() {
     tv.cacheOn = !tv.cacheOn;
     if (!tv.cacheOn && tv.job) { tv.job.ctrl.abort(); tv.job = null; }
-    tvSave(); keepScrollRender();
+    tvdownload(); keepScrollRender();
 }
-function tvKeepStep(d) { tv.cacheKeep = tvNum(tv.cacheKeep + d, 3, 1, 10); tvSave(); tvcEvict().then(() => { if (state.view === 'settings') keepScrollRender(); }); }
+function tvKeepStep(d) { tv.cacheKeep = tvNum(tv.cacheKeep + d, 3, 1, 10); tvdownload(); tvcEvict().then(() => { if (state.view === 'settings') keepScrollRender(); }); }
 function tvQuality() {
     if (state.view !== 'player' || !state.selectedItem) return null;
     if (state.ytMethod === 'direct' && getDirectSources(state.selectedItem.id).length) return null;
-    return state.ytMethod === 'pre' ? '360p' : '720p';
+    return state.ytMethod === 'pre' ? '360p' : '360p';
 }
 function tvCacheText() {
     if (tv.status === 'local') return 'Playing from local copy';
@@ -3577,7 +3603,7 @@ function tvSwapToBlobs(rec) {
 }
 async function tvStartCache(item, q) {
     const job = tv.job = { id: item.id, q, ctrl: new AbortController(), pct: 0, state: 'caching' };
-    const it = SAVE_ITAGS[q], parts = it.audio ? [it.audio, it.video] : [it.video];
+    const it = download_ITAGS[q], parts = it.audio ? [it.audio, it.video] : [it.video];
     try {
         const blobs = [];
         for (let i = 0; i < parts.length; i++) blobs.push(await tvFetchBlob(item.id, parts[i], job.ctrl.signal, f => { job.pct = Math.round((i + f) / parts.length * 100); }));
