@@ -1,134 +1,100 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Game Loader</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family: system-ui, sans-serif; }
-  #loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-  #bar { width: min(420px, 80vw); height: 10px; background: #333; border-radius: 5px; overflow: hidden; }
-  #fill { height: 100%; width: 0; background: #4ade80; transition: width .1s; }
-  #status { font-size: 14px; opacity: .8; }
-  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #fff; }
-</style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Among Us</title>
 </head>
-<body>
-<div id="loader">
-  <div id="status">Starting…</div>
-  <div id="bar"><div id="fill"></div></div>
+<body style="margin:0;">
+<div id="__loader_root" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;padding:24px;">
+  <div style="width:100%;max-width:380px;text-align:center;">
+    <div style="font-size:16px;font-weight:600;margin-bottom:6px;">Among Us is loading. Shouldn't take long...</div>
+    <div id="__loader_status" style="font-size:13px;color:#94a3b8;margin-bottom:14px;">Loading 0 of 3 parts...</div>
+    <div style="height:7px;background:#1e293b;border-radius:999px;overflow:hidden;">
+      <div id="__loader_bar" style="height:100%;width:0%;background:#38bdf8;transition:width .15s ease;"></div>
+    </div>
+  </div>
 </div>
-<iframe id="frame" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen></iframe>
-
 <script>
-(async () => {
-  const URL_ = "https://sweet-credit-2ac4.scrappywriter.workers.dev/game.html";
-  const CONNECTIONS = 8;                 // parallel range requests
-  const MIN_CHUNK = 256 * 1024;          // don't split into pieces smaller than this
-  const statusEl = document.getElementById("status");
-  const fill = document.getElementById("fill");
-  const frame = document.getElementById("frame");
+(async function () {
+  var cfg = {"parts":["./split/part-001.bin","./split/part-002.bin","./split/part-003.bin"],"totalBytes":59971482,"sha256":"e447c4e3a210c7bef26eb489d5a124b77df440f143dbf3d2d1e3e8fc9b0015b1","concurrency":4,"renderMode":"write","showProgress":true};
+  var bar = document.getElementById("__loader_bar");
+  var status = document.getElementById("__loader_status");
 
-  const setStatus = (t) => (statusEl.textContent = t);
-  const fmt = (n) => (n / 1048576).toFixed(2) + " MB";
-
-  // Probe size + range support with a 1-byte ranged GET (more reliable than HEAD through redirects).
-  async function probe() {
-    try {
-      const r = await fetch(URL_, { headers: { Range: "bytes=0-0" } });
-      if (r.status === 206) {
-        const m = /\/(\d+)\s*$/.exec(r.headers.get("Content-Range") || "");
-        if (m) return { total: +m[1], ranges: true };
-      }
-      const len = +r.headers.get("Content-Length");
-      return { total: len || 0, ranges: false };
-    } catch (e) {
-      return { total: 0, ranges: false };
+  function setProgress(done, total, bytesDone) {
+    var pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 100;
+    if (bar) bar.style.width = pct + "%";
+    if (status) {
+      var mb = (bytesDone / 1048576).toFixed(2);
+      var tmb = (cfg.totalBytes / 1048576).toFixed(2);
+      status.textContent = "Loading " + done + " of " + total + " parts (" + mb + " / " + tmb + " MiB)";
     }
   }
 
-  async function fetchParallel(total) {
-    const n = Math.max(1, Math.min(CONNECTIONS, Math.ceil(total / MIN_CHUNK)));
-    const size = Math.ceil(total / n);
-    const parts = new Array(n);
-    const loaded = new Array(n).fill(0);
-    const update = () => {
-      const sum = loaded.reduce((a, b) => a + b, 0);
-      fill.style.width = (sum / total * 100).toFixed(1) + "%";
-      setStatus(`Downloading ${fmt(sum)} / ${fmt(total)} (${n} connections)`);
-    };
-
-    await Promise.all(Array.from({ length: n }, async (_, i) => {
-      const start = i * size;
-      const end = Math.min(total - 1, start + size - 1);
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const r = await fetch(URL_, { headers: { Range: `bytes=${start}-${end}` } });
-          if (r.status !== 206) throw new Error("Range not honored (" + r.status + ")");
-          const reader = r.body.getReader();
-          const chunks = [];
-          loaded[i] = 0;
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            chunks.push(value);
-            loaded[i] += value.length;
-            update();
-          }
-          parts[i] = new Blob(chunks);
-          return;
-        } catch (e) {
-          if (attempt === 2) throw e;
-        }
-      }
-    }));
-    return new Blob(parts);
-  }
-
-  async function fetchSingle() {
-    setStatus("Downloading…");
-    const r = await fetch(URL_);
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const total = +r.headers.get("Content-Length") || 0;
-    const reader = r.body.getReader();
-    const chunks = [];
-    let got = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      got += value.length;
-      if (total) fill.style.width = (got / total * 100).toFixed(1) + "%";
-      setStatus(`Downloading ${fmt(got)}${total ? " / " + fmt(total) : ""}`);
+  function showError(msg) {
+    if (status) {
+      status.style.color = "#f87171";
+      status.textContent = msg;
     }
-    return new Blob(chunks);
   }
 
   try {
-    setStatus("Checking file…");
-    const { total, ranges } = await probe();
+    var results = new Array(cfg.parts.length);
+    var completed = 0;
+    var bytesDone = 0;
+    var nextIndex = 0;
 
-    let data;
-    if (ranges && total > 0) {
-      try { data = await fetchParallel(total); }
-      catch (e) { console.warn("Parallel failed, falling back:", e); data = await fetchSingle(); }
-    } else {
-      data = await fetchSingle();
+    async function worker() {
+      while (nextIndex < cfg.parts.length) {
+        var idx = nextIndex++;
+        var res = await fetch(cfg.parts[idx]);
+        if (!res.ok) throw new Error("HTTP " + res.status + " loading " + cfg.parts[idx]);
+        var buf = await res.arrayBuffer();
+        var chunk = new Uint8Array(buf);
+        results[idx] = chunk;
+        completed++;
+        bytesDone += chunk.byteLength;
+        setProgress(completed, cfg.parts.length, bytesDone);
+      }
     }
 
-    const blob = new Blob([data], { type: "text/html" });
-    const blobUrl = URL.createObjectURL(blob);
+    var pool = [];
+    var workers = Math.min(cfg.concurrency || 4, cfg.parts.length);
+    for (var w = 0; w < workers; w++) pool.push(worker());
+    await Promise.all(pool);
 
-    frame.src = blobUrl;
-    frame.onload = () => {
-      document.getElementById("loader").style.display = "none";
-      frame.style.display = "block";
-    };
+    var merged = new Uint8Array(bytesDone);
+    var offset = 0;
+    for (var i = 0; i < results.length; i++) {
+      merged.set(results[i], offset);
+      offset += results[i].byteLength;
+      results[i] = null;
+    }
+
+    if (cfg.sha256 && window.crypto && window.crypto.subtle) {
+      if (status) status.textContent = "Verifying integrity...";
+      var digest = await window.crypto.subtle.digest("SHA-256", merged);
+      var d = new Uint8Array(digest);
+      var hex = "";
+      for (var j = 0; j < d.length; j++) hex += d[j].toString(16).padStart(2, "0");
+      if (hex !== cfg.sha256) throw new Error("Checksum mismatch (expected " + cfg.sha256.slice(0, 12) + "..., got " + hex.slice(0, 12) + "...)");
+    }
+
+    var html = new TextDecoder("utf-8").decode(merged);
+    if (cfg.renderMode === "iframe") {
+      var blobUrl = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+      document.body.innerHTML = "";
+      var frame = document.createElement("iframe");
+      frame.src = blobUrl;
+      frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;";
+      document.body.appendChild(frame);
+    } else {
+      document.open();
+      document.write(html);
+      document.close();
+    }
   } catch (err) {
-    console.error(err);
-    setStatus("Failed to load: " + err.message);
-    fill.style.background = "#f87171";
-    fill.style.width = "100%";
+    showError("Failed to load split HTML: " + (err && err.message ? err.message : err) + ". Serve this folder over HTTP (not file://).");
   }
 })();
 </script>
