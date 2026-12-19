@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resolution Launcher</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --surface: #14161b;
+      --surface-hover: #1b1e25;
+      --border: #262a34;
+      --border-active: #5b8cff;
+      --text: #eef1f7;
+      --text-muted: #8b93a7;
+      --accent: #5b8cff;
+      --accent-soft: rgba(91, 140, 255, 0.14);
+      --warn: #e5a93b;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Selector Overlay */
+    #selector-view {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px clamp(14px, 3vw, 28px) 28px;
+      gap: 18px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    #selector-view.hidden {
+      display: none;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .url-error {
+      font-size: 0.78rem;
+      color: #ff6b6b;
+      min-height: 1em;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .mode-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .mode-option {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mode-option:hover {
+      background: var(--surface-hover);
+    }
+
+    .mode-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .mode-option.selected {
+      background: var(--accent-soft);
+      border-color: var(--border-active);
+      color: #ffffff;
+    }
+
+    .mode-option .warn-tag {
+      font-size: 0.7rem;
+      color: var(--warn);
+    }
+
+    .launch-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .selection-summary {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .selection-summary strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .btn-launch {
+      background: var(--accent);
+      color: #0b1020;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn-launch:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-launch:active {
+      transform: scale(0.98);
+    }
+
+    /* Resolution Grid */
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .res-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .res-card {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .res-card:hover {
+      background: var(--surface-hover);
+      border-color: #3a4050;
+    }
+
+    .res-card.selected {
+      background: var(--accent-soft);
+      border-color: var(--border-active);
+      box-shadow: 0 0 0 1px var(--border-active);
+    }
+
+    /* Preview stage represents the user's current browser window */
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #050608;
+      border: 1px solid #222631;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-window-frame {
+      position: relative;
+      background: #000000;
+      border: 1px solid #3c4355;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    .preview-window-frame.clipped {
+      border-color: #e5a93b;
+    }
+
+    .preview-iframe {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border: 0;
+      background: #101828;
+      transform-origin: center center;
+      pointer-events: none;
+      display: block;
+    }
+
+    .preview-res-badge {
+      position: absolute;
+      right: 5px;
+      bottom: 4px;
+      font-size: 0.65rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: rgba(238, 241, 247, 0.9);
+      background: rgba(5, 6, 8, 0.78);
+      padding: 1px 5px;
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .preview-clip-badge {
+      position: absolute;
+      left: 5px;
+      bottom: 4px;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #1a1203;
+      background: #e5a93b;
+      padding: 1px 5px;
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 3;
+      display: none;
+    }
+
+    .preview-clip-badge.visible {
+      display: inline-block;
+    }
+
+
+
+    .res-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .res-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .res-name {
+      font-size: 0.83rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .default-badge {
+      font-size: 0.62rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: rgba(91, 140, 255, 0.14);
+      padding: 2px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .res-dims {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Full Viewport Stage */
+    #player-view {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      overflow: hidden;
+      display: none;
+    }
+
+    #player-view.active {
+      display: block;
+    }
+
+    #iframe-mount {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    #target-iframe {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border: 0;
+      background: #000000;
+      transform-origin: center center;
+    }
+
+    @media (max-width: 600px) {
+      .res-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .controls-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .launch-area {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="selector-view">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Resolution Launcher</h1>
+        <p>Select a locked resolution before the game loads. Window resizes only change display scaling.</p>
+      </div>
+    </header>
+
+    <div id="url-error" class="url-error" role="alert"></div>
+
+    <section class="controls-row">
+      <div class="mode-group" role="radiogroup" aria-label="Display mode">
+        <span class="mode-label">Display:</span>
+        <label class="mode-option selected" data-mode="stretch">
+          <input type="radio" name="display-mode" value="stretch" checked />
+          Stretch (Default)
+        </label>
+        <label class="mode-option" data-mode="fit">
+          <input type="radio" name="display-mode" value="fit" />
+          Fit to screen
+        </label>
+        <label class="mode-option" data-mode="center">
+          <input type="radio" name="display-mode" value="center" />
+          Center <span class="warn-tag">(not recommended)</span>
+        </label>
+      </div>
+
+      <div class="launch-area">
+        <div class="selection-summary">
+          Locked: <strong id="selected-summary">—</strong>
+        </div>
+        <button id="launch-btn" class="btn-launch" type="button">Launch Game</button>
+      </div>
+    </section>
+
+    <section id="res-grid" class="res-grid" aria-label="Resolution presets"></section>
+  </main>
+
+  <section id="player-view" aria-label="Embedded page viewport">
+    <div id="iframe-mount"></div>
+  </section>
+
+  <script>
+    (function () {
+      const PRESETS = [
+        {
+          id: "window",
+          label: "Window Size",
+          isDefault: true,
+          compute: () => ({ w: Math.max(1, window.innerWidth), h: Math.max(1, window.innerHeight) })
+        },
+        {
+          id: "screen",
+          label: "Screen Size",
+          compute: () => ({ w: Math.max(1, window.screen.width), h: Math.max(1, window.screen.height) })
+        },
+        {
+          id: "win-480p",
+          label: "Downscaled Window Size (480p)",
+          compute: () => downscaleByHeight(window.innerWidth, window.innerHeight, 480)
+        },
+        {
+          id: "scr-480p",
+          label: "Downscaled Screen Size (480p)",
+          compute: () => downscaleByHeight(window.screen.width, window.screen.height, 480)
+        },
+        {
+          id: "win-600p",
+          label: "Downscaled Window Size (600p)",
+          compute: () => downscaleByHeight(window.innerWidth, window.innerHeight, 600)
+        },
+        {
+          id: "scr-600p",
+          label: "Downscaled Screen Size (600p)",
+          compute: () => downscaleByHeight(window.screen.width, window.screen.height, 600)
+        },
+        {
+          id: "win-720p",
+          label: "Downscaled Window Size (720p)",
+          compute: () => downscaleByHeight(window.innerWidth, window.innerHeight, 720)
+        },
+        {
+          id: "scr-720p",
+          label: "Downscaled Screen Size (720p)",
+          compute: () => downscaleByHeight(window.screen.width, window.screen.height, 720)
+        },
+        { id: "640x480", label: "640×480", compute: () => ({ w: 640, h: 480 }) },
+        { id: "854x480", label: "854×480", compute: () => ({ w: 854, h: 480 }) },
+        { id: "800x600", label: "800×600", compute: () => ({ w: 800, h: 600 }) },
+        { id: "1024x600", label: "1024×600", compute: () => ({ w: 1024, h: 600 }) },
+        { id: "960x720", label: "960×720", compute: () => ({ w: 960, h: 720 }) },
+        { id: "1280x720", label: "1280×720", compute: () => ({ w: 1280, h: 720 }) },
+        { id: "1024x768", label: "1024×768", compute: () => ({ w: 1024, h: 768 }) },
+        { id: "1366x768", label: "1366×768", compute: () => ({ w: 1366, h: 768 }) }
+      ];
+
+      function downscaleByHeight(srcW, srcH, targetH) {
+        const safeW = Math.max(1, srcW || 1);
+        const safeH = Math.max(1, srcH || 1);
+        const ratio = safeW / safeH;
+        return { w: Math.max(1, Math.round(targetH * ratio)), h: targetH };
+      }
+
+      function gcd(a, b) {
+        let x = Math.abs(Math.round(a));
+        let y = Math.abs(Math.round(b));
+        while (y !== 0) {
+          const t = y;
+          y = x % y;
+          x = t;
+        }
+        return x || 1;
+      }
+
+      function formatAspect(w, h) {
+        const ratio = w / h;
+        const common = [
+          [16, 9],
+          [16, 10],
+          [4, 3],
+          [5, 4],
+          [21, 9],
+          [3, 2]
+        ];
+        for (const [rw, rh] of common) {
+          if (Math.abs(ratio - rw / rh) < 0.03) return `${rw}:${rh}`;
+        }
+        const d = gcd(w, h);
+        const sw = Math.round(w / d);
+        const sh = Math.round(h / d);
+        if (sw <= 32 && sh <= 32) return `${sw}:${sh}`;
+        return `${ratio.toFixed(2)}:1`;
+      }
+
+      function getHashUrl() {
+        const raw = window.location.hash.slice(1).trim();
+        if (!raw) return "";
+        try {
+          return decodeURIComponent(raw);
+        } catch {
+          return raw;
+        }
+      }
+
+      function normalizeUrl(raw) {
+        const trimmed = (raw || "").trim();
+        if (!trimmed) return { ok: false, error: "No game URL in hash. Open this file as index.html#https://web.com" };
+        try {
+          // If it has an explicit scheme, validate http/https (or file for local testing)
+          if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+            const parsed = new URL(trimmed);
+            if (!["http:", "https:", "file:"].includes(parsed.protocol)) {
+              return { ok: false, error: "Only http://, https://, or relative URLs are supported." };
+            }
+            return { ok: true, url: parsed.href };
+          }
+          // Otherwise resolve relative paths (e.g., #test.html or #./game/index.html) against this loader
+          const resolved = new URL(trimmed, window.location.href);
+          return { ok: true, url: resolved.href };
+        } catch {
+          return { ok: false, error: "Invalid URL format." };
+        }
+      }
+
+      // State
+      let selectedPresetId = "window";
+      let displayMode = "stretch";
+      let launched = false;
+      let lockedWidth = 0;
+      let lockedHeight = 0;
+      let iframeEl = null;
+
+      // DOM elements
+      const selectorView = document.getElementById("selector-view");
+      const playerView = document.getElementById("player-view");
+      const resGrid = document.getElementById("res-grid");
+      const urlError = document.getElementById("url-error");
+      const selectedSummary = document.getElementById("selected-summary");
+      const launchBtn = document.getElementById("launch-btn");
+      const iframeMount = document.getElementById("iframe-mount");
+      const modeOptions = Array.from(document.querySelectorAll(".mode-option"));
+
+      function computeTransform(targetW, targetH, viewW, viewH, mode) {
+        if (mode === "stretch") {
+          const sx = viewW / targetW;
+          const sy = viewH / targetH;
+          return `translate(-50%, -50%) scale(${sx}, ${sy})`;
+        }
+        if (mode === "fit") {
+          const s = Math.min(viewW / targetW, viewH / targetH);
+          return `translate(-50%, -50%) scale(${s}, ${s})`;
+        }
+        // Center (1:1 pixels)
+        return "translate(-50%, -50%)";
+      }
+
+      function updateSummary() {
+        const preset = PRESETS.find((p) => p.id === selectedPresetId) || PRESETS[0];
+        const { w, h } = preset.compute();
+        selectedSummary.textContent = `${w}×${h} (${formatAspect(w, h)})`;
+      }
+
+      function buildGrid() {
+        resGrid.innerHTML = "";
+        for (const preset of PRESETS) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "res-card" + (preset.id === selectedPresetId ? " selected" : "");
+          card.dataset.id = preset.id;
+
+          const { w, h } = preset.compute();
+          card.innerHTML = `
+            <div class="preview-stage">
+              <div class="preview-window-frame">
+                <iframe
+                  class="preview-iframe"
+                  src="test.html"
+                  width="${w}"
+                  height="${h}"
+                  scrolling="no"
+                  tabindex="-1"
+                  title="${preset.label} preview"
+                ></iframe>
+              </div>
+              <span class="preview-clip-badge">Clipped</span>
+              <span class="preview-res-badge"></span>
+            </div>
+            <div class="res-meta">
+              <div class="res-title-row">
+                <span class="res-name">${preset.label}</span>
+                ${preset.isDefault ? '<span class="default-badge">Default</span>' : ""}
+              </div>
+              <span class="res-dims"></span>
+            </div>
+          `;
+
+          card.addEventListener("click", () => {
+            selectedPresetId = preset.id;
+            updateSelectionStyles();
+            updateSummary();
+          });
+
+          card.addEventListener("dblclick", () => {
+            selectedPresetId = preset.id;
+            updateSelectionStyles();
+            updateSummary();
+            launch();
+          });
+
+          resGrid.appendChild(card);
+        }
+        updatePreviews();
+        updateSummary();
+      }
+
+      function updateSelectionStyles() {
+        const cards = resGrid.querySelectorAll(".res-card");
+        cards.forEach((card) => {
+          card.classList.toggle("selected", card.dataset.id === selectedPresetId);
+        });
+      }
+
+      function updatePreviews() {
+        const winW = Math.max(1, window.innerWidth);
+        const winH = Math.max(1, window.innerHeight);
+
+        const cards = resGrid.querySelectorAll(".res-card");
+        cards.forEach((card) => {
+          const preset = PRESETS.find((p) => p.id === card.dataset.id);
+          if (!preset) return;
+          const { w, h } = preset.compute();
+
+          const stage = card.querySelector(".preview-stage");
+          const winFrame = card.querySelector(".preview-window-frame");
+          const frame = card.querySelector(".preview-iframe");
+          const clipBadge = card.querySelector(".preview-clip-badge");
+          const badge = card.querySelector(".preview-res-badge");
+          const dims = card.querySelector(".res-dims");
+
+          // Size the mini display frame to match the user's current browser window aspect ratio
+          const stageW = Math.max(100, stage.clientWidth || 180);
+          const stageH = Math.max(60, stage.clientHeight || 112);
+          const pad = 8;
+          const maxBoxW = stageW - pad * 2;
+          const maxBoxH = stageH - pad * 2;
+          const miniScale = Math.min(maxBoxW / winW, maxBoxH / winH);
+
+          const miniWinW = Math.max(12, winW * miniScale);
+          const miniWinH = Math.max(12, winH * miniScale);
+
+          winFrame.style.width = `${miniWinW}px`;
+          winFrame.style.height = `${miniWinH}px`;
+
+          // Lock the preview iframe's resolution to the preset dimensions
+          if (frame.width !== String(w)) frame.width = String(w);
+          if (frame.height !== String(h)) frame.height = String(h);
+          frame.style.width = `${w}px`;
+          frame.style.height = `${h}px`;
+
+          // Apply the selected display mode inside the mini display frame
+          if (displayMode === "center") {
+            frame.style.transform = `translate(-50%, -50%) scale(${miniScale}, ${miniScale})`;
+          } else {
+            frame.style.transform = computeTransform(w, h, miniWinW, miniWinH, displayMode);
+          }
+
+          const isClipped = displayMode === "center" && (w > winW || h > winH);
+          winFrame.classList.toggle("clipped", isClipped);
+          clipBadge.classList.toggle("visible", isClipped);
+
+          badge.textContent = formatAspect(w, h);
+          dims.textContent = `${w} × ${h}`;
+        });
+      }
+
+      function applyIframeTransform() {
+        if (!iframeEl || !lockedWidth || !lockedHeight) return;
+        const viewW = Math.max(1, window.innerWidth);
+        const viewH = Math.max(1, window.innerHeight);
+        // Note: iframeEl.width / style.width / height / style.height are NEVER changed here.
+        iframeEl.style.transform = computeTransform(lockedWidth, lockedHeight, viewW, viewH, displayMode);
+      }
+
+      function launch() {
+        const result = normalizeUrl(getHashUrl());
+        if (!result.ok) {
+          urlError.textContent = result.error;
+          return;
+        }
+        urlError.textContent = "";
+
+        const preset = PRESETS.find((p) => p.id === selectedPresetId) || PRESETS[0];
+        const { w, h } = preset.compute();
+        lockedWidth = w;
+        lockedHeight = h;
+        launched = true;
+
+        // Create the iframe ONLY now, locking its resolution permanently
+        iframeMount.innerHTML = "";
+        iframeEl = document.createElement("iframe");
+        iframeEl.id = "target-iframe";
+        iframeEl.width = String(lockedWidth);
+        iframeEl.height = String(lockedHeight);
+        iframeEl.style.width = `${lockedWidth}px`;
+        iframeEl.style.height = `${lockedHeight}px`;
+        iframeEl.setAttribute("allowfullscreen", "true");
+        iframeEl.setAttribute("allow", "fullscreen; autoplay; gamepad; clipboard-read; clipboard-write");
+        iframeEl.src = result.url;
+
+        iframeMount.appendChild(iframeEl);
+
+        selectorView.classList.add("hidden");
+        playerView.classList.add("active");
+        applyIframeTransform();
+      }
+
+      // Display mode radio controls
+      modeOptions.forEach((opt) => {
+        opt.addEventListener("click", () => {
+          const input = opt.querySelector("input");
+          if (!input) return;
+          displayMode = input.value;
+          input.checked = true;
+          modeOptions.forEach((el) => el.classList.toggle("selected", el.dataset.mode === displayMode));
+          updatePreviews();
+        });
+      });
+
+      launchBtn.addEventListener("click", launch);
+
+      window.addEventListener("hashchange", () => {
+        urlError.textContent = "";
+        const nextUrl = getHashUrl();
+        if (nextUrl && launched && iframeEl) {
+          const result = normalizeUrl(nextUrl);
+          if (result.ok) iframeEl.src = result.url;
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (launched) {
+          // Only updates CSS transform — iframe's locked width & height never change.
+          applyIframeTransform();
+        } else {
+          updatePreviews();
+          updateSummary();
+        }
+      });
+
+      buildGrid();
+    })();
+  </script>
+</body>
+</html>

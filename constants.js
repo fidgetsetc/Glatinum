@@ -1,6 +1,16 @@
 const DEFAULT_APPS = [
+  /* pastebox */
   /* ── Web ── */
   /* ── Office ── */
+  {
+    id: 'app-suggest',
+    name: 'Suggest Applications',
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLSemCGt2Ukhjqpyy_msSgjqb_nt9FsY-yQsPZLC9YqPpAS891Q/viewform?usp=dialog',
+    icon: 'gear',
+    cat: 'Tools',
+    iconUrl: 'https://cdn-icons-png.flaticon.com/512/10782/10782398.png',
+    resolution: 100
+  },
   {
     id: 'app-ppt',
     name: 'PPTX Maker (DeckCraft, like PowerPoint)',
@@ -148,7 +158,7 @@ const DEFAULT_APPS = [
   {
     id: 'app-bp',
     name: 'Bad Piggies',
-    url: './bp/index.html',
+    url: 'r#../bp/index.html',
     icon: 'gear',
     cat: 'Games',
     iconUrl: 'https://play-lh.googleusercontent.com/iXET8vmU1PZJ5BepnivZ7016tDgxhmNZUXc6xN8nbimnRl_-jWvmtONxS5Y069JshzKKZgZPIZ4S4u0URySLEQ',
@@ -303,7 +313,7 @@ const DEFAULT_APPS = [
   {
     id: 'app-slope',
     name: 'Slope',
-    url: './slope/index.html',
+    url: 'r#../slope/index.html',
     icon: 'gamepad',
     cat: 'Games',
     iconUrl: './gplay-tmp/img/slope.png',
