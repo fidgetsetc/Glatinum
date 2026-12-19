@@ -81,7 +81,7 @@ const DEFAULT_APPS = [
   {
     id: 'app-ai',
     name: 'AI Chat',
-    url: 'https://share.gemini.google/ko9jWBxhWXu1',
+    url: './ai/index.html',
     icon: 'gear',
     cat: 'Chat',
     iconUrl: 'https://assets.streamlinehq.com/image/private/w_240,h_240,ar_1/f_auto/v1/icons/ai-actions/ai-chat-spark-gqpotmo80h88iytqljg4o9.png/ai-chat-spark-n76s7ehrah2tdmhwoxso9.png?_a=DATAiZAAZAA0',
