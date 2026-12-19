@@ -1,0 +1,496 @@
+# Glatinum Blocklist (place this file at ./block/list.txt)
+# One entry per line. Lines starting with # or // are ignored.
+#
+# Domain / URL rules (no spaces, contains a dot):
+#   example.com              -> blocks example.com and all subdomains (e.g. www.example.com, sub.example.com)
+#   *.example.net            -> same subdomain blocking syntax
+#   example.org/blocked-path -> blocks only URLs starting with that path
+#
+# Keyword / phrase rules (matched case-insensitively with word boundaries):
+#   blockedword              -> blocks searches, URLs, titles, or page text containing that word
+#   some blocked phrase      -> blocks that exact multi-word phrase
+
+# =============================================================================
+# 1. ADULT / EXPLICIT SITES
+# =============================================================================
+pornhub.com
+xvideos.com
+xnxx.com
+xhamster.com
+redtube.com
+youporn.com
+tube8.com
+spankbang.com
+eporner.com
+hqporner.com
+txxx.com
+beeg.com
+motherless.com
+rule34.xxx
+e621.net
+nhentai.net
+hanime.tv
+gelbooru.com
+danbooru.donmai.us
+sankakucomplex.com
+chaturbate.com
+stripchat.com
+bongacams.com
+cam4.com
+camsoda.com
+livejasmin.com
+myfreecams.com
+onlyfans.com
+fansly.com
+manyvids.com
+clips4sale.com
+literotica.com
+brazzers.com
+bangbros.com
+naughtyamerica.com
+realitykings.com
+mofos.com
+twistys.com
+digitalplayground.com
+blacked.com
+vixen.com
+tushy.com
+evilangel.com
+kink.com
+fapello.com
+coomer.su
+kemono.su
+bunkr.sk
+cyberdrop.me
+erome.com
+f95zone.to
+nutaku.net
+porndude.com
+theporndude.com
+ixxx.com
+fuq.com
+tnaflix.com
+sunporno.com
+drtuber.com
+hclips.com
+upornia.com
+porn.com
+sex.com
+adultfriendfinder.com
+fetlife.com
+ashleymadison.com
+seekarrangement.com
+seeking.com
+reddit.com/r/nsfw
+reddit.com/r/gonewild
+reddit.com/r/porn
+
+# =============================================================================
+# 2. ADULT / EXPLICIT KEYWORDS & PHRASES
+# =============================================================================
+porn
+porno
+pornography
+pornhub
+xvideos
+xnxx
+xhamster
+redtube
+youporn
+hentai
+nsfw
+nude
+nudes
+nudity
+naked
+stripper
+striptease
+lap dance
+camgirl
+camboy
+cam site
+webcam sex
+onlyfans
+escort service
+call girl
+brothel
+prostitute
+prostitution
+sex shop
+sex toy
+dildo
+vibrator
+fleshlight
+buttplug
+blowjob
+handjob
+footjob
+rimjob
+boobjob
+deepthroat
+creampie
+gangbang
+threesome
+orgy
+bukkake
+cumshot
+ejaculate
+ejaculation
+masturbate
+masturbation
+jerking off
+fap
+fapping
+erotic
+erotica
+smut
+explicit content
+adult video
+adult videos
+adult site
+adult sites
+xxx
+x-rated
+nc-17
+fetish
+bdsm
+bondage
+dominatrix
+femdom
+voyeur
+upskirt
+downblouse
+deepfake porn
+ai porn
+rule 34
+rule34
+doujinshi
+ahegao
+milf
+dilf
+gilf
+paizuri
+futanari
+tentacle porn
+softcore
+hardcore porn
+barely legal
+hookup site
+booty call
+sex tape
+leaked nudes
+revenge porn
+sext
+sexting
+cybersex
+phone sex
+erotic massage
+happy ending massage
+peep show
+glory hole
+swingers club
+sugar daddy
+sugar baby
+boobies
+titties
+tits
+pussy
+cock
+dick
+penis
+vagina
+clitoris
+labia
+testicles
+scrotum
+orgasm
+horny
+aroused
+erection
+boner
+doggystyle
+cowgirl position
+missionary position
+sixty nine
+anal sex
+oral sex
+vaginal sex
+kamasutra
+kama sutra
+
+# =============================================================================
+# 3. GORE, SHOCK & EXTREME VIOLENCE SITES & KEYWORDS
+# =============================================================================
+bestgore.fun
+theync.com
+kaotic.com
+crazyshit.com
+documentingreality.com
+goregrish.com
+watchpeopledie.tv
+livegore.com
+shockgore.com
+seegore.com
+gore
+bestgore
+beheading
+decapitation
+dismemberment
+mutilation
+execution video
+snuff film
+snuff video
+cartel video
+brutal murder
+live leak
+watch people die
+graphic violence
+extreme violence
+self harm
+self-harm
+cut myself
+how to kill yourself
+how to commit suicide
+suicide method
+suicide methods
+pro ana
+pro mia
+
+# =============================================================================
+# 4. PROFANITY & VULGAR TERMS
+# =============================================================================
+fuck
+fucker
+fucking
+fucked
+motherfucker
+motherfucking
+shit
+shitty
+bullshit
+dipshit
+horseshit
+batshit
+shithead
+bitch
+bitches
+bitching
+son of a bitch
+bastard
+asshole
+dumbass
+jackass
+smartass
+badass
+fatass
+dickhead
+cocksucker
+cunt
+twat
+prick
+wanker
+tosser
+bellend
+bloody hell
+damn
+dammit
+goddamn
+douche
+douchebag
+slut
+slutty
+whore
+skank
+tramp
+scumbag
+piss off
+pissed off
+stfu
+gtfo
+fml
+lmao
+lmfao
+wtf
+omfg
+af
+sob
+pos
+
+# =============================================================================
+# 5. GAMBLING & BETTING SITES & KEYWORDS
+# =============================================================================
+draftkings.com
+fanduel.com
+betmgm.com
+caesarssportsbook.com
+bet365.com
+bovada.lv
+betonline.ag
+mybookie.ag
+pokerstars.com
+888poker.com
+888casino.com
+partypoker.com
+stake.com
+roobet.com
+rollbit.com
+bc.game
+duelbits.com
+williamhill.com
+ladbrokes.com
+paddypower.com
+unibet.com
+betfair.com
+betway.com
+espn.com/betting
+online casino
+online gambling
+sports betting
+sportsbook
+slot machine
+slots online
+poker room
+online poker
+blackjack online
+roulette online
+crypto casino
+crash gambling
+loot box betting
+skin gambling
+betting odds
+place a bet
+free spins casino
+no deposit bonus
+
+# =============================================================================
+# 6. ILLICIT DRUGS & PARAPHERNALIA
+# =============================================================================
+leafly.com
+weedmaps.com
+erowid.org
+buy weed online
+buy cocaine
+buy meth
+buy heroin
+buy lsd
+buy ecstasy
+buy mdma
+buy fentanyl
+buy xanax
+buy adderall
+darknet market
+silk road market
+magic mushrooms
+psilocybin spores
+lsd blotter
+crystal meth
+crack cocaine
+freebase
+opioid pills
+fentanyl powder
+drug paraphernalia
+dab rig
+bong shop
+glass pipe
+vape juice nicotine
+disposable vape
+buy vapes online
+synthetic marijuana
+spice drug
+k2 drug
+
+# =============================================================================
+# 7. PIRACY, TORRENTS & WAREZ SITES & KEYWORDS
+# =============================================================================
+thepiratebay.org
+1337x.to
+yts.mx
+rarbg.to
+rarbg.unblockninja.com
+rutracker.org
+nyaa.si
+torrentgalaxy.to
+limetorrents.lol
+kickasstorrents.to
+eztv.re
+fitgirl-repacks.site
+dodi-repacks.site
+steamunlocked.net
+igg-games.com
+cracked-games.org
+oceanofgames.com
+skidrowreloaded.com
+fmovies.to
+123movies.net
+123moviesfree.net
+putlocker.sb
+soap2day.rs
+bflix.gg
+hdtoday.tv
+lookmovie2.to
+gomovies.sx
+solarmovie.pe
+kisscartoon.info
+zoro.to
+aniwave.to
+mangadex.org
+z-lib.io
+libgen.is
+libgen.rs
+sci-hub.se
+sci-hub.st
+pirate bay
+free movie download
+watch movies free online
+cracked software
+keygen
+warez
+torrent download
+magnet link
+nulled script
+serial key crack
+steam rip
+free full game crack
+
+# =============================================================================
+# 8. PROXY, VPN & FILTER BYPASS SITES & KEYWORDS
+# =============================================================================
+croxyproxy.com
+blockaway.net
+proxysite.com
+hide.me
+hidemyass.com
+kproxy.com
+whoer.net
+plainproxies.com
+proxyium.com
+4everproxy.com
+hidester.com
+megaproxy.com
+vpnbook.com
+protonvpn.com
+nordvpn.com
+expressvpn.com
+surfshark.com
+mullvad.net
+windscribe.com
+psiphon.ca
+ultrasurf.us
+torproject.org
+unblock youtube
+unblock websites
+unblock school
+web proxy
+free proxy list
+anonymous proxy
+proxy server free
+bypass filter
+bypass proxy
+bypass firewall
+unblocked games
+unblocked games 66
+unblocked games 76
+unblocked games wtf
+tor browser download
+onion link
+dark web browser
