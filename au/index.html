@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- Created with https://studio.penguinmod.com/PenguinMod-Packager/ -->
+<!-- Created with https://packager.turbowarp.org/ -->
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <!-- We only include this to explicitly loosen the CSP of various packager environments. It does not provide any security. -->
   <meta http-equiv="Content-Security-Policy" content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: blob:">
-  <title>game.html</title>
+  <title>Packaged Project</title>
   <style>
     body {
       color: #ffffff;
@@ -110,14 +110,14 @@
       border: 0;
       border-radius: 4px;
     }
-    .control-button:hover {
-      background: #00c3ff26;
+    .control-button-highlight:hover {
+      background: #ff4c4c26;
     }
-    .control-button.active {
-      background: #00c3ff59;
+    .control-button-highlight.active {
+      background: #ff4c4c59;
     }
     .fullscreen-button {
-      background: white !important;
+      background: white;
     }
     .standalone-fullscreen-button {
       position: absolute;
@@ -151,7 +151,7 @@
   <div id="launch" class="screen" hidden title="Click to start">
     <div class="green-flag">
       <svg viewBox="0 0 16.63 17.5" width="42" height="44">
-        <defs><style>.cls-1,.cls-2{fill:#007AF4;stroke:#003080;stroke-linecap:round;stroke-linejoin:round;}.cls-2{stroke-width:1.5px;}</style></defs>
+        <defs><style>.cls-1,.cls-2{fill:#4cbf56;stroke:#45993d;stroke-linecap:round;stroke-linejoin:round;}.cls-2{stroke-width:1.5px;}</style></defs>
         <path class="cls-1" d="M.75,2A6.44,6.44,0,0,1,8.44,2h0a6.44,6.44,0,0,0,7.69,0V12.4a6.44,6.44,0,0,1-7.69,0h0a6.44,6.44,0,0,0-7.69,0"/>
         <line class="cls-2" x1="0.75" y1="16.75" x2="0.75" y2="0.75"/>
       </svg>
@@ -160,7 +160,7 @@
 
   <div id="loading" class="screen">
     <noscript>Enable JavaScript</noscript>
-    <h1 class="loading-text">Please wait...</h1>
+    <h1 class="loading-text">Among Us is loading. You&apos;ll get to choose your username.</h1>
     
     <div class="progress-bar-outer"><div class="progress-bar-inner" id="loading-inner"></div></div>
   </div>
@@ -220,12 +220,11 @@
         videoProvider: vm.runtime.ioDevices.video.provider
       };
 
-      vm.runtime.isPackagedProject = true;
       scaffolding.setUsername("player####".replace(/#/g, () => Math.floor(Math.random() * 10)));
-      scaffolding.setAccentColor("#00c3ff");
+      scaffolding.setAccentColor("#ff4c4c");
 
       try {
-        scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "p4-@game.html.pmp"));
+        scaffolding.addCloudProvider(new Scaffolding.Cloud.WebSocketProvider(["wss://clouddata.turbowarp.org","wss://clouddata.turbowarp.xyz"], "p4-@.sb3"));
       } catch (error) {
         console.error(error);
       }
@@ -284,13 +283,15 @@
         fencing: true,
         miscLimits: true,
         maxClones: 300,
-        dangerousOptimizations: false
       });
       if (vm.setCompilerOptions) vm.setCompilerOptions({
         enabled: true,
         warpTimer: false
       });
       if (vm.renderer.setMaxTextureDimension) vm.renderer.setMaxTextureDimension(2048);
+
+      // enforcePrivacy threat model only makes sense in the editor
+      if (vm.runtime.setEnforcePrivacy) vm.runtime.setEnforcePrivacy(false);
 
       if (typeof ScaffoldingAddons !== 'undefined') {
         ScaffoldingAddons.run(scaffolding, {"gamepad":false,"pointerlock":false,"specialCloudBehaviors":false,"unsafeCloudBehaviors":false,"pause":false});
@@ -304,8 +305,6 @@
         vm.extensionManager.loadExtensionURL(extension);
       }
 
-      vm.runtime.isProjectPermissionManagerDisabled = true;
-      
     } catch (e) {
       handleError(e);
     }
@@ -335,7 +334,7 @@
         };
         xhr.onerror = () => {
           if (location.protocol === 'file:') {
-            reject(new Error('Zip environment must be used from a website, not from a file URL.'));
+            reject(new Error('Zip environment must be used on a website, not on a local file. To fix this error, use the "Plain HTML" environment instead.'));
           } else {
             reject(new Error('Request to load project data failed.'));
           }
@@ -357,7 +356,7 @@
       await scaffolding.loadProject(projectData);
       setProgress(1);
       loadingScreen.hidden = true;
-      if (false) {
+      if (true) {
         scaffolding.start();
       } else {
         launchScreen.hidden = false;
