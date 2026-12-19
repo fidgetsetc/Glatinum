@@ -82,22 +82,8 @@ self.addEventListener("message", event => {
   }
 });
 
-function withBufferedRequest(event, req) {
-  return new Proxy(event, {
-    get(target, prop) {
-      if (prop === "request") return req;
-      const val = target[prop];
-      return typeof val === "function" ? val.bind(target) : val;
-    }
-  });
-}
-
 async function handle(event) {
   try {
-    const method = (event.request.method || "GET").toUpperCase();
-    const hasBody = method !== "GET" && method !== "HEAD";
-    const bodyPromise = hasBody ? event.request.clone().arrayBuffer().catch(() => null) : Promise.resolve(null);
-
     await scramjet.loadConfig();
     if (scramjet.route(event)) {
       if (event.request.mode !== "navigate" && event.request.destination !== "document" && await isAdblockEnabled()) {
@@ -112,35 +98,7 @@ async function handle(event) {
           return new Response(null, { status: 204 });
         }
       }
-      if (hasBody) {
-        const buf = await bodyPromise;
-        if (buf && buf.byteLength > 0) {
-          const headers = new Headers(event.request.headers);
-          const rebuilt = new Request(event.request.url, {
-            method,
-            headers,
-            body: buf,
-            mode: event.request.mode === "navigate" ? "cors" : event.request.mode,
-            credentials: event.request.credentials,
-            redirect: event.request.redirect
-          });
-          return await scramjet.fetch(withBufferedRequest(event, rebuilt));
-        }
-      }
       return await scramjet.fetch(event);
-    }
-    if (hasBody) {
-      const buf = await bodyPromise;
-      if (buf && buf.byteLength > 0) {
-        return await fetch(event.request.url, {
-          method,
-          headers: event.request.headers,
-          body: buf,
-          mode: event.request.mode === "navigate" ? "cors" : event.request.mode,
-          credentials: event.request.credentials,
-          redirect: event.request.redirect
-        });
-      }
     }
     return await fetch(event.request);
   } catch (err) {

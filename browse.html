@@ -1895,6 +1895,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     listUrl: "./block/list.txt",
     blockPage: "./block/blockpage.html",
     domains: [],
+    excludedDomains: [],
     keywords: [],
     loaded: false,
     loadingPromise: null,
@@ -1902,6 +1903,26 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     isBlockPage(url) {
       if (!url) return false;
       return /(?:^|\/)block\/blockpage\.html(?:[?#]|$)/i.test(String(url));
+    },
+
+    isLocalUrl(rawUrl) {
+      if (!rawUrl) return false;
+      const str = String(rawUrl).trim();
+      if (!str) return false;
+      if (/^file:/i.test(str)) return true;
+      if (/^(?:\.\.?\/|\/(?!\/))/.test(str)) return true;
+      try {
+        const u = new URL(/^https?:\/\//i.test(str) ? str : "https://" + str);
+        const host = u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+        if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host.endsWith(".local")) {
+          return true;
+        }
+        if (/^https?:\/\//i.test(str) && u.origin === location.origin) {
+          const isProxyPath = /^\/(?:scramjet|uv)(?:\/|$)/i.test(u.pathname);
+          if (!isProxyPath) return true;
+        }
+      } catch {}
+      return false;
     },
 
     escapeRe(s) {
@@ -1915,15 +1936,68 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       return { raw: cleaned, re: new RegExp("(^|[^a-z0-9])" + escaped + "($|[^a-z0-9])", "i") };
     },
 
+    normalizeDomainRule(line) {
+      return String(line || "")
+        .replace(/^https?:\/\//i, "")
+        .replace(/^\*\./, "")
+        .replace(/^www\./i, "")
+        .replace(/\/+$/, "")
+        .toLowerCase();
+    },
+
+    isDomainRule(line) {
+      return !/\s/.test(line) && (
+        /^https?:\/\//i.test(line) ||
+        /^\*\./.test(line) ||
+        /^[^/]+\.[a-z]{2,}(?:\/.*)?$/i.test(line) ||
+        /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/.*)?$/i.test(line)
+      );
+    },
+
+    matchDomainList(list, str) {
+      if (!str || !list || !list.length) return null;
+      let host = "";
+      try {
+        const u = new URL(/^https?:\/\//i.test(str) ? str : "https://" + str);
+        host = u.hostname.replace(/^www\./i, "").toLowerCase();
+      } catch {}
+      const fullNoProto = str.replace(/^https?:\/\//i, "").replace(/^www\./i, "").toLowerCase();
+      for (const dom of list) {
+        if (dom.includes("/")) {
+          if (fullNoProto === dom || fullNoProto.startsWith(dom)) return dom;
+        } else if (host && (host === dom || host.endsWith("." + dom))) {
+          return dom;
+        }
+      }
+      return null;
+    },
+
+    isExcluded(rawUrl) {
+      if (!rawUrl) return false;
+      const str = String(rawUrl).trim();
+      if (!str) return false;
+      if (this.isLocalUrl(str)) return true;
+      return !!this.matchDomainList(this.excludedDomains, str);
+    },
+
     parse(text) {
       const domains = [];
+      const excludedDomains = [];
       const keywords = [];
       for (const rawLine of String(text || "").split(/\r?\n/)) {
         const line = rawLine.trim();
         if (!line || line.startsWith("#") || line.startsWith("//")) continue;
+        // Exclusion / allowlist rule: lines starting with !
+        if (line.startsWith("!")) {
+          const excl = line.slice(1).trim();
+          if (!excl || /^file:(?:\/\/)?$/i.test(excl) || excl.toLowerCase() === "local") continue;
+          const rule = this.normalizeDomainRule(excl);
+          if (rule) excludedDomains.push(rule);
+          continue;
+        }
         // Domain / URL rule: no spaces and contains a dot (or starts with http:// / https:// / *.)
-        if (!/\s/.test(line) && (/^https?:\/\//i.test(line) || /^\*\./.test(line) || /^[^/]+\.[a-z]{2,}(?:\/.*)?$/i.test(line))) {
-          let rule = line.replace(/^https?:\/\//i, "").replace(/^\*\./, "").replace(/^www\./i, "").replace(/\/+$/, "").toLowerCase();
+        if (this.isDomainRule(line)) {
+          const rule = this.normalizeDomainRule(line);
           if (rule) domains.push(rule);
         } else {
           const kw = this.compileKeyword(line);
@@ -1931,6 +2005,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
         }
       }
       this.domains = domains;
+      this.excludedDomains = excludedDomains;
       this.keywords = keywords;
     },
 
@@ -1965,33 +2040,24 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     },
 
     checkUrl(rawUrl) {
-      if (!rawUrl || this.isBlockPage(rawUrl)) return null;
+      if (!rawUrl || this.isBlockPage(rawUrl) || this.isExcluded(rawUrl)) return null;
       const str = String(rawUrl).trim();
       if (!str) return null;
-      let host = "";
       let pathAndQuery = str;
       try {
         const u = new URL(/^https?:\/\//i.test(str) ? str : "https://" + str);
-        host = u.hostname.replace(/^www\./i, "").toLowerCase();
         pathAndQuery = decodeURIComponent(u.hostname + u.pathname + " " + u.search + " " + u.hash);
       } catch {
         try { pathAndQuery = decodeURIComponent(str); } catch {}
       }
 
-      const fullNoProto = str.replace(/^https?:\/\//i, "").replace(/^www\./i, "").toLowerCase();
-      for (const dom of this.domains) {
-        if (dom.includes("/")) {
-          if (fullNoProto === dom || fullNoProto.startsWith(dom)) {
-            return { type: "site", match: dom };
-          }
-        } else if (host && (host === dom || host.endsWith("." + dom))) {
-          return { type: "site", match: dom };
-        }
-      }
+      const domHit = this.matchDomainList(this.domains, str);
+      if (domHit) return { type: "site", match: domHit };
       return this.checkText(pathAndQuery.replace(/[+?=&/_-]+/g, " "));
     },
 
     checkPage(doc, url) {
+      if (this.isExcluded(url)) return null;
       const urlHit = this.checkUrl(url);
       if (urlHit) return urlHit;
       if (!doc) return null;
@@ -2174,7 +2240,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     const pb = extractPopblockFlag(normalized);
     const url = pb.url;
     if (!BlockFilter.loaded) await BlockFilter.load();
-    const blockHit = BlockFilter.checkUrl(url) || (!isHttpUrl(input.trim()) ? BlockFilter.checkText(input) : null);
+    const blockHit = BlockFilter.isExcluded(url) ? null : (BlockFilter.checkUrl(url) || (!isHttpUrl(input.trim()) ? BlockFilter.checkText(input) : null));
     if (blockHit) { redirectToBlockPage(t, blockHit, url); return; }
     if (!proxyReady) {
       t.loading = true;
@@ -2335,7 +2401,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
           });
         }
       }
-      if (!BlockFilter.isBlockPage(t.url) && !BlockFilter.isBlockPage(w.location.href)) {
+      if (!BlockFilter.isBlockPage(t.url) && !BlockFilter.isBlockPage(w.location.href) && !BlockFilter.isExcluded(t.url) && !BlockFilter.isExcluded(w.location.href)) {
         const pageHit = BlockFilter.checkPage(d, t.url);
         if (pageHit) { redirectToBlockPage(t, pageHit, t.url); return; }
       }

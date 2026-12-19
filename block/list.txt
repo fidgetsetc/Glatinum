@@ -9,6 +9,21 @@
 # Keyword / phrase rules (matched case-insensitively with word boundaries):
 #   blockedword              -> blocks searches, URLs, titles, or page text containing that word
 #   some blocked phrase      -> blocks that exact multi-word phrase
+#
+# Exclusion / allowlist rules (prefix with ! — always overrides block & keyword rules):
+#   !example.com              -> allows example.com and all subdomains
+#   !*.example.net            -> same subdomain exclusion syntax
+#   !example.org/allowed-path -> allows only URLs starting with that path
+#   !file://                  -> excludes locally loaded files (file://, ./, ../, /, same-origin)
+
+# =============================================================================
+# 0. EXCLUSIONS / ALLOWLIST (LOCAL FILES & CUSTOM OVERRIDES)
+# =============================================================================
+!file://
+!localhost
+!127.0.0.1
+![::1]
+!*.local
 
 # =============================================================================
 # 1. ADULT / EXPLICIT SITES
