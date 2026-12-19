@@ -17,7 +17,7 @@
 </div>
 <script>
 (async function () {
-  var cfg = {"parts":["./split/part-001.bin","./split/part-002.bin","./split/part-003.bin"],"totalBytes":59971482,"sha256":"e447c4e3a210c7bef26eb489d5a124b77df440f143dbf3d2d1e3e8fc9b0015b1","concurrency":4,"renderMode":"write","showProgress":true};
+  var cfg = {"parts":["./split/part-001.bin","./split/part-002.bin","./split/part-003.bin"],"totalBytes":59971482,"concurrency":4,"renderMode":"write","showProgress":true};
   var bar = document.getElementById("__loader_bar");
   var status = document.getElementById("__loader_status");
 
@@ -69,15 +69,6 @@
       merged.set(results[i], offset);
       offset += results[i].byteLength;
       results[i] = null;
-    }
-
-    if (cfg.sha256 && window.crypto && window.crypto.subtle) {
-      if (status) status.textContent = "Verifying integrity...";
-      var digest = await window.crypto.subtle.digest("SHA-256", merged);
-      var d = new Uint8Array(digest);
-      var hex = "";
-      for (var j = 0; j < d.length; j++) hex += d[j].toString(16).padStart(2, "0");
-      if (hex !== cfg.sha256) throw new Error("Checksum mismatch (expected " + cfg.sha256.slice(0, 12) + "..., got " + hex.slice(0, 12) + "...)");
     }
 
     var html = new TextDecoder("utf-8").decode(merged);
