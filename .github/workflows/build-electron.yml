@@ -55,10 +55,11 @@ jobs:
             const fs = require('fs');
             const path = require('path');
             const skip = new Set(['.git', '.github', 'electron-wrapper', 'node_modules']);
-            fs.cpSync('.', 'electron-wrapper/site', {
-              recursive: true,
-              filter: (src) => !skip.has(path.basename(src)) || src === '.',
-            });
+            fs.mkdirSync('electron-wrapper/site', { recursive: true });
+            for (const entry of fs.readdirSync('.')) {
+              if (skip.has(entry)) continue;
+              fs.cpSync(entry, path.join('electron-wrapper', 'site', entry), { recursive: true });
+            }
           "
 
           # Fail early if the entry page is missing
@@ -72,8 +73,8 @@ jobs:
 
           function createWindow() {
             const win = new BrowserWindow({
-              width: 1280,
-              height: 800,
+              width: 800,
+              height: 600,
               autoHideMenuBar: true,
               webPreferences: {
                 contextIsolation: true,
