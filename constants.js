@@ -870,6 +870,7 @@ const DEFAULT_APPS = [
   {name:'d6',   url:'./wp/d6.svg'},
   {name:'d5',   url:'./wp/d5.png'},
   {name:'d4',       url:'./wp/d4.jpg'},
+  {name:'Glatinum-Default Concept BG',light:false,url:"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20preserveAspectRatio%3D%22none%22%20viewBox%3D%220%200%201%201%22%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23485468%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230b2342%22%2F%3E%3C%2FlinearGradient%3E%3Crect%20width%3D%221%22%20height%3D%221%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E"},
 ];
 const DEFAULT_TILES = [
   {id:'tl0',appId:'app-suggest', size:'small',   group:'Apps',        color:'#2d7d9a'},
@@ -898,9 +899,10 @@ const BG_COLORS = ['#0d1f3c','#1a3a5c','#0f3460','#16213e','#1b4332','#2d0c57','
 const TILE_COLORS = ['#0078d4','#107c10','#e81123','#744da9','#e3008c','#ff8c00','#00b294','#038387','#d13438','#515151','#2d7d9a','#1a6ebd','#00b4d8','#8e562e'];
 const PATTERNS = ['None','Waves','Dots','Lines','Squares','Cross'];
 const THEMES={
-  defaultnewest:{name:'Default (new)',previews:['./preview/defaultnewest.png'],orb:'fa-solid fa-grip',panel:false,alias:['newest','defaultnewest']},
-  defaultnew:{name:'Default (old)',previews:['./preview/defaultnew.png'],orb:'fa-solid fa-grip',panel:false,alias:['new','defaultnew']},
-  default:{name:'Default (oldest)',previews:['./preview/defaultolddesktop.png','./preview/defaultoldstart.png'],orb:'fa-solid fa-grip',panel:false,startBg:true,alias:[]},
+  glatinumdefault:{name:'Glatinum-Default',previews:['./preview/glatinumdefaultdesktop.png','./preview/glatinumdefaultmenu.png'],orb:'fa-solid fa-grip',panel:false,alias:['glatinum','glatinumdefault','gdefault']},
+  defaultnewest:{name:'MPC-Default (new)',previews:['./preview/defaultnewest.png'],orb:'fa-solid fa-grip',panel:false,alias:['newest','defaultnewest']},
+  defaultnew:{name:'MPC-Default (old)',previews:['./preview/defaultnew.png'],orb:'fa-solid fa-grip',panel:false,alias:['new','defaultnew']},
+  default:{name:'MPC-Default (oldest)',previews:['./preview/defaultolddesktop.png','./preview/defaultoldstart.png'],orb:'fa-solid fa-grip',panel:false,startBg:true,alias:[]},
   win11:{name:'Windows 11',previews:['./preview/w11.png'],orb:'fa-brands fa-windows',panel:true,alias:['windows11','w11']},
   win10:{name:'Windows 10',previews:['./preview/w10.png'],orb:'fa-brands fa-windows',panel:true,alias:['windows10','w10']},
   win7:{name:'Windows 7',previews:['./preview/w7.png'],orb:'fa-brands fa-windows',panel:true,alias:['windows7','w7']},
