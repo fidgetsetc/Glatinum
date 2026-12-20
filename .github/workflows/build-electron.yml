@@ -128,6 +128,8 @@ jobs:
               description: process.env.APP_NAME,
               author: process.env.APP_AUTHOR,
               main: 'main.js',
+              homepage: 'https://github.com/' + process.env.GITHUB_REPOSITORY,
+              repository: 'https://github.com/' + process.env.GITHUB_REPOSITORY,
               license: 'MIT',
               build: {
                 appId: process.env.APP_ID,
