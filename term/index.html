@@ -1,0 +1,4321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Debian GNU/Linux 12 (bookworm) — TTY Simulator</title>
+<style>
+  :root {
+    /* Exact Linux kernel drivers/tty/vt/vt.c 16-color palette */
+    --vt-0: #000000;
+    --vt-1: #aa0000;
+    --vt-2: #00aa00;
+    --vt-3: #aa5500;
+    --vt-4: #0000aa;
+    --vt-5: #aa00aa;
+    --vt-6: #00aaaa;
+    --vt-7: #aaaaaa;
+    --vt-8: #555555;
+    --vt-9: #ff5555;
+    --vt-10: #55ff55;
+    --vt-11: #ffff55;
+    --vt-12: #5555ff;
+    --vt-13: #ff55ff;
+    --vt-14: #55ffff;
+    --vt-15: #ffffff;
+    --font-size: 15px;
+    --line-height: 1.25;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    color: var(--vt-7);
+    font-family: "Terminus", "IBM Plex Mono", "DejaVu Sans Mono", "Liberation Mono", "Consolas", "Courier New", monospace;
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+    overflow: hidden;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: text;
+  }
+
+  #console-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--vt-0);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #console-wrapper.crt::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 30;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0px,
+      rgba(0, 0, 0, 0.22) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  #console-wrapper.crt::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 31;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.55) 100%);
+  }
+
+  #console-wrapper.crt #terminal,
+  #console-wrapper.crt #overlay-screen {
+    text-shadow: 0 0 2px rgba(170, 170, 170, 0.28);
+  }
+
+  #terminal {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    padding: 8px 10px 32px 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    white-space: pre-wrap;
+    word-break: break-word;
+    cursor: text;
+    scrollbar-width: none;
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+  }
+
+  #terminal::-webkit-scrollbar {
+    display: none;
+  }
+
+  #overlay-screen {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: var(--vt-0);
+    color: var(--vt-7);
+    z-index: 15;
+    padding: 0;
+    overflow: hidden;
+    flex-direction: column;
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+  }
+
+  #overlay-screen.active {
+    display: flex;
+  }
+
+  /* Authentic GRUB 2.06 screen */
+  .grub-screen {
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    color: var(--vt-7);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 28px;
+    font-size: var(--font-size);
+  }
+  .grub-title {
+    text-align: center;
+    margin-bottom: 14px;
+    color: var(--vt-7);
+  }
+  .grub-box {
+    border: 1px solid var(--vt-7);
+    padding: 8px 4px;
+    flex: 1;
+    max-height: 60%;
+    overflow: hidden;
+  }
+  .grub-item {
+    padding: 2px 10px;
+    white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .grub-item.selected {
+    background: var(--vt-7);
+    color: #000000;
+  }
+  .grub-help {
+    margin-top: 14px;
+    color: var(--vt-7);
+    font-size: calc(var(--font-size) * 0.92);
+    line-height: 1.4;
+  }
+
+  /* Cursor */
+  .vt-cursor {
+    display: inline-block;
+    background: transparent;
+    color: var(--vt-7);
+    border-bottom: 2px solid var(--vt-7);
+    min-width: 0.6em;
+    height: 1.12em;
+    vertical-align: bottom;
+    animation: vt-blink 1.06s steps(1, end) infinite;
+  }
+  .vt-cursor.has-char {
+    border-bottom: 2px solid var(--vt-15);
+    color: var(--vt-7);
+  }
+  @keyframes vt-blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+
+  /* ANSI styles */
+  .a-bold { font-weight: 700; }
+  .a-dim { opacity: 0.65; }
+  .a-ul { text-decoration: underline; }
+  .a-rev { background: var(--vt-7); color: var(--vt-0); }
+  .fg-0 { color: var(--vt-0); } .fg-1 { color: var(--vt-1); } .fg-2 { color: var(--vt-2); } .fg-3 { color: var(--vt-3); }
+  .fg-4 { color: var(--vt-4); } .fg-5 { color: var(--vt-5); } .fg-6 { color: var(--vt-6); } .fg-7 { color: var(--vt-7); }
+  .fg-8 { color: var(--vt-8); } .fg-9 { color: var(--vt-9); } .fg-10 { color: var(--vt-10); } .fg-11 { color: var(--vt-11); }
+  .fg-12 { color: var(--vt-12); } .fg-13 { color: var(--vt-13); } .fg-14 { color: var(--vt-14); } .fg-15 { color: var(--vt-15); }
+  .bg-0 { background: var(--vt-0); } .bg-1 { background: var(--vt-1); } .bg-2 { background: var(--vt-2); } .bg-3 { background: var(--vt-3); }
+  .bg-4 { background: var(--vt-4); } .bg-5 { background: var(--vt-5); } .bg-6 { background: var(--vt-6); } .bg-7 { background: var(--vt-7); }
+  .bg-8 { background: var(--vt-8); } .bg-9 { background: var(--vt-9); } .bg-10 { background: var(--vt-10); } .bg-11 { background: var(--vt-11); }
+  .bg-12 { background: var(--vt-12); } .bg-13 { background: var(--vt-13); } .bg-14 { background: var(--vt-14); } .bg-15 { background: var(--vt-15); }
+
+  /* Fullscreen nano editor */
+  .nano-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #000000;
+    color: var(--vt-7);
+  }
+  .nano-header {
+    display: flex;
+    justify-content: space-between;
+    background: var(--vt-7);
+    color: #000000;
+    padding: 0 8px;
+    white-space: pre;
+    font-weight: 700;
+  }
+  .nano-body {
+    flex: 1;
+    width: 100%;
+    background: #000000;
+    color: var(--vt-7);
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 4px 6px;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: pre;
+    overflow: auto;
+    caret-color: var(--vt-15);
+  }
+  .nano-status {
+    text-align: center;
+    min-height: 1.3em;
+    padding: 0 6px;
+  }
+  .nano-status-badge {
+    background: var(--vt-7);
+    color: #000000;
+    padding: 0 6px;
+    display: inline-block;
+  }
+  .nano-prompt {
+    display: none;
+    background: var(--vt-7);
+    color: #000000;
+    padding: 0 6px;
+    align-items: center;
+    gap: 6px;
+  }
+  .nano-prompt.active {
+    display: flex;
+  }
+  .nano-prompt input {
+    flex: 1;
+    background: var(--vt-7);
+    color: #000000;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: inherit;
+  }
+  .nano-footer {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 1px 8px;
+    padding: 2px 6px 4px 6px;
+    font-size: calc(var(--font-size) * 0.88);
+  }
+  .nano-key span {
+    background: var(--vt-7);
+    color: #000000;
+    padding: 0 2px;
+    margin-right: 4px;
+    font-weight: 700;
+  }
+
+  /* less / top fullscreen */
+  .pager-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #000000;
+    color: var(--vt-7);
+    padding: 2px 6px;
+  }
+  .pager-body {
+    flex: 1;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    scrollbar-width: none;
+  }
+  .pager-body::-webkit-scrollbar { display: none; }
+  .pager-bar {
+    background: var(--vt-7);
+    color: #000000;
+    padding: 0 6px;
+    white-space: pre;
+    overflow: hidden;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Hidden mobile/IME input */
+  #hidden-input {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Subtle floating HUD toggle (keeps pure tty look) */
+  #hud-toggle {
+    position: fixed;
+    right: 10px;
+    bottom: 8px;
+    z-index: 40;
+    background: rgba(20, 20, 20, 0.72);
+    color: var(--vt-7);
+    border: 1px solid rgba(170, 170, 170, 0.32);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    opacity: 0.35;
+    transition: opacity 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    backdrop-filter: blur(4px);
+  }
+  #hud-toggle:hover, #hud-toggle.open {
+    opacity: 0.96;
+    background: rgba(30, 30, 30, 0.92);
+    border-color: rgba(255, 255, 255, 0.45);
+    color: #ffffff;
+  }
+
+  #hud-panel {
+    position: fixed;
+    right: 10px;
+    bottom: 36px;
+    z-index: 41;
+    width: min(320px, calc(100vw - 20px));
+    background: rgba(14, 14, 16, 0.95);
+    border: 1px solid rgba(170, 170, 170, 0.28);
+    border-radius: 10px;
+    padding: 12px;
+    color: #e5e5e5;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(10px);
+  }
+  #hud-panel.open {
+    display: flex;
+  }
+  .hud-section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #9ca3af;
+    margin-bottom: 5px;
+  }
+  .hud-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+  }
+  .hud-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .hud-btn {
+    background: #232328;
+    color: #e5e5e5;
+    border: 1px solid #3a3a42;
+    border-radius: 5px;
+    padding: 4px 7px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .hud-btn:hover {
+    background: #32323a;
+    border-color: #6b7280;
+  }
+  .hud-btn.active {
+    background: #a80030;
+    border-color: #d70a53;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .hud-btn.danger:hover {
+    background: #7f1d1d;
+    border-color: #ef4444;
+  }
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hud-row label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: #d1d5db;
+  }
+  .hud-meta {
+    font-size: 10.5px;
+    color: #9ca3af;
+    line-height: 1.35;
+    border-top: 1px solid #27272a;
+    padding-top: 8px;
+  }
+
+  /* Poweroff screen */
+  .poweroff-screen {
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: var(--vt-8);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+  .poweroff-btn {
+    background: #18181b;
+    color: #e4e4e7;
+    border: 1px solid #3f3f46;
+    border-radius: 6px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .poweroff-btn:hover {
+    background: #27272a;
+    border-color: #71717a;
+  }
+
+  /* Toast */
+  #hud-toast {
+    position: fixed;
+    left: 12px;
+    bottom: 10px;
+    z-index: 42;
+    background: rgba(20, 20, 24, 0.9);
+    color: #e5e5e5;
+    border: 1px solid rgba(170, 170, 170, 0.3);
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+  #hud-toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="console-wrapper">
+  <div id="terminal" tabindex="0" aria-label="Debian 12 virtual console"></div>
+  <div id="overlay-screen"></div>
+  <input id="hidden-input" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-hidden="true">
+
+  <button id="hud-toggle" type="button" title="Toggle TTY Controls (Ctrl+Alt+H)">TTY1 · HUD</button>
+  <div id="hud-panel" role="dialog" aria-label="Virtual console controls">
+    <div>
+      <div class="hud-section-title">Virtual Consoles (Alt+F1–F6)</div>
+      <div class="hud-grid" id="hud-vt-grid"></div>
+    </div>
+    <div>
+      <div class="hud-section-title">Quick Keys</div>
+      <div class="hud-btn-row">
+        <button class="hud-btn" type="button" data-qkey="Tab">Tab</button>
+        <button class="hud-btn" type="button" data-qkey="Ctrl+C">^C</button>
+        <button class="hud-btn" type="button" data-qkey="Ctrl+D">^D</button>
+        <button class="hud-btn" type="button" data-qkey="Ctrl+L">^L</button>
+        <button class="hud-btn" type="button" data-qkey="ArrowUp">↑</button>
+        <button class="hud-btn" type="button" data-qkey="ArrowDown">↓</button>
+        <button class="hud-btn" type="button" data-qkey="Escape">Esc</button>
+        <button class="hud-btn" type="button" id="btn-autologin">Auto-login</button>
+      </div>
+    </div>
+    <div>
+      <div class="hud-section-title">Display</div>
+      <div class="hud-row">
+        <span>Font size (<span id="font-size-val">15</span>px)</span>
+        <input type="range" id="font-size-slider" min="11" max="22" step="1" value="15" style="width:120px;">
+      </div>
+      <div class="hud-row" style="margin-top:6px;">
+        <label><input type="checkbox" id="opt-crt"> CRT scanlines</label>
+        <label><input type="checkbox" id="opt-color"> Color PS1</label>
+      </div>
+      <div class="hud-row" style="margin-top:4px;">
+        <label><input type="checkbox" id="opt-bell" checked> PC speaker bell</label>
+        <button class="hud-btn" type="button" id="btn-skip-boot">Skip boot</button>
+      </div>
+    </div>
+    <div>
+      <div class="hud-section-title">System</div>
+      <div class="hud-btn-row">
+        <button class="hud-btn" type="button" id="btn-reboot">Reboot</button>
+        <button class="hud-btn" type="button" id="btn-poweroff">Poweroff</button>
+        <button class="hud-btn danger" type="button" id="btn-reset">Reset VM</button>
+      </div>
+    </div>
+    <div class="hud-meta">
+      Debian GNU/Linux 12.15 (bookworm) · Kernel 6.1.0-55-amd64<br>
+      Logins: <b>debian</b> / <b>debian</b> (sudo) · <b>root</b> / <b>root</b><br>
+      Try: <code>help</code>, <code>ls -la</code>, <code>cat /etc/os-release</code>, <code>sudo apt update</code>, <code>nano</code>, <code>top</code>, <code>dmesg</code>
+    </div>
+  </div>
+  <div id="hud-toast"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     1. CONSTANTS & GROUNDED DEBIAN 12.15 (BOOKWORM) DATA
+  ===================================================================== */
+  const OS_RELEASE = `PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+NAME="Debian GNU/Linux"
+VERSION_ID="12"
+VERSION="12 (bookworm)"
+VERSION_CODENAME=bookworm
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"`;
+
+  const KERNEL_RELEASE = '6.1.0-55-amd64';
+  const KERNEL_VERSION = '#1 SMP PREEMPT_DYNAMIC Debian 6.1.192-1 (2026-11-12)';
+  const HOSTNAME_DEFAULT = 'debian';
+  const DEBIAN_VERSION = '12.15';
+  const MOTD_TEXT = `
+The programs included with the Debian GNU/Linux system are free software;
+the exact distribution terms for each program are described in the
+individual files in /usr/share/doc/*/copyright.
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+`;
+
+  const ISSUE_TEXT = 'Debian GNU/Linux 12 \\n \\l\n\n';
+  const ISSUE_NET_TEXT = 'Debian GNU/Linux 12\n';
+
+  const DEFAULT_SOURCES_LIST = `# See https://wiki.debian.org/SourcesList for more information.
+deb http://deb.debian.org/debian bookworm main non-free-firmware
+deb-src http://deb.debian.org/debian bookworm main non-free-firmware
+
+deb http://deb.debian.org/debian-security bookworm-security main non-free-firmware
+deb-src http://deb.debian.org/debian-security bookworm-security main non-free-firmware
+
+deb http://deb.debian.org/debian bookworm-updates main non-free-firmware
+deb-src http://deb.debian.org/debian bookworm-updates main non-free-firmware
+`;
+
+  const DEFAULT_BASHRC = `# ~/.bashrc: executed by bash(1) for non-login shells.
+# see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
+
+case $- in
+    *i*) ;;
+      *) return;;
+esac
+
+HISTCONTROL=ignoreboth
+shopt -s histappend
+HISTSIZE=1000
+HISTFILESIZE=2000
+
+case "$TERM" in
+    xterm-color|*-256color) color_prompt=yes;;
+esac
+
+# uncomment for a colored prompt, if the terminal has the capability
+#force_color_prompt=yes
+
+if [ -x /usr/bin/dircolors ]; then
+    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+    alias ls='ls --color=auto'
+    alias grep='grep --color=auto'
+fi
+
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
+`;
+
+  const DEFAULT_PROFILE = `# ~/.profile: executed by the command interpreter for login shells.
+if [ -n "$BASH_VERSION" ]; then
+    if [ -f "$HOME/.bashrc" ]; then
+        . "$HOME/.bashrc"
+    fi
+fi
+
+if [ -d "$HOME/bin" ] ; then
+    PATH="$HOME/bin:$PATH"
+fi
+`;
+
+  /* =====================================================================
+     2. STATE & PERSISTENCE (sandbox-safe try/catch localStorage)
+  ===================================================================== */
+  const STORAGE_KEY = 'debian12_tty_state_v1';
+  const bootTimeMs = Date.now() - 1200; // slightly offset
+  let systemBootedAt = Date.now();
+  let bootTimers = [];
+  let powerState = 'running'; // 'running' | 'booting' | 'grub' | 'poweroff'
+  let activeVT = 1; // 1..6
+  let audioCtx = null;
+
+  const settings = {
+    fontSize: 15,
+    crt: false,
+    colorPrompt: false,
+    bell: true
+  };
+
+  let hostname = HOSTNAME_DEFAULT;
+  let users = {};
+  let services = {};
+  let packages = {};
+  let aptUpdated = false;
+  let lastLogins = {};
+  let fs = null;
+  let vts = {};
+  let activeOverlay = null; // { type: 'nano'|'less'|'top'|'grub'|'poweroff', ... }
+  let sudoTimestamps = {}; // user -> timestamp
+
+  /* =====================================================================
+     3. VIRTUAL FILESYSTEM (POSIX-like in-memory tree)
+  ===================================================================== */
+  function makeNode(type, content = '', opts = {}) {
+    return {
+      t: type, // 'd' | 'f' | 'l'
+      c: content, // string for file or target for symlink, object map for dir
+      m: opts.m ?? (type === 'd' ? 0o755 : type === 'l' ? 0o777 : 0o644),
+      u: opts.u ?? 'root',
+      g: opts.g ?? 'root',
+      mt: opts.mt ?? Date.now()
+    };
+  }
+
+  /* =====================================================================
+     3b. EXECUTABLE REGISTRY: every command is a real file in the VFS
+  ===================================================================== */
+  // Which package ships which files. Names are "file" or "file:impl" (impl = simulator routine).
+  const PKG_FILES = {
+    'coreutils': { bin: 'ls cat cp mv rm mkdir rmdir touch ln chmod chown stat head tail wc sort uniq cut tr tee seq base64 date df du echo printf pwd true false env printenv sleep id whoami groups uname arch nproc tty who expr' },
+    'bash': { bin: 'bash', links: [['/usr/bin/rbash', 'bash']] },
+    'dash': { bin: 'dash', links: [['/usr/bin/sh', 'dash']] },
+    'util-linux': { bin: 'dmesg lsblk lscpu last more su', sbin: 'agetty' },
+    'procps': { bin: 'ps top free uptime w kill pkill' },
+    'findutils': { bin: 'find' },
+    'grep': { bin: 'grep' },
+    'sed': { bin: 'sed' },
+    'sudo': { bin: 'sudo' },
+    'apt': { bin: 'apt apt-get' },
+    'dpkg': { bin: 'dpkg' },
+    'systemd': { bin: 'systemctl journalctl hostnamectl', links: [
+      ['/usr/sbin/reboot', '/usr/bin/systemctl'], ['/usr/sbin/poweroff', '/usr/bin/systemctl'],
+      ['/usr/sbin/halt', '/usr/bin/systemctl'], ['/usr/sbin/shutdown', '/usr/bin/systemctl']] },
+    'hostname': { bin: 'hostname' },
+    'debianutils': { bin: 'which' },
+    'lsb-release': { bin: 'lsb_release' },
+    'iproute2': { bin: 'ip ss' },
+    'iputils-ping': { bin: 'ping' },
+    'curl': { bin: 'curl' },
+    'wget': { bin: 'wget' },
+    'openssh-client': { bin: 'ssh' },
+    'python3': { bin: 'python3.11:python3', links: [['/usr/bin/python3', 'python3.11']] },
+    'man-db': { bin: 'man' },
+    'less': { bin: 'less' },
+    'nano': { bin: 'nano' },
+    'ncurses-bin': { bin: 'clear reset' },
+    'kbd': { bin: 'chvt' },
+    'kmod': { bin: 'lsmod' },
+    'pciutils': { bin: 'lspci' },
+    'usbutils': { bin: 'lsusb' },
+    'bsdextrautils': { bin: 'cal' },
+    'bc': { bin: 'bc' },
+    'bind9-dnsutils': { bin: 'dig nslookup' },
+    'file': { bin: 'file' },
+    'passwd': { bin: 'passwd', sbin: 'useradd' },
+    'adduser': { sbin: 'adduser' },
+    'tree': { bin: 'tree' },
+    'neofetch': { bin: 'neofetch' },
+    'fastfetch': { bin: 'fastfetch' },
+    'htop': { bin: 'htop:top' },
+    'net-tools': { bin: 'netstat' },
+    'cowsay': { games: 'cowsay' },
+    'sl': { games: 'sl' }
+  };
+  const SETUID_BINS = new Set(['sudo', 'su', 'passwd']);
+  // dpkg "Essential: yes" packages (apt asks for a magic phrase) and apt "Protected" packages (hard refusal)
+  const ESSENTIAL_PKGS = new Set(['coreutils', 'bash', 'dash', 'dpkg', 'util-linux', 'base-files', 'grep', 'sed', 'findutils', 'hostname', 'debianutils']);
+  const PROTECTED_PKGS = new Set(['apt', 'systemd', 'linux-image-6.1.0-55-amd64']);
+  const BIN_MTIME = new Date(2026, 10, 14, 8, 12, 5).getTime();
+  const BIN_SIZES = { bash: 1265648, dash: 125688, nano: 283344, ls: 138208, cat: 35280, sudo: 232416, systemctl: 288472, apt: 26888, dpkg: 313776, 'python3.11': 6974104, less: 175392, sed: 117288, grep: 183344, find: 320056 };
+
+  function binSize(name) {
+    if (BIN_SIZES[name]) return BIN_SIZES[name];
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return 14000 + (h % 190000);
+  }
+  // systemd respawns login prompts through /sbin/agetty
+  function gettyBroken() {
+    const a = getNode('/sbin/agetty');
+    return !a || a.t !== 'f' || !canExec(a, 'root');
+  }
+  function elfStub(key) { return '\x7fELF\x02\x01\x01 <sim:' + key + '>'; }
+
+  function pkgFileList(pkgName) {
+    const spec = PKG_FILES[pkgName];
+    if (!spec) return [];
+    const out = [];
+    const add = (dir, str) => {
+      for (const tok of (str || '').split(/\s+/).filter(Boolean)) {
+        const [name, key] = tok.split(':');
+        out.push({ path: dir + '/' + name, key: key || name, name });
+      }
+    };
+    add('/usr/bin', spec.bin);
+    add('/usr/sbin', spec.sbin);
+    add('/usr/games', spec.games);
+    for (const [p, target] of (spec.links || [])) out.push({ path: p, link: target });
+    return out;
+  }
+
+  function putRaw(root, absPath, node) {
+    const parts = absPath.split('/').filter(Boolean);
+    let cur = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!cur.c[parts[i]] || cur.c[parts[i]].t !== 'd') {
+        cur.c[parts[i]] = { t: 'd', c: {}, m: 0o755, u: 'root', g: 'root', mt: Date.now() };
+      }
+      cur = cur.c[parts[i]];
+    }
+    cur.c[parts[parts.length - 1]] = node;
+  }
+
+  function installPackageFiles(pkgName, root) {
+    root = root || fs;
+    for (const e of pkgFileList(pkgName)) {
+      if (e.link) {
+        putRaw(root, e.path, { t: 'l', c: e.link, m: 0o777, u: 'root', g: 'root', mt: BIN_MTIME });
+      } else {
+        putRaw(root, e.path, {
+          t: 'f', c: elfStub(e.key), m: SETUID_BINS.has(e.key) ? 0o4755 : 0o755,
+          u: 'root', g: 'root', mt: BIN_MTIME, sz: binSize(e.name)
+        });
+      }
+    }
+  }
+
+  function removePackageFiles(pkgName) {
+    for (const e of pkgFileList(pkgName)) {
+      const { parent, name } = getParentAndName(e.path);
+      const pNode = getNode(parent);
+      if (pNode && pNode.t === 'd' && pNode.c[name]) delete pNode.c[name];
+    }
+  }
+
+  function buildInitialFS() {
+    const now = Date.now();
+    const d = (u = 'root', g = 'root', m = 0o755) => ({ t: 'd', c: {}, m, u, g, mt: now });
+    const f = (c = '', u = 'root', g = 'root', m = 0o644) => ({ t: 'f', c, m, u, g, mt: now });
+    const l = (target) => ({ t: 'l', c: target, m: 0o777, u: 'root', g: 'root', mt: now });
+
+    const root = d('root', 'root', 0o755);
+    const put = (path, node) => {
+      const parts = path.split('/').filter(Boolean);
+      let cur = root;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const p = parts[i];
+        if (!cur.c[p] || cur.c[p].t !== 'd') cur.c[p] = d();
+        cur = cur.c[p];
+      }
+      cur.c[parts[parts.length - 1]] = node;
+    };
+
+    // Standard FHS dirs
+    ['/bin', '/boot', '/boot/grub', '/dev', '/dev/pts', '/etc', '/etc/apt', '/etc/apt/sources.list.d',
+     '/etc/default', '/etc/network', '/etc/pam.d', '/etc/profile.d', '/etc/ssh', '/etc/systemd',
+     '/etc/systemd/system', '/home', '/lib', '/lib64', '/media', '/mnt', '/opt', '/proc', '/proc/net',
+     '/root', '/run', '/sbin', '/srv', '/sys', '/tmp', '/usr', '/usr/bin', '/usr/lib', '/usr/local',
+     '/usr/local/bin', '/usr/sbin', '/usr/share', '/usr/share/doc', '/var', '/var/cache', '/var/lib',
+     '/var/log', '/var/log/apt', '/var/mail', '/var/run', '/var/tmp'].forEach(p => put(p, d()));
+
+    root.c.tmp.m = 0o1777;
+    root.c.root.m = 0o700;
+    put('/home/debian', d('debian', 'debian', 0o755));
+    put('/home/debian/Documents', d('debian', 'debian', 0o755));
+    put('/home/debian/Downloads', d('debian', 'debian', 0o755));
+    put('/home/debian/.bashrc', f(DEFAULT_BASHRC, 'debian', 'debian', 0o644));
+    put('/home/debian/.profile', f(DEFAULT_PROFILE, 'debian', 'debian', 0o644));
+    put('/home/debian/.bash_logout', f('# ~/.bash_logout: executed by bash(1) when login shell exits.\n\nif [ "$SHLVL" = 1 ]; then\n    [ -x /usr/bin/clear_console ] && /usr/bin/clear_console -q\nfi\n', 'debian', 'debian', 0o644));
+    put('/home/debian/README.txt', f(
+`Welcome to Debian GNU/Linux 12.15 (bookworm)!
+
+This is a browser-based Linux virtual console (tty1-tty6) simulator.
+Quick tips:
+  - Switch consoles: Alt+F1..F6 or click the HUD button (bottom-right)
+  - Type "help" for a full list of supported commands
+  - Try "sudo apt update && sudo apt install neofetch && neofetch"
+  - Edit files with "nano README.txt" (Ctrl+O to save, Ctrl+X to exit)
+  - Check live stats with "top", "free -h", "df -h", "lscpu", "ip a"
+`, 'debian', 'debian', 0o644));
+
+    put('/root/.bashrc', f(DEFAULT_BASHRC, 'root', 'root', 0o644));
+    put('/root/.profile', f(DEFAULT_PROFILE, 'root', 'root', 0o644));
+
+    // Authentic /etc files
+    put('/etc/os-release', l('../usr/lib/os-release'));
+    put('/usr/lib/os-release', f(OS_RELEASE + '\n'));
+    put('/etc/debian_version', f(DEBIAN_VERSION + '\n'));
+    put('/etc/issue', f(ISSUE_TEXT));
+    put('/etc/issue.net', f(ISSUE_NET_TEXT));
+    put('/etc/motd', f(MOTD_TEXT.trimStart()));
+    put('/etc/hostname', f(HOSTNAME_DEFAULT + '\n'));
+    put('/etc/hosts', f(
+`127.0.0.1\tlocalhost
+127.0.1.1\tdebian
+
+# The following lines are desirable for IPv6 capable hosts
+::1     localhost ip6-localhost ip6-loopback
+ff02::1 ip6-allnodes
+ff02::2 ip6-allrouters
+`));
+    put('/etc/timezone', f('Etc/UTC\n'));
+    put('/etc/fstab', f(
+`# /etc/fstab: static file system information.
+# <file system> <mount point>   <type>  <options>       <dump>  <pass>
+UUID=8f3c1e74-2a19-4b5e-9d0c-41e6b8a2f701 /               ext4    errors=remount-ro 0       1
+UUID=4A1B-9C2D                            /boot/efi       vfat    umask=0077        0       1
+UUID=c2d94e10-7b33-4f88-8120-a91c3d55e102 none            swap    sw                0       0
+`));
+    put('/etc/passwd', f(
+`root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+sync:x:4:65534:sync:/bin:/bin/sync
+sshd:x:105:65534::/run/sshd:/usr/sbin/nologin
+systemd-network:x:100:102:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:101:103:systemd Time Synchronization:/:/usr/sbin/nologin
+messagebus:x:102:105::/nonexistent:/usr/sbin/nologin
+debian:x:1000:1000:Debian User,,,:/home/debian:/bin/bash
+`));
+    put('/etc/shadow', f(
+`root:$y$j9T$Qx9dK2vL$mockhashdebian12root:20776:0:99999:7:::
+debian:$y$j9T$Pw4mN8rB$mockhashdebian12user:20776:0:99999:7:::
+`, 'root', 'shadow', 0o640));
+    put('/etc/group', f(
+`root:x:0:
+daemon:x:1:
+bin:x:2:
+sys:x:3:
+adm:x:4:debian
+cdrom:x:24:debian
+floppy:x:25:debian
+sudo:x:27:debian
+audio:x:29:debian
+dip:x:30:debian
+video:x:44:debian
+plugdev:x:46:debian
+users:x:100:
+netdev:x:106:debian
+debian:x:1000:
+`));
+    put('/etc/shells', f('/bin/sh\n/bin/bash\n/usr/bin/bash\n/bin/rbash\n/usr/bin/dash\n'));
+    put('/etc/resolv.conf', f('nameserver 1.1.1.1\nnameserver 8.8.8.8\nsearch localdomain\n'));
+    put('/etc/network/interfaces', f(
+`source /etc/network/interfaces.d/*
+
+auto lo
+iface lo inet loopback
+
+allow-hotplug enp0s3
+iface enp0s3 inet dhcp
+`));
+    put('/etc/apt/sources.list', f(DEFAULT_SOURCES_LIST));
+    put('/etc/ssh/sshd_config', f(
+`# Package generated configuration file
+Include /etc/ssh/sshd_config.d/*.conf
+Port 22
+PermitRootLogin prohibit-password
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+UsePAM yes
+X11Forwarding yes
+PrintMotd no
+AcceptEnv LANG LC_*
+Subsystem sftp /usr/lib/openssh/sftp-server
+`));
+    put('/etc/sudoers', f(
+`Defaults\tenv_reset
+Defaults\tmail_badpass
+Defaults\tsecure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+root\tALL=(ALL:ALL) ALL
+%sudo\tALL=(ALL:ALL) ALL
+`, 'root', 'root', 0o440));
+    put('/etc/default/grub', f(
+`GRUB_DEFAULT=0
+GRUB_TIMEOUT=5
+GRUB_DISTRIBUTOR=\`lsb_release -i -s 2> /dev/null || echo Debian\`
+GRUB_CMDLINE_LINUX_DEFAULT="quiet"
+GRUB_CMDLINE_LINUX=""
+`));
+    put('/etc/default/console-setup', f(
+`ACTIVE_CONSOLES="/dev/tty[1-6]"
+CHARMAP="UTF-8"
+CODESET="guess"
+FONTFACE="Fixed"
+FONTSIZE="8x16"
+VIDEOMODE=
+`));
+
+    // /boot files
+    put('/boot/vmlinuz-6.1.0-55-amd64', f('[binary kernel image]', 'root', 'root', 0o644));
+    put('/boot/initrd.img-6.1.0-55-amd64', f('[initramfs archive]', 'root', 'root', 0o644));
+    put('/boot/config-6.1.0-55-amd64', f('# Linux/x86 6.1.192 Kernel Configuration\nCONFIG_LOCALVERSION=""\nCONFIG_SYSTEM_TRUSTED_KEYRING=y\n'));
+    put('/boot/grub/grub.cfg', f('# DO NOT EDIT THIS FILE\nmenuentry \'Debian GNU/Linux\' { linux /boot/vmlinuz-6.1.0-55-amd64 root=UUID=8f3c1e74 ro quiet }\n'));
+
+    // /var/log
+    put('/var/log/dpkg.log', f(
+`2026-11-14 08:12:04 startup packages configure
+2026-11-14 08:12:05 status installed base-files:amd64 12.4+deb12u15
+2026-11-14 08:12:06 status installed linux-image-6.1.0-55-amd64:amd64 6.1.192-1
+2026-11-14 08:12:07 status installed systemd:amd64 252.39-1~deb12u1
+`));
+    put('/var/log/syslog', f(
+`2026-12-19T00:00:01.102145+00:00 debian systemd[1]: Started cron.service - Regular background program processing daemon.
+2026-12-19T00:15:00.221004+00:00 debian systemd[1]: Starting apt-daily.service - Daily apt download activities...
+2026-12-19T00:15:02.884201+00:00 debian systemd[1]: Finished apt-daily.service - Daily apt download activities.
+`));
+    put('/var/log/auth.log', f(
+`2026-12-19T02:10:11.402191+00:00 debian systemd-logind[512]: New seat seat0.
+2026-12-19T02:10:11.501028+00:00 debian sshd[584]: Server listening on 0.0.0.0 port 22.
+`));
+
+    // Placeholders in /dev
+    ['null', 'zero', 'random', 'urandom', 'tty', 'tty1', 'tty2', 'tty3', 'tty4', 'tty5', 'tty6', 'sda', 'sda1', 'sda2', 'sda3'].forEach(dev => {
+      put('/dev/' + dev, f('', 'root', 'root', 0o660));
+    });
+
+    // Files shipped by installed packages, then the Debian 12 "usrmerge" symlinks
+    put('/usr/lib64', d());
+    put('/usr/local/sbin', d());
+    put('/usr/local/games', d());
+    put('/usr/games', d());
+    for (const [pkgName, pkg] of Object.entries(packages)) {
+      if (pkg.installed) installPackageFiles(pkgName, root);
+    }
+    root.c.bin = l('usr/bin');
+    root.c.sbin = l('usr/sbin');
+    root.c.lib = l('usr/lib');
+    root.c.lib64 = l('usr/lib64');
+
+    return root;
+  }
+
+  function initSystemState() {
+    hostname = HOSTNAME_DEFAULT;
+    users = {
+      root: { uid: 0, gid: 0, pass: 'root', home: '/root', shell: '/bin/bash', groups: ['root'], gecos: 'root' },
+      debian: { uid: 1000, gid: 1000, pass: 'debian', home: '/home/debian', shell: '/bin/bash', groups: ['debian', 'adm', 'cdrom', 'floppy', 'sudo', 'audio', 'dip', 'video', 'plugdev', 'netdev'], gecos: 'Debian User,,,' }
+    };
+    services = {
+      'systemd-journald.service': { active: true, enabled: true, desc: 'Journal Service', pid: 241 },
+      'systemd-udevd.service': { active: true, enabled: true, desc: 'Rule-based Manager for Device Events and Files', pid: 274 },
+      'systemd-timesyncd.service': { active: true, enabled: true, desc: 'Network Time Synchronization', pid: 412 },
+      'systemd-logind.service': { active: true, enabled: true, desc: 'User Login Management', pid: 512 },
+      'dbus.service': { active: true, enabled: true, desc: 'D-Bus System Message Bus', pid: 518 },
+      'networking.service': { active: true, enabled: true, desc: 'Raise network interfaces', pid: 530 },
+      'cron.service': { active: true, enabled: true, desc: 'Regular background program processing daemon', pid: 561 },
+      'ssh.service': { active: true, enabled: true, desc: 'OpenBSD Secure Shell server', pid: 584 },
+      'getty@tty1.service': { active: true, enabled: true, desc: 'Getty on tty1', pid: 610 },
+      'getty@tty2.service': { active: true, enabled: true, desc: 'Getty on tty2', pid: 611 },
+      'rsyslog.service': { active: true, enabled: true, desc: 'System Logging Service', pid: 545 },
+      'nginx.service': { active: false, enabled: false, desc: 'A high performance web server and a reverse proxy server', pid: 0 }
+    };
+    packages = {
+      'base-files': { ver: '12.4+deb12u15', installed: true, size: '215 kB', desc: 'Debian base system miscellaneous files' },
+      'bash': { ver: '5.2.15-2+b7', installed: true, size: '1,490 kB', desc: 'GNU Bourne Again SHell' },
+      'coreutils': { ver: '9.1-1', installed: true, size: '2,870 kB', desc: 'GNU core utilities' },
+      'apt': { ver: '2.6.1', installed: true, size: '1,390 kB', desc: 'commandline package manager' },
+      'dpkg': { ver: '1.21.22', installed: true, size: '1,540 kB', desc: 'Debian package management system' },
+      'systemd': { ver: '252.39-1~deb12u1', installed: true, size: '3,030 kB', desc: 'system and service manager' },
+      'linux-image-6.1.0-55-amd64': { ver: '6.1.192-1', installed: true, size: '71.2 MB', desc: 'Linux 6.1 for 64-bit PCs' },
+      'nano': { ver: '7.2-1+deb12u1', installed: true, size: '689 kB', desc: 'small, friendly text editor inspired by Pico' },
+      'openssh-server': { ver: '1:9.2p1-2+deb12u7', installed: true, size: '456 kB', desc: 'secure shell (SSH) server' },
+      'sudo': { ver: '1.9.13p3-1+deb12u2', installed: true, size: '1,860 kB', desc: 'Provide limited super user privileges to specific users' },
+      'iproute2': { ver: '6.1.0-3', installed: true, size: '1,030 kB', desc: 'networking and traffic control tools' },
+      'iputils-ping': { ver: '3:20221126-1+deb12u1', installed: true, size: '47.2 kB', desc: 'Tools to test the reachability of network hosts' },
+      'procps': { ver: '2:4.0.2-3', installed: true, size: '708 kB', desc: '/proc file system utilities' },
+      'util-linux': { ver: '2.38.1-5+deb12u3', installed: true, size: '3,330 kB', desc: 'miscellaneous system utilities' },
+      'findutils': { ver: '4.9.0-4', installed: true, size: '1,690 kB', desc: 'utilities for finding files--find, xargs' },
+      'dash': { ver: '0.5.12-2', installed: true, size: '212 kB', desc: 'POSIX-compliant shell' },
+      'hostname': { ver: '3.23+nmu1', installed: true, size: '55.4 kB', desc: 'utility to set/show the host name or domain name' },
+      'debianutils': { ver: '5.7-0.5~deb12u1', installed: true, size: '106 kB', desc: 'Miscellaneous utilities specific to Debian' },
+      'passwd': { ver: '1:4.13+dfsg1-1+b1', installed: true, size: '1,240 kB', desc: 'change and administer password and group data' },
+      'adduser': { ver: '3.134', installed: true, size: '237 kB', desc: 'add and remove users and groups' },
+      'lsb-release': { ver: '12.0-1', installed: true, size: '7,212 B', desc: 'Linux Standard Base version reporting utility' },
+      'man-db': { ver: '2.11.2-2', installed: true, size: '1,390 kB', desc: 'tools for reading manual pages' },
+      'less': { ver: '590-2.1~deb12u2', installed: true, size: '132 kB', desc: 'pager program similar to more' },
+      'ncurses-bin': { ver: '6.4-4', installed: true, size: '408 kB', desc: 'terminal-related programs and man pages' },
+      'kbd': { ver: '2.5.1-1+b1', installed: true, size: '848 kB', desc: 'Linux console font and keytable utilities' },
+      'kmod': { ver: '30+20221128-1', installed: true, size: '255 kB', desc: 'tools for managing Linux kernel modules' },
+      'pciutils': { ver: '1:3.9.0-4', installed: true, size: '106 kB', desc: 'PCI utilities' },
+      'usbutils': { ver: '1:014-1+b1', installed: true, size: '123 kB', desc: 'Linux USB utilities' },
+      'bsdextrautils': { ver: '2.38.1-5+deb12u3', installed: true, size: '96.0 kB', desc: 'extra utilities from 4.4BSD-Lite' },
+      'bc': { ver: '1.07.1-3', installed: true, size: '117 kB', desc: 'GNU bc arbitrary precision calculator language' },
+      'bind9-dnsutils': { ver: '1:9.18.33-1~deb12u2', installed: true, size: '392 kB', desc: 'Clients provided with BIND 9' },
+      'file': { ver: '1:5.44-3', installed: true, size: '42.4 kB', desc: 'Recognize the type of data in a file using magic numbers' },
+      'openssh-client': { ver: '1:9.2p1-2+deb12u7', installed: true, size: '991 kB', desc: 'secure shell (SSH) client, for secure access to remote machines' },
+      'grep': { ver: '3.8-5', installed: true, size: '417 kB', desc: 'GNU grep, egrep and fgrep' },
+      'sed': { ver: '4.9-1', installed: true, size: '329 kB', desc: 'GNU stream editor for filtering/transforming text' },
+      'python3': { ver: '3.11.2-1+b1', installed: true, size: '26.3 kB', desc: 'interactive high-level object-oriented language' },
+      'neofetch': { ver: '7.1.0-4', installed: false, size: '80.1 kB', desc: 'Shows Linux System Information with Distribution Logo' },
+      'htop': { ver: '3.2.2-2', installed: false, size: '150 kB', desc: 'interactive processes viewer' },
+      'curl': { ver: '7.88.1-10+deb12u12', installed: true, size: '315 kB', desc: 'command line tool for transferring data with URL syntax' },
+      'wget': { ver: '1.21.3-1+deb12u1', installed: true, size: '974 kB', desc: 'retrieves files from the web' },
+      'tree': { ver: '2.1.0-1', installed: false, size: '51.4 kB', desc: 'displays an indented directory tree, in color' },
+      'cowsay': { ver: '3.03+dfsg2-8', installed: false, size: '20.4 kB', desc: 'configurable talking cow' },
+      'sl': { ver: '5.02-1', installed: false, size: '12.6 kB', desc: 'Correct you if you type sl by mistake' },
+      'git': { ver: '1:2.39.5-0+deb12u2', installed: false, size: '7,250 kB', desc: 'fast, scalable, distributed revision control system' },
+      'vim': { ver: '2:9.0.1378-2+deb12u2', installed: false, size: '1,560 kB', desc: 'Vi IMproved - enhanced vi editor' },
+      'tmux': { ver: '3.3a-3', installed: false, size: '454 kB', desc: 'terminal multiplexer' },
+      'nginx': { ver: '1.22.1-9+deb12u2', installed: false, size: '601 kB', desc: 'small, powerful, scalable web/proxy server' },
+      'net-tools': { ver: '2.10-0.1+deb12u1', installed: false, size: '240 kB', desc: 'NET-3 networking toolkit' },
+      'fortune-mod': { ver: '1:1.99.1-7.3', installed: false, size: '41.2 kB', desc: 'provides fortune cookies on demand' },
+      'fastfetch': { ver: '2.35.0-1', installed: false, size: '482 kB', desc: 'neofetch-like tool written in C' }
+    };
+    aptUpdated = false;
+    lastLogins = { debian: new Date(Date.now() - 86400 * 1000 * 2).toUTCString().replace('GMT', 'UTC'), root: null };
+    fs = buildInitialFS();
+    sudoTimestamps = {};
+    systemBootedAt = Date.now();
+  }
+
+  function createVT(num) {
+    return {
+      num,
+      lines: [], // array of HTML strings (ANSI-rendered safe escaped text)
+      mode: 'login', // 'login' | 'password' | 'shell' | 'sudo_pass' | 'su_pass' | 'search' | 'python'
+      user: null,
+      cwd: '/',
+      env: {
+        TERM: 'linux',
+        LANG: 'C.UTF-8',
+        PATH: '/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games',
+        SHELL: '/bin/bash',
+        HOME: '/home/debian',
+        USER: ''
+      },
+      aliases: { ll: 'ls -alF', la: 'ls -A', l: 'ls -CF' },
+      history: [],
+      histIdx: -1,
+      input: '',
+      cursorPos: 0,
+      lastExit: 0,
+      loginUser: '',
+      loginAttempts: 0,
+      loginBannerShown: false,
+      pendingCmd: null,
+      searchQuery: '',
+      pyVars: {},
+      forceColor: false
+    };
+  }
+
+  function initAllVTs() {
+    vts = {};
+    for (let i = 1; i <= 6; i++) {
+      vts[i] = createVT(i);
+    }
+    activeVT = 1;
+  }
+
+  function getVT() {
+    return vts[activeVT];
+  }
+
+  function saveStateToStorage() {
+    try {
+      const payload = { settings, hostname, aptUpdated, packages };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function loadSettingsFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data.settings) Object.assign(settings, data.settings);
+    } catch (_) {}
+  }
+
+  /* =====================================================================
+     4. PATH & VFS HELPERS
+  ===================================================================== */
+  function normalizePath(path, cwd = '/') {
+    if (!path) return cwd;
+    let p = path.startsWith('/') ? path : (cwd === '/' ? '/' + path : cwd + '/' + path);
+    const parts = p.split('/');
+    const stack = [];
+    for (const part of parts) {
+      if (!part || part === '.') continue;
+      if (part === '..') stack.pop();
+      else stack.push(part);
+    }
+    return '/' + stack.join('/');
+  }
+
+  function resolvePath(path, vt) {
+    if (!path) return vt.cwd;
+    if (path === '~') return vt.env.HOME;
+    if (path.startsWith('~/')) return normalizePath(vt.env.HOME + path.slice(1), '/');
+    return normalizePath(path, vt.cwd);
+  }
+
+  function getDynamicProcFile(path) {
+    const upSec = Math.max(1, Math.floor((Date.now() - systemBootedAt) / 1000));
+    if (path === '/proc/version') {
+      return `Linux version ${KERNEL_RELEASE} (debian-kernel@lists.debian.org) (gcc-12 (Debian 12.2.0-14+deb12u1) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) ${KERNEL_VERSION}\n`;
+    }
+    if (path === '/proc/uptime') {
+      return `${upSec}.42 ${(upSec * 1.93).toFixed(2)}\n`;
+    }
+    if (path === '/proc/loadavg') {
+      const l1 = (0.04 + Math.random() * 0.08).toFixed(2);
+      const l5 = (0.06 + Math.random() * 0.05).toFixed(2);
+      return `${l1} ${l5} 0.05 1/142 ${812 + Math.floor(Math.random() * 20)}\n`;
+    }
+    if (path === '/proc/cmdline') {
+      return `BOOT_IMAGE=/boot/vmlinuz-${KERNEL_RELEASE} root=UUID=8f3c1e74-2a19-4b5e-9d0c-41e6b8a2f701 ro quiet\n`;
+    }
+    if (path === '/proc/cpuinfo') {
+      return `processor\t: 0
+vendor_id\t: GenuineIntel
+cpu family\t: 6
+model\t\t: 158
+model name\t: Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz
+stepping\t: 10
+cpu MHz\t\t: 1800.000
+cache size\t: 6144 KB
+cpu cores\t: 2
+flags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx lm aes avx avx2
+
+processor\t: 1
+vendor_id\t: GenuineIntel
+cpu family\t: 6
+model\t\t: 158
+model name\t: Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz
+stepping\t: 10
+cpu MHz\t\t: 1800.000
+cache size\t: 6144 KB
+cpu cores\t: 2
+`;
+    }
+    if (path === '/proc/meminfo') {
+      return `MemTotal:        4012840 kB
+MemFree:         2948120 kB
+MemAvailable:    3418560 kB
+Buffers:           64120 kB
+Cached:           492816 kB
+SwapTotal:       2097148 kB
+SwapFree:        2097148 kB
+`;
+    }
+    if (path === '/proc/mounts') {
+      return `/dev/sda2 / ext4 rw,relatime,errors=remount-ro 0 0
+proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,noexec,relatime,size=401284k 0 0
+/dev/sda1 /boot/efi vfat rw,relatime,fmask=0077,dmask=0077 0 0
+`;
+    }
+    if (path === '/proc/filesystems') {
+      return `nodev\tsysfs\nnodev\tproc\nnodev\ttmpfs\nnodev\tdevpts\n\text4\n\tvfat\n`;
+    }
+    return null;
+  }
+
+  function getNode(absPath, followSymlinks = true, depth = 0) {
+    if (depth > 8) return null;
+    const p = normalizePath(absPath, '/');
+    if (p.startsWith('/proc/')) {
+      const dyn = getDynamicProcFile(p);
+      if (dyn !== null) return makeNode('f', dyn, { u: 'root', g: 'root', m: 0o444 });
+    }
+    if (p === '/') return fs;
+    const parts = p.split('/').filter(Boolean);
+    let cur = fs;
+    for (let i = 0; i < parts.length; i++) {
+      if (!cur || cur.t !== 'd') return null;
+      cur = cur.c[parts[i]];
+      if (!cur) return null;
+      if (cur.t === 'l' && (followSymlinks || i < parts.length - 1)) {
+        const parent = '/' + parts.slice(0, i).join('/');
+        const target = normalizePath(cur.c, parent);
+        const rest = parts.slice(i + 1).join('/');
+        return getNode(rest ? target + '/' + rest : target, followSymlinks, depth + 1);
+      }
+    }
+    return cur;
+  }
+
+  function getParentAndName(absPath) {
+    const p = normalizePath(absPath, '/');
+    const idx = p.lastIndexOf('/');
+    const parent = idx === 0 ? '/' : p.slice(0, idx);
+    const name = p.slice(idx + 1);
+    return { parent, name, path: p };
+  }
+
+  function canRead(node, user) {
+    if (!node) return false;
+    if (user === 'root') return true;
+    const uObj = users[user];
+    if (node.u === user) return (node.m & 0o400) !== 0;
+    if (uObj && uObj.groups.includes(node.g)) return (node.m & 0o040) !== 0;
+    return (node.m & 0o004) !== 0;
+  }
+
+  function canWrite(node, user) {
+    if (!node) return false;
+    if (user === 'root') return true;
+    const uObj = users[user];
+    if (node.u === user) return (node.m & 0o200) !== 0;
+    if (uObj && uObj.groups.includes(node.g)) return (node.m & 0o020) !== 0;
+    return (node.m & 0o002) !== 0;
+  }
+
+  // root may execute a file if ANY execute bit is set; everyone else needs the matching class bit
+  function canExec(node, user) {
+    if (!node) return false;
+    if (user === 'root') return (node.m & 0o111) !== 0;
+    const uObj = users[user];
+    if (node.u === user) return (node.m & 0o100) !== 0;
+    if (uObj && uObj.groups.includes(node.g)) return (node.m & 0o010) !== 0;
+    return (node.m & 0o001) !== 0;
+  }
+
+  function nodeSize(node) {
+    if (node.t === 'd') return 4096;
+    if (node.sz) return node.sz;
+    return String(node.c).length;
+  }
+
+  function formatMode(node) {
+    const typeChar = node.t === 'd' ? 'd' : node.t === 'l' ? 'l' : '-';
+    const bits = [0o400, 0o200, 0o100, 0o040, 0o020, 0o010, 0o004, 0o002, 0o001];
+    const chars = ['r', 'w', 'x', 'r', 'w', 'x', 'r', 'w', 'x'];
+    let s = typeChar;
+    for (let i = 0; i < 9; i++) {
+      s += (node.m & bits[i]) ? chars[i] : '-';
+    }
+    if (node.m & 0o4000) {
+      s = s.slice(0, 3) + (s[3] === 'x' ? 's' : 'S') + s.slice(4);
+    }
+    if (node.m & 0o1000) {
+      s = s.slice(0, 9) + (s[9] === 'x' ? 't' : 'T');
+    }
+    return s;
+  }
+
+  function formatMtime(ts) {
+    const d = new Date(ts);
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const mo = months[d.getMonth()];
+    const day = String(d.getDate()).padStart(2, ' ');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${mo} ${day} ${hh}:${mm}`;
+  }
+
+  function writeFile(absPath, content, user, append = false) {
+    const { parent, name } = getParentAndName(absPath);
+    const pNode = getNode(parent);
+    if (!pNode || pNode.t !== 'd') return { err: `No such file or directory` };
+    const existing = pNode.c[name];
+    if (existing) {
+      if (existing.t === 'd') return { err: `Is a directory` };
+      if (!canWrite(existing, user)) return { err: `Permission denied` };
+      existing.c = append ? existing.c + content : content;
+      existing.mt = Date.now();
+      return { ok: true };
+    }
+    if (!canWrite(pNode, user)) return { err: `Permission denied` };
+    const uObj = users[user];
+    pNode.c[name] = makeNode('f', content, { u: user, g: uObj ? user : 'root', m: 0o644 });
+    return { ok: true };
+  }
+
+  /* =====================================================================
+     5. ANSI SGR -> SAFE HTML RENDERER
+  ===================================================================== */
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function ansiToHtml(str) {
+    const regex = /\x1b\[([0-9;]*)m/g;
+    let out = '';
+    let last = 0;
+    let state = { fg: null, bg: null, bold: false, dim: false, ul: false, rev: false };
+    let openSpan = false;
+
+    const closeSpan = () => {
+      if (openSpan) { out += '</span>'; openSpan = false; }
+    };
+    const applySpan = () => {
+      closeSpan();
+      const cls = [];
+      let fg = state.fg;
+      if (state.bold && fg !== null && fg < 8) fg += 8;
+      if (fg !== null) cls.push('fg-' + fg);
+      if (state.bg !== null) cls.push('bg-' + state.bg);
+      if (state.bold) cls.push('a-bold');
+      if (state.dim) cls.push('a-dim');
+      if (state.ul) cls.push('a-ul');
+      if (state.rev) cls.push('a-rev');
+      if (cls.length) {
+        out += `<span class="${cls.join(' ')}">`;
+        openSpan = true;
+      }
+    };
+
+    let m;
+    while ((m = regex.exec(str)) !== null) {
+      out += escapeHtml(str.slice(last, m.index));
+      const codes = m[1] === '' ? [0] : m[1].split(';').map(Number);
+      for (const c of codes) {
+        if (c === 0) state = { fg: null, bg: null, bold: false, dim: false, ul: false, rev: false };
+        else if (c === 1) state.bold = true;
+        else if (c === 2) state.dim = true;
+        else if (c === 4) state.ul = true;
+        else if (c === 7) state.rev = true;
+        else if (c === 22) { state.bold = false; state.dim = false; }
+        else if (c === 24) state.ul = false;
+        else if (c === 27) state.rev = false;
+        else if (c >= 30 && c <= 37) state.fg = c - 30;
+        else if (c === 39) state.fg = null;
+        else if (c >= 40 && c <= 47) state.bg = c - 40;
+        else if (c === 49) state.bg = null;
+        else if (c >= 90 && c <= 97) state.fg = c - 90 + 8;
+        else if (c >= 100 && c <= 107) state.bg = c - 100 + 8;
+      }
+      applySpan();
+      last = regex.lastIndex;
+    }
+    out += escapeHtml(str.slice(last));
+    closeSpan();
+    return out;
+  }
+
+  /* =====================================================================
+     6. PC SPEAKER BELL & TOAST
+  ===================================================================== */
+  function beep() {
+    if (!settings.bell) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = 800;
+      gain.gain.value = 0.03;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.06);
+    } catch (_) {}
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('hud-toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  /* =====================================================================
+     7. TERMINAL RENDERING & PROMPT
+  ===================================================================== */
+  const termEl = document.getElementById('terminal');
+  const overlayEl = document.getElementById('overlay-screen');
+  const hiddenInput = document.getElementById('hidden-input');
+  const wrapperEl = document.getElementById('console-wrapper');
+
+  function println(text = '', vt = getVT()) {
+    const split = String(text).split('\n');
+    for (const line of split) {
+      vt.lines.push(ansiToHtml(line));
+    }
+    if (vt.lines.length > 1200) {
+      vt.lines = vt.lines.slice(vt.lines.length - 1200);
+    }
+  }
+
+  function printRawHtml(html, vt = getVT()) {
+    vt.lines.push(html);
+    if (vt.lines.length > 1200) {
+      vt.lines = vt.lines.slice(vt.lines.length - 1200);
+    }
+  }
+
+  function getPromptRaw(vt) {
+    if (vt.mode === 'dead_tty') return '';
+    if (vt.mode === 'login') return `${hostname} login: `;
+    if (vt.mode === 'password') return 'Password: ';
+    if (vt.mode === 'sudo_pass') return `[sudo] password for ${vt.user}: `;
+    if (vt.mode === 'su_pass') return 'Password: ';
+    if (vt.mode === 'python') return '>>> ';
+    if (vt.mode === 'search') return `(reverse-i-search)\`${vt.searchQuery}': `;
+    const home = vt.env.HOME;
+    let displayDir = vt.cwd;
+    if (displayDir === home) displayDir = '~';
+    else if (displayDir.startsWith(home + '/')) displayDir = '~' + displayDir.slice(home.length);
+    const sym = vt.user === 'root' ? '#' : '$';
+    if (settings.colorPrompt || vt.forceColor) {
+      const uc = vt.user === 'root' ? '\x1b[01;31m' : '\x1b[01;32m';
+      return `${uc}${vt.user}@${hostname}\x1b[00m:\x1b[01;34m${displayDir}\x1b[00m${sym} `;
+    }
+    return `${vt.user}@${hostname}:${displayDir}${sym} `;
+  }
+
+  function render() {
+    if (powerState === 'grub' || powerState === 'poweroff' || activeOverlay) {
+      return;
+    }
+    const vt = getVT();
+    let html = vt.lines.join('\n');
+    if (vt.lines.length > 0) html += '\n';
+
+    if (powerState === 'running') {
+      const promptHtml = ansiToHtml(getPromptRaw(vt));
+      const hideChars = (vt.mode === 'password' || vt.mode === 'sudo_pass' || vt.mode === 'su_pass');
+      let lineHtml = '';
+      if (hideChars) {
+        lineHtml = '<span class="vt-cursor">&nbsp;</span>';
+      } else {
+        let displayInput = vt.input;
+        let pos = vt.cursorPos;
+        if (vt.mode === 'search') {
+          const match = findHistoryMatch(vt, vt.searchQuery);
+          displayInput = match || '';
+          pos = displayInput.length;
+        }
+        const before = escapeHtml(displayInput.slice(0, pos));
+        const curChar = pos < displayInput.length ? escapeHtml(displayInput[pos]) : '&nbsp;';
+        const after = escapeHtml(displayInput.slice(pos + 1));
+        const hasCharCls = pos < displayInput.length ? ' has-char' : '';
+        lineHtml = `${before}<span class="vt-cursor${hasCharCls}">${curChar}</span>${after}`;
+      }
+      html += promptHtml + lineHtml;
+    } else if (powerState === 'booting') {
+      html += '<span class="vt-cursor">&nbsp;</span>';
+    }
+
+    termEl.innerHTML = html;
+    termEl.scrollTop = termEl.scrollHeight;
+    updateHudLabel();
+  }
+
+  function showLoginBanner(vt) {
+    if (vt.loginBannerShown) return;
+    vt.loginBannerShown = true;
+    vt.lines = [];
+    // If /sbin and /bin were wiped, systemd cannot execute agetty to spawn a new login prompt
+    if (gettyBroken()) {
+      vt.mode = 'dead_tty';
+      println(`Failed to execute /sbin/agetty: No such file or directory`, vt);
+      println(`Failed to start getty@tty${vt.num}.service - Getty on tty${vt.num}.`, vt);
+      println('', vt);
+      return;
+    }
+    const issueNode = getNode('/etc/issue');
+    if (issueNode && issueNode.t === 'f') {
+      const issue = issueNode.c.replace('\\n', hostname).replace('\\l', 'tty' + vt.num).trimEnd();
+      println(issue, vt);
+      println('', vt);
+    }
+  }
+
+  function updateHudLabel() {
+    const toggle = document.getElementById('hud-toggle');
+    toggle.textContent = `TTY${activeVT} · HUD`;
+    const grid = document.getElementById('hud-vt-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    for (let i = 1; i <= 6; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hud-btn' + (i === activeVT ? ' active' : '');
+      b.textContent = `F${i}`;
+      b.title = `tty${i}${vts[i].user ? ' (' + vts[i].user + ')' : ' (login)'}`;
+      b.addEventListener('click', () => {
+        switchVT(i);
+        focusInput();
+      });
+      grid.appendChild(b);
+    }
+  }
+
+  function switchVT(n) {
+    if (n < 1 || n > 6 || powerState !== 'running') return;
+    if (activeOverlay) closeOverlay();
+    activeVT = n;
+    const vt = getVT();
+    if (!vt.user && !vt.loginBannerShown) showLoginBanner(vt);
+    render();
+    showToast(`tty${n}${vt.user ? ' — ' + vt.user : ' — login'}`);
+  }
+
+  /* =====================================================================
+     8. BOOT SEQUENCE (GRUB 2.06 -> Kernel 6.1 -> systemd -> agetty)
+  ===================================================================== */
+  function clearBootTimers() {
+    bootTimers.forEach(t => clearTimeout(t));
+    bootTimers = [];
+  }
+
+  function startGrubRescue() {
+    clearBootTimers();
+    powerState = 'grub';
+    const rLines = [
+      "error: file '/boot/grub/i386-pc/normal.mod' not found.",
+      "Entering rescue mode..."
+    ];
+    let rInput = '';
+    const renderRescue = () => {
+      overlayEl.classList.add('active');
+      overlayEl.innerHTML = `<div style="width:100%;height:100%;background:#000;color:#aaa;padding:10px 12px;font-family:inherit;font-size:var(--font-size);line-height:var(--line-height);white-space:pre-wrap;overflow-y:auto;">${rLines.map(escapeHtml).join('\n')}\ngrub rescue&gt; ${escapeHtml(rInput)}<span class="vt-cursor">&nbsp;</span></div>`;
+    };
+    renderRescue();
+    activeOverlay = {
+      type: 'grub-rescue',
+      onKey: (e) => {
+        if (e.key === 'Enter') {
+          const cmd = rInput.trim();
+          rLines.push(`grub rescue> ${rInput}`);
+          rInput = '';
+          if (cmd === 'ls') {
+            rLines.push('(hd0) (hd0,msdos2) (hd0,msdos1)');
+          } else if (cmd === 'set') {
+            rLines.push('cmdpath=(hd0)', 'prefix=(hd0,msdos2)/boot/grub', 'root=hd0,msdos2');
+          } else if (cmd.startsWith('insmod')) {
+            rLines.push("error: file '/boot/grub/i386-pc/normal.mod' not found.");
+          } else if (cmd === 'boot') {
+            rLines.push('error: you need to load the kernel first.');
+          } else if (cmd === 'normal') {
+            rLines.push("error: symbol `grub_term_highlight_color' not found.");
+          } else if (cmd === 'reboot') {
+            startGrubBoot();
+            return;
+          } else if (cmd === 'help') {
+            rLines.push('Available rescue commands: ls, set, insmod, boot, normal, reboot (Use HUD -> Reset VM to reinstall)');
+          } else if (cmd) {
+            rLines.push(`Unknown command '${cmd}'.`);
+          }
+          renderRescue();
+        } else if (e.key === 'Backspace') {
+          rInput = rInput.slice(0, -1);
+          renderRescue();
+        } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey) {
+          rInput += e.key;
+          renderRescue();
+        }
+      }
+    };
+  }
+
+  function startGrubBoot() {
+    clearBootTimers();
+    closeOverlay();
+    if (!getNode('/boot/grub/grub.cfg')) {
+      startGrubRescue();
+      return;
+    }
+    powerState = 'grub';
+    let selected = 0;
+    let countdown = 3;
+    const items = [
+      'Debian GNU/Linux',
+      'Advanced options for Debian GNU/Linux'
+    ];
+
+    const renderGrub = () => {
+      overlayEl.classList.add('active');
+      overlayEl.innerHTML = `
+        <div class="grub-screen">
+          <div>
+            <div class="grub-title">GNU GRUB  version 2.06-13+deb12u1</div>
+            <div class="grub-box">
+              ${items.map((it, idx) => `<div class="grub-item${idx === selected ? ' selected' : ''}">${idx === selected ? '*' : ' '}${it}</div>`).join('')}
+            </div>
+            <div class="grub-help">
+              Use the ↑ and ↓ keys to select which entry is highlighted.<br>
+              Press enter to boot the selected OS, \`e' to edit the commands before booting or \`c' for a command-line.
+              <div style="margin-top:10px;">The highlighted entry will be executed automatically in ${countdown}s.</div>
+            </div>
+          </div>
+          <div style="font-size:0.85em;color:#777;">Press Enter to boot immediately</div>
+        </div>
+      `;
+    };
+
+    renderGrub();
+    const tick = setInterval(() => {
+      countdown--;
+      if (countdown <= 0) {
+        clearInterval(tick);
+        startKernelBoot();
+      } else {
+        renderGrub();
+      }
+    }, 1000);
+    bootTimers.push(tick);
+
+    activeOverlay = {
+      type: 'grub',
+      onKey: (e) => {
+        if (e.key === 'ArrowUp') { selected = Math.max(0, selected - 1); renderGrub(); }
+        else if (e.key === 'ArrowDown') { selected = Math.min(items.length - 1, selected + 1); renderGrub(); }
+        else if (e.key === 'Enter' || e.key === ' ') {
+          clearInterval(tick);
+          startKernelBoot();
+        }
+      }
+    };
+  }
+
+  function startKernelBoot() {
+    clearBootTimers();
+    activeOverlay = null;
+    overlayEl.classList.remove('active');
+    overlayEl.innerHTML = '';
+    powerState = 'booting';
+    systemBootedAt = Date.now();
+    const vt1 = vts[1];
+    vt1.lines = [];
+    activeVT = 1;
+
+    const ok = (msg) => `[\x1b[01;32m  OK  \x1b[0m] ${msg}`;
+    const bootLines = [
+      'Loading Linux 6.1.0-55-amd64 ...',
+      'Loading initial ramdisk ...',
+      '[    0.000000] Linux version 6.1.0-55-amd64 (debian-kernel@lists.debian.org) #1 SMP PREEMPT_DYNAMIC Debian 6.1.192-1',
+      '[    0.214891] ACPI: PM-Timer IO Port: 0x1808',
+      '[    0.583104] systemd[1]: Inserted module \'autofs4\'',
+      '[    0.619422] systemd[1]: systemd 252.39-1~deb12u1 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR)',
+      '[    0.621008] systemd[1]: Detected architecture x86-64.',
+      '[    0.625119] systemd[1]: Hostname set to <debian>.',
+      ok('Reached target local-fs-pre.target - Preparation for Local File Systems.'),
+      ok('Reached target swap.target - Swaps.'),
+      ok('Started systemd-journald.service - Journal Service.'),
+      ok('Started systemd-udevd.service - Rule-based Manager for Device Events and Files.'),
+      ok('Mounted /boot/efi - /dev/sda1.'),
+      ok('Reached target local-fs.target - Local File Systems.'),
+      ok('Started systemd-timesyncd.service - Network Time Synchronization.'),
+      ok('Reached target network.target - Network.'),
+      ok('Started dbus.service - D-Bus System Message Bus.'),
+      ok('Started systemd-logind.service - User Login Management.'),
+      ok('Started cron.service - Regular background program processing daemon.'),
+      ok('Started rsyslog.service - System Logging Service.'),
+      ok('Started ssh.service - OpenBSD Secure Shell server.'),
+      ok('Started getty@tty1.service - Getty on tty1.'),
+      ok('Reached target multi-user.target - Multi-User System.'),
+      ok('Reached target graphical.target - Graphical Interface.')
+    ];
+
+    let idx = 0;
+    const step = () => {
+      if (powerState !== 'booting') return;
+      if (idx < bootLines.length) {
+        println(bootLines[idx], vt1);
+        idx++;
+        render();
+        const delay = idx < 3 ? 190 : 75;
+        bootTimers.push(setTimeout(step, delay));
+      } else {
+        finishBootToLogin();
+      }
+    };
+    step();
+  }
+
+  function finishBootToLogin() {
+    clearBootTimers();
+    activeOverlay = null;
+    overlayEl.classList.remove('active');
+    overlayEl.innerHTML = '';
+    powerState = 'running';
+    for (let i = 1; i <= 6; i++) {
+      vts[i].loginBannerShown = false;
+      vts[i].user = null;
+      vts[i].mode = 'login';
+      vts[i].input = '';
+      vts[i].cursorPos = 0;
+      vts[i].lines = [];
+    }
+    showLoginBanner(vts[1]);
+    render();
+    focusInput();
+  }
+
+  function triggerPoweroff() {
+    clearBootTimers();
+    closeOverlay();
+    powerState = 'poweroff';
+    overlayEl.classList.add('active');
+    overlayEl.innerHTML = `
+      <div class="poweroff-screen">
+        <div>System halted.</div>
+        <button type="button" class="poweroff-btn" id="btn-power-on">Power On</button>
+      </div>
+    `;
+    document.getElementById('btn-power-on').addEventListener('click', () => startGrubBoot());
+  }
+
+  /* =====================================================================
+     9. FULLSCREEN OVERLAYS: NANO, LESS, TOP
+  ===================================================================== */
+  function closeOverlay() {
+    if (activeOverlay && activeOverlay.cleanup) activeOverlay.cleanup();
+    activeOverlay = null;
+    overlayEl.classList.remove('active');
+    overlayEl.innerHTML = '';
+    render();
+    focusInput();
+  }
+
+  function openNano(absPath, vt) {
+    const existing = getNode(absPath);
+    if (existing && existing.t === 'd') {
+      println(`Error: ${absPath} is a directory`, vt);
+      return;
+    }
+    const content = existing ? existing.c : '';
+    // Remember who opened the editor (e.g. root via sudo), since vt.user is restored right after nano launches
+    const editUser = vt.user;
+    const fileNameDisplay = absPath.startsWith(vt.env.HOME + '/') ? absPath.slice(vt.env.HOME.length + 1) : absPath;
+    let modified = false;
+    let promptMode = null; // 'save' | 'exit'
+
+    overlayEl.classList.add('active');
+    overlayEl.innerHTML = `
+      <div class="nano-wrap">
+        <div class="nano-header">
+          <span>  GNU nano 7.2</span>
+          <span id="nano-fname">${escapeHtml(fileNameDisplay)}</span>
+          <span id="nano-mod">        </span>
+        </div>
+        <textarea class="nano-body" id="nano-ta" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="nano-status" id="nano-status">${existing ? `<span class="nano-status-badge">[ Read ${content.split('\n').length} lines ]</span>` : `<span class="nano-status-badge">[ New File ]</span>`}</div>
+        <div class="nano-prompt" id="nano-prompt"><span id="nano-prompt-lbl">File Name to Write: </span><input id="nano-prompt-inp" type="text"></div>
+        <div class="nano-footer">
+          <div class="nano-key"><span>^G</span>Help</div>
+          <div class="nano-key"><span>^O</span>Write Out</div>
+          <div class="nano-key"><span>^W</span>Where Is</div>
+          <div class="nano-key"><span>^K</span>Cut</div>
+          <div class="nano-key"><span>^X</span>Exit</div>
+          <div class="nano-key"><span>^R</span>Read File</div>
+        </div>
+      </div>
+    `;
+    const ta = document.getElementById('nano-ta');
+    const modEl = document.getElementById('nano-mod');
+    const statusEl = document.getElementById('nano-status');
+    const promptEl = document.getElementById('nano-prompt');
+    const promptLbl = document.getElementById('nano-prompt-lbl');
+    const promptInp = document.getElementById('nano-prompt-inp');
+    ta.value = content;
+    ta.focus();
+
+    const setStatus = (msg) => {
+      statusEl.innerHTML = msg ? `<span class="nano-status-badge">${escapeHtml(msg)}</span>` : '';
+    };
+    const updateMod = () => {
+      modEl.textContent = modified ? 'Modified' : '        ';
+    };
+
+    ta.addEventListener('input', () => { modified = true; updateMod(); setStatus(''); });
+
+    const doSave = (targetPath) => {
+      const res = writeFile(normalizePath(targetPath, vt.cwd), ta.value, editUser, false);
+      if (res.err) {
+        setStatus(`[ Error writing ${targetPath}: ${res.err} ]`);
+      } else {
+        absPath = normalizePath(targetPath, vt.cwd);
+        document.getElementById('nano-fname').textContent = absPath;
+        modified = false;
+        updateMod();
+        setStatus(`[ Wrote ${ta.value.split('\n').length} lines ]`);
+      }
+      promptMode = null;
+      promptEl.classList.remove('active');
+      ta.focus();
+    };
+
+    promptInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' || (e.ctrlKey && e.key.toLowerCase() === 'c')) {
+        e.preventDefault();
+        promptMode = null;
+        promptEl.classList.remove('active');
+        setStatus('[ Cancelled ]');
+        ta.focus();
+      } else if (e.key === 'Enter' && promptMode === 'save') {
+        e.preventDefault();
+        doSave(promptInp.value || absPath);
+      }
+    });
+
+    ta.addEventListener('keydown', (e) => {
+      if (promptMode === 'exit') {
+        const k = e.key.toLowerCase();
+        e.preventDefault();
+        if (k === 'y') {
+          doSave(absPath);
+          if (!modified) closeOverlay();
+        } else if (k === 'n') {
+          closeOverlay();
+        } else if (e.ctrlKey && k === 'c') {
+          promptMode = null;
+          setStatus('[ Cancelled ]');
+        }
+        return;
+      }
+      if (e.ctrlKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'x') {
+          e.preventDefault();
+          if (modified) {
+            promptMode = 'exit';
+            setStatus('Save modified buffer? (Y Yes, N No, ^C Cancel)');
+          } else {
+            closeOverlay();
+          }
+        } else if (k === 'o') {
+          e.preventDefault();
+          promptMode = 'save';
+          promptLbl.textContent = 'File Name to Write: ';
+          promptInp.value = absPath;
+          promptEl.classList.add('active');
+          promptInp.focus();
+        } else if (k === 'g') {
+          e.preventDefault();
+          setStatus('Nano Help: ^O Save | ^X Exit | ^C Cancel | Type freely to edit');
+        } else if (k === 'k') {
+          e.preventDefault();
+          const pos = ta.selectionStart;
+          const start = ta.value.lastIndexOf('\n', pos - 1) + 1;
+          let end = ta.value.indexOf('\n', pos);
+          if (end === -1) end = ta.value.length; else end += 1;
+          ta.value = ta.value.slice(0, start) + ta.value.slice(end);
+          ta.setSelectionRange(start, start);
+          modified = true; updateMod();
+        }
+      }
+    });
+
+    activeOverlay = { type: 'nano' };
+  }
+
+  function openLess(text, label = '') {
+    const lines = String(text).split('\n');
+    let topIdx = 0;
+    let searchTerm = '';
+
+    overlayEl.classList.add('active');
+    overlayEl.innerHTML = `
+      <div class="pager-wrap">
+        <div class="pager-body" id="less-body"></div>
+        <div class="pager-bar"><span id="less-left"></span><span>q:quit  j/k/↑/↓:scroll</span></div>
+      </div>
+    `;
+    const bodyEl = document.getElementById('less-body');
+    const leftEl = document.getElementById('less-left');
+
+    const draw = () => {
+      const pageRows = Math.max(10, Math.floor((overlayEl.clientHeight - 28) / (settings.fontSize * 1.25)));
+      topIdx = Math.max(0, Math.min(topIdx, Math.max(0, lines.length - pageRows)));
+      const slice = lines.slice(topIdx, topIdx + pageRows);
+      bodyEl.innerHTML = slice.map(l => {
+        const html = ansiToHtml(l);
+        if (searchTerm) {
+          const esc = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return html.replace(new RegExp(esc, 'gi'), m => `<span class="a-rev">${m}</span>`);
+        }
+        return html;
+      }).join('\n');
+      const pct = lines.length <= pageRows ? 100 : Math.min(100, Math.round(((topIdx + pageRows) / lines.length) * 100));
+      leftEl.textContent = `${label || '(END)'}  lines ${topIdx + 1}-${Math.min(lines.length, topIdx + pageRows)}/${lines.length} (${pct}%)`;
+    };
+    draw();
+
+    activeOverlay = {
+      type: 'less',
+      onKey: (e) => {
+        const k = e.key;
+        if (k === 'q' || k === 'Q' || k === 'Escape') closeOverlay();
+        else if (k === 'ArrowDown' || k === 'j' || k === 'Enter') { topIdx++; draw(); }
+        else if (k === 'ArrowUp' || k === 'k') { topIdx--; draw(); }
+        else if (k === ' ') { topIdx += 18; draw(); }
+        else if (k === 'PageDown') { topIdx += 20; draw(); }
+        else if (k === 'PageUp') { topIdx -= 20; draw(); }
+        else if (k === 'g') { topIdx = 0; draw(); }
+        else if (k === 'G') { topIdx = lines.length; draw(); }
+      }
+    };
+  }
+
+  function openTop() {
+    overlayEl.classList.add('active');
+    overlayEl.innerHTML = `<div class="pager-wrap"><div class="pager-body" id="top-body"></div><div class="pager-bar"><span>top — press q to quit</span><span>refresh: 1.5s</span></div></div>`;
+    const bodyEl = document.getElementById('top-body');
+
+    const draw = () => {
+      const now = new Date();
+      const timeStr = now.toTimeString().slice(0, 8);
+      const upSec = Math.floor((Date.now() - systemBootedAt) / 1000);
+      const upMin = Math.floor(upSec / 60);
+      const l1 = (0.04 + Math.random() * 0.11).toFixed(2);
+      const cpuUs = (0.3 + Math.random() * 1.4).toFixed(1);
+      const cpuSy = (0.1 + Math.random() * 0.7).toFixed(1);
+      const cpuId = (100 - parseFloat(cpuUs) - parseFloat(cpuSy)).toFixed(1);
+      const usedMem = (486.4 + Math.random() * 8).toFixed(1);
+      const availMem = (3334.2 - Math.random() * 8).toFixed(1);
+      const loggedIn = Object.values(vts).filter(v => v.user).length;
+
+      const procs = [
+        [1, 'root', '20', '0', '168240', '11820', '8420', 'S', '0.0', '0.3', '0:01.14', 'systemd'],
+        [241, 'root', '20', '0', '35128', '10244', '9100', 'S', '0.0', '0.3', '0:00.28', 'systemd-journal'],
+        [512, 'root', '20', '0', '16892', '7420', '6612', 'S', '0.0', '0.2', '0:00.12', 'systemd-logind'],
+        [518, 'message+', '20', '0', '8912', '4680', '4120', 'S', '0.0', '0.1', '0:00.09', 'dbus-daemon'],
+        [584, 'root', '20', '0', '15420', '8960', '7820', 'S', '0.0', '0.2', '0:00.05', 'sshd'],
+        [610, 'root', '20', '0', '5620', '2140', '1960', 'S', '0.0', '0.1', '0:00.02', 'agetty'],
+        [712, getVT().user || 'root', '20', '0', '8240', '5020', '3520', 'S', '0.0', '0.1', '0:00.08', 'bash'],
+        [814, getVT().user || 'root', '20', '0', '11240', '4812', '3912', 'R', (0.3 + Math.random() * 0.9).toFixed(1), '0.1', '0:00.14', 'top']
+      ];
+
+      let out = `top - ${timeStr} up ${upMin} min,  ${loggedIn} user${loggedIn === 1 ? '' : 's'},  load average: ${l1}, 0.06, 0.05\n`;
+      out += `Tasks:  ${procs.length + 86} total,   1 running,  ${procs.length + 85} sleeping,   0 stopped,   0 zombie\n`;
+      out += `%Cpu(s):  ${cpuUs} us,  ${cpuSy} sy,  0.0 ni, ${cpuId} id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st\n`;
+      out += `MiB Mem :   3918.8 total,   2879.1 free,    ${usedMem} used,    553.3 buff/cache\n`;
+      out += `MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   ${availMem} avail Mem\n\n`;
+      out += `\x1b[7m  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND           \x1b[0m\n`;
+      for (const p of procs) {
+        out += `${String(p[0]).padStart(5)} ${String(p[1]).padEnd(9)} ${String(p[2]).padStart(2)} ${String(p[3]).padStart(3)} ${String(p[4]).padStart(7)} ${String(p[5]).padStart(6)} ${String(p[6]).padStart(6)} ${p[7]} ${String(p[8]).padStart(5)} ${String(p[9]).padStart(5)} ${String(p[10]).padStart(9)} ${p[11]}\n`;
+      }
+      bodyEl.innerHTML = ansiToHtml(out);
+    };
+    draw();
+    const timer = setInterval(draw, 1500);
+    activeOverlay = {
+      type: 'top',
+      cleanup: () => clearInterval(timer),
+      onKey: (e) => {
+        if (e.key === 'q' || e.key === 'Q' || e.key === 'Escape' || (e.ctrlKey && e.key.toLowerCase() === 'c')) {
+          closeOverlay();
+        }
+      }
+    };
+  }
+
+  /* =====================================================================
+     10. MAN PAGES
+  ===================================================================== */
+  const MAN_PAGES = {
+    ls: `LS(1)                    User Commands                   LS(1)\n\nNAME\n       ls - list directory contents\n\nSYNOPSIS\n       ls [OPTION]... [FILE]...\n\nOPTIONS\n       -a     do not ignore entries starting with .\n       -h     with -l, print sizes like 1K 234M 2G etc.\n       -l     use a long listing format\n       -R     list subdirectories recursively\n       -1     list one file per line\n       --color  colorize the output`,
+    apt: `APT(8)                        APT                        APT(8)\n\nNAME\n       apt - command-line interface\n\nSYNOPSIS\n       apt {update | upgrade | install pkg | remove pkg | search term | show pkg | list}\n\nDESCRIPTION\n       apt provides a high-level commandline interface for the package\n       management system on Debian GNU/Linux 12 (bookworm).`,
+    systemctl: `SYSTEMCTL(1)               systemctl               SYSTEMCTL(1)\n\nNAME\n       systemctl - Control the systemd system and service manager\n\nCOMMANDS\n       list-units             List loaded units\n       status UNIT            Show runtime status of a unit\n       start/stop/restart     Manage service state\n       enable/disable         Manage boot enablement\n       reboot / poweroff      Shut down or restart the system`,
+    nano: `NANO(1)                 General Commands                NANO(1)\n\nNAME\n       nano - Nano's ANOther editor, inspired by Pico\n\nSHORTCUTS\n       ^O     Write Out (save file)\n       ^X     Exit nano\n       ^K     Cut current line\n       ^G     Display help`,
+    grep: `GREP(1)                  User Commands                 GREP(1)\n\nNAME\n       grep - print lines that match patterns\n\nOPTIONS\n       -i     ignore case distinctions\n       -n     prefix each line with line number\n       -v     select non-matching lines\n       -r     search directories recursively\n       -c     print count of matching lines`,
+    ip: `IP(8)                        Linux                        IP(8)\n\nNAME\n       ip - show / manipulate routing, network devices, interfaces\n\nSYNOPSIS\n       ip a | ip addr | ip r | ip route | ip link`
+  };
+
+  /* =====================================================================
+     11. SHELL TOKENIZER, EXPANSION & PIPELINE EXECUTION
+  ===================================================================== */
+  function expandVars(str, vt) {
+    return str.replace(/\$\{([A-Za-z_?][A-Za-z0-9_]*)\}|\$([A-Za-z_?][A-Za-z0-9_]*)/g, (_, b, s) => {
+      const name = b || s;
+      if (name === '?') return String(vt.lastExit);
+      if (name === 'PWD') return vt.cwd;
+      if (name === 'USER') return vt.user || '';
+      if (name === 'HOSTNAME') return hostname;
+      if (name === 'UID') return String(users[vt.user]?.uid ?? 1000);
+      return vt.env[name] ?? '';
+    });
+  }
+
+  function expandGlobToken(pat, vt) {
+    if (!pat.includes('*') && !pat.includes('?')) return [pat];
+    const slashIdx = pat.lastIndexOf('/');
+    const dirPart = slashIdx === -1 ? '' : (slashIdx === 0 ? '/' : pat.slice(0, slashIdx + 1));
+    const basePat = slashIdx === -1 ? pat : pat.slice(slashIdx + 1);
+    const dirAbs = dirPart ? resolvePath(dirPart, vt) : vt.cwd;
+    const dirNode = getNode(dirAbs);
+    if (!dirNode || dirNode.t !== 'd' || !canRead(dirNode, vt.user)) return [pat];
+    const re = new RegExp('^' + basePat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+    const showHidden = basePat.startsWith('.');
+    const matches = Object.keys(dirNode.c)
+      .filter(k => (showHidden || !k.startsWith('.')) && re.test(k))
+      .sort()
+      .map(k => (dirPart === '/' ? '/' + k : dirPart + k));
+    return matches.length ? matches : [pat];
+  }
+
+  function tokenize(line, vt) {
+    const tokens = [];
+    let cur = '';
+    let inS = false, inD = false;
+    let hasTok = false;
+    let wasQuoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '\\' && !inS && i + 1 < line.length) {
+        cur += line[++i]; hasTok = true; wasQuoted = true; continue;
+      }
+      if (ch === "'" && !inD) { inS = !inS; hasTok = true; wasQuoted = true; continue; }
+      if (ch === '"' && !inS) { inD = !inD; hasTok = true; wasQuoted = true; continue; }
+      if (!inS && !inD) {
+        if (ch === ' ' || ch === '\t') {
+          if (hasTok) { tokens.push({ val: cur, quoted: wasQuoted }); cur = ''; hasTok = false; wasQuoted = false; }
+          continue;
+        }
+        if ((ch === '>' && line[i + 1] === '>') || (ch === '&' && line[i + 1] === '&') || (ch === '|' && line[i + 1] === '|')) {
+          if (hasTok) { tokens.push({ val: cur, quoted: wasQuoted }); cur = ''; hasTok = false; wasQuoted = false; }
+          tokens.push({ val: ch + line[++i], quoted: true, op: true });
+          continue;
+        }
+        if (ch === '|' || ch === ';' || ch === '>') {
+          if (hasTok) { tokens.push({ val: cur, quoted: wasQuoted }); cur = ''; hasTok = false; wasQuoted = false; }
+          tokens.push({ val: ch, quoted: true, op: true });
+          continue;
+        }
+      }
+      cur += ch;
+      hasTok = true;
+    }
+    if (hasTok) tokens.push({ val: cur, quoted: wasQuoted });
+    const out = [];
+    for (const tok of tokens) {
+      if (tok.op) { out.push(tok.val); continue; }
+      const exp = expandVars(tok.val, vt);
+      if (!tok.quoted && (exp.includes('*') || exp.includes('?'))) {
+        out.push(...expandGlobToken(exp, vt));
+      } else {
+        out.push(exp);
+      }
+    }
+    return out;
+  }
+
+  function runCommandLine(rawLine, vt) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) return;
+
+    const tokens = tokenize(line, vt);
+    if (!tokens.length) return;
+
+    // Split by ;, &&, ||
+    const groups = [];
+    let cur = [];
+    let nextOp = ';';
+    for (const t of tokens) {
+      if (t === ';' || t === '&&' || t === '||') {
+        if (cur.length) groups.push({ tokens: cur, op: nextOp });
+        nextOp = t;
+        cur = [];
+      } else {
+        cur.push(t);
+      }
+    }
+    if (cur.length) groups.push({ tokens: cur, op: nextOp });
+
+    for (const grp of groups) {
+      if (grp.op === '&&' && vt.lastExit !== 0) continue;
+      if (grp.op === '||' && vt.lastExit === 0) continue;
+      execPipeline(grp.tokens, vt);
+    }
+  }
+
+  function execPipeline(tokens, vt) {
+    // Handle output redirection (> or >>) at end
+    let redirFile = null, redirAppend = false;
+    const redirIdx = tokens.findIndex(t => t === '>' || t === '>>');
+    if (redirIdx !== -1) {
+      redirAppend = tokens[redirIdx] === '>>';
+      redirFile = tokens[redirIdx + 1];
+      tokens = tokens.slice(0, redirIdx);
+    }
+
+    // Split by |
+    const stages = [];
+    let cur = [];
+    for (const t of tokens) {
+      if (t === '|') {
+        if (cur.length) stages.push(cur);
+        cur = [];
+      } else cur.push(t);
+    }
+    if (cur.length) stages.push(cur);
+    if (!stages.length) return;
+
+    let stdin = '';
+    let lastOut = '';
+    let lastErr = '';
+    let exitCode = 0;
+
+    for (let i = 0; i < stages.length; i++) {
+      let argv = stages[i];
+      // Expand alias on first token
+      if (vt.aliases[argv[0]]) {
+        const exp = vt.aliases[argv[0]].split(' ');
+        argv = exp.concat(argv.slice(1));
+      }
+      const res = execSingle(argv, stdin, vt, i === stages.length - 1 && !redirFile);
+      if (res.interactive) return; // opened overlay or sudo prompt
+      lastOut = res.out ?? '';
+      lastErr = res.err ?? '';
+      exitCode = res.code ?? 0;
+      stdin = lastOut;
+    }
+
+    vt.lastExit = exitCode;
+    if (lastErr) println(lastErr.replace(/\n$/, ''), vt);
+    if (redirFile) {
+      const target = resolvePath(redirFile, vt);
+      const w = writeFile(target, lastOut + (lastOut && !lastOut.endsWith('\n') ? '\n' : ''), vt.user, redirAppend);
+      if (w.err) {
+        println(`bash: ${redirFile}: ${w.err}`, vt);
+        vt.lastExit = 1;
+      }
+    } else if (lastOut !== '') {
+      println(lastOut.replace(/\n$/, ''), vt);
+    }
+  }
+
+  /* =====================================================================
+     12. BUILTIN & DEBIAN COMMAND IMPLEMENTATIONS
+  ===================================================================== */
+  /* =====================================================================
+     11b. COMMAND LOOKUP (PATH search, bash-style hash table, scripts)
+  ===================================================================== */
+  const SHELL_BUILTINS = new Set([
+    'true', ':', 'false', 'cd', 'pwd', 'echo', 'printf', 'export', 'unset', 'alias', 'unalias',
+    'source', '.', 'history', 'exit', 'logout', 'type', 'help', 'hash', 'command', 'kill'
+  ]);
+  // Builtins with no executable counterpart (so e.g. "sudo cd" fails like on real Debian)
+  const BUILTIN_ONLY = new Set(['cd', 'export', 'unset', 'alias', 'unalias', 'source', '.', 'history', 'exit', 'logout', 'type', 'help', 'hash', 'command', ':']);
+  const IMPL_KEYS = new Set(['ls','cat','cp','mv','rm','mkdir','rmdir','touch','ln','chmod','chown','stat','head','tail','wc','sort','uniq','cut','tr','tee','seq','base64','date','df','du','echo','printf','pwd','true','false','env','printenv','sleep','id','whoami','groups','uname','arch','nproc','tty','who','expr','bash','sh','dash','rbash','dmesg','lsblk','lscpu','last','more','su','ps','top','free','uptime','w','kill','pkill','find','grep','sed','sudo','apt','apt-get','dpkg','systemctl','journalctl','hostnamectl','reboot','poweroff','halt','shutdown','hostname','which','lsb_release','ip','ss','ping','curl','wget','ssh','python3','man','less','nano','clear','reset','chvt','lsmod','lspci','lsusb','cal','bc','dig','nslookup','file','passwd','useradd','adduser','tree','neofetch','fastfetch','netstat','cowsay','sl','agetty']);
+
+  function stubKeyOf(node) {
+    const m = /^\x7fELF[^<]*<sim:([^>]+)>/.exec(typeof node.c === 'string' ? node.c : '');
+    return m ? m[1] : null;
+  }
+
+  function commandKeyFor(abs, node, invokedName) {
+    const stub = stubKeyOf(node);
+    if (!stub) return null;
+    const base = invokedName.split('/').pop();
+    const lnode = getNode(abs, false);
+    // multi-call binaries (reboot -> systemctl, sh -> dash, python3 -> python3.11) behave by invoked name
+    if (lnode && lnode.t === 'l' && IMPL_KEYS.has(base)) return base;
+    return stub;
+  }
+
+  function findInPath(name, vt) {
+    let denied = null;
+    for (const dir of (vt.env.PATH || '').split(':')) {
+      const base = dir === '' ? vt.cwd : dir;
+      const abs = normalizePath(base + '/' + name, vt.cwd);
+      const node = getNode(abs);
+      if (!node || node.t !== 'f') continue;
+      if (canExec(node, vt.user)) return { abs, node };
+      if (!denied) denied = abs;
+    }
+    return { denied };
+  }
+
+  function resolveCommand(name, vt) {
+    vt.hash = vt.hash || {};
+    vt.hits = vt.hits || {};
+    let abs, node;
+    if (name.includes('/')) {
+      abs = resolvePath(name, vt);
+      node = getNode(abs);
+      if (!node) return { err: `bash: ${name}: No such file or directory`, code: 127 };
+      if (node.t === 'd') return { err: `bash: ${name}: Is a directory`, code: 126 };
+      if (!canExec(node, vt.user)) return { err: `bash: ${name}: Permission denied`, code: 126 };
+    } else if (vt.hash[name]) {
+      abs = vt.hash[name];
+      node = getNode(abs);
+      if (!node) {
+        delete vt.hash[name];
+        return { err: `bash: ${abs}: No such file or directory`, code: 127 };
+      }
+      if (!canExec(node, vt.user)) return { err: `bash: ${abs}: Permission denied`, code: 126 };
+      vt.hits[name] = (vt.hits[name] || 1) + 1;
+    } else {
+      const r = findInPath(name, vt);
+      if (!r.abs) {
+        if (r.denied) return { err: `bash: ${r.denied}: Permission denied`, code: 126 };
+        return { err: `bash: ${name}: command not found`, code: 127 };
+      }
+      abs = r.abs; node = r.node;
+      vt.hash[name] = abs;
+      vt.hits[name] = 1;
+    }
+    const key = commandKeyFor(abs, node, name);
+    if (!key) return { script: true, node, abs };
+    return { key, node, abs };
+  }
+
+  function runScriptFile(node, displayName, vt) {
+    if (!canRead(node, vt.user)) return { out: '', err: `bash: ${displayName}: Permission denied`, code: 126 };
+    const text = String(node.c);
+    const first = text.split('\n')[0];
+    if (first.startsWith('#!')) {
+      const interp = first.slice(2).trim().split(/\s+/)[0];
+      const inode = interp ? getNode(interp) : null;
+      if (!inode || inode.t === 'd') {
+        return { out: '', err: `bash: ${displayName}: ${interp}: bad interpreter: No such file or directory`, code: 126 };
+      }
+      if (/python/.test(first)) return { out: '', err: '', code: 0 };
+    }
+    vt.scriptDepth = (vt.scriptDepth || 0) + 1;
+    if (vt.scriptDepth > 20) {
+      vt.scriptDepth--;
+      return { out: '', err: `bash: ${displayName}: maximum script nesting level exceeded`, code: 1 };
+    }
+    vt.lastExit = 0;
+    for (const ln of text.split('\n')) runCommandLine(ln, vt);
+    vt.scriptDepth--;
+    return { out: '', err: '', code: vt.lastExit };
+  }
+
+  // sudo: run as root with the sudoers secure_path, like the real thing
+  function runAsRoot(tokens, vt) {
+    if (tokens[0] === '-i' || tokens[0] === '-s') tokens = ['su', '-'];
+    const first = tokens[0];
+    const SECURE = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
+    const prevUser = vt.user, prevPath = vt.env.PATH, prevHash = vt.hash;
+    vt.user = 'root';
+    vt.env.PATH = SECURE;
+    vt.hash = {};
+    let found;
+    if (BUILTIN_ONLY.has(first)) found = false;
+    else if (first.includes('/')) {
+      const n = getNode(resolvePath(first, vt));
+      found = !!n && n.t !== 'd';
+    } else found = !!findInPath(first, vt).abs;
+    if (!found) {
+      println(`sudo: ${first}: command not found`, vt);
+      vt.lastExit = 1;
+    } else {
+      execPipeline(tokens, vt);
+    }
+    if (first !== 'su') {
+      if (vt.user === 'root') vt.user = prevUser;
+      vt.env.PATH = prevPath;
+    }
+    vt.hash = prevHash;
+  }
+
+  function listCommandNames(vt) {
+    const names = new Set(Object.keys(vt.aliases || {}));
+    SHELL_BUILTINS.forEach(n => { if (n !== ':' && n !== '.') names.add(n); });
+    for (const dir of (vt.env.PATH || '').split(':')) {
+      const dn = getNode(dir || vt.cwd);
+      if (!dn || dn.t !== 'd') continue;
+      for (const [k, v] of Object.entries(dn.c)) {
+        if (v.t === 'l' || (v.t === 'f' && (v.m & 0o111))) names.add(k);
+      }
+    }
+    return [...names].sort();
+  }
+
+  function execSingle(argv, stdin, vt, isFinal) {
+    let cmd = argv[0];
+    const args = argv.slice(1);
+    const ok = (out = '') => ({ out, err: '', code: 0 });
+    const fail = (err = '', code = 1) => ({ out: '', err, code });
+
+    // Assignment syntax VAR=value
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(cmd) && args.length === 0) {
+      const eq = cmd.indexOf('=');
+      vt.env[cmd.slice(0, eq)] = cmd.slice(eq + 1);
+      if (cmd.slice(0, eq) === 'PATH') vt.hash = {};
+      return ok('');
+    }
+
+    // Everything that is not a shell builtin must exist as an executable file found via $PATH
+    if (!SHELL_BUILTINS.has(cmd)) {
+      const r = resolveCommand(argv[0], vt);
+      if (r.err) return fail(r.err, r.code);
+      if (r.script) return runScriptFile(r.node, argv[0], vt);
+      cmd = r.key;
+    }
+
+    switch (cmd) {
+      case 'true': case ':': return ok('');
+      case 'false': return fail('', 1);
+
+      case 'help': {
+        return ok(
+`Debian 12.15 (bookworm) TTY Simulator — Built-in Commands
+  System:    uname, lsb_release, hostnamectl, hostname, uptime, date, cal, dmesg, free, df, du, lsblk, lscpu, lspci, lsusb, ps, top, kill, arch, nproc
+  Files:     ls, cd, pwd, cat, touch, mkdir, rmdir, rm, cp, mv, ln, chmod, chown, stat, file, readlink, find, tree, nano, less, more, head, tail, wc, diff
+  Text:      echo, printf, grep, sed, awk, cut, sort, uniq, tr, tee, base64, md5sum, sha256sum, bc, expr, seq
+  Debian:    apt, apt-get, dpkg, systemctl, journalctl, service, sudo, su, passwd, useradd, adduser, userdel, id, whoami, groups, who, w, last, man
+  Network:   ip, ifconfig, ping, ss, netstat, curl, wget, dig, nslookup, ssh, traceroute
+  Shell:     env, export, unset, alias, unalias, source, clear, reset, history, tty, chvt, python3, exit, logout, reboot, poweroff, neofetch, cowsay, sl
+Shortcuts:   Alt+F1..F6 switch tty | Tab complete | Ctrl+R search | Ctrl+L clear | Ctrl+C cancel | HUD button bottom-right`
+        );
+      }
+
+      case 'clear':
+        vt.lines = [];
+        return ok('');
+
+      case 'reset':
+        vt.lines = [];
+        vt.forceColor = false;
+        return ok('');
+
+      case 'pwd':
+        return ok(vt.cwd);
+
+      case 'cd': {
+        const targetRaw = args[0] || vt.env.HOME;
+        if (targetRaw === '-') {
+          const prev = vt.env.OLDPWD || vt.cwd;
+          vt.env.OLDPWD = vt.cwd;
+          vt.cwd = prev;
+          return ok(prev);
+        }
+        const target = resolvePath(targetRaw, vt);
+        const node = getNode(target);
+        if (!node) return fail(`bash: cd: ${targetRaw}: No such file or directory`);
+        if (node.t !== 'd') return fail(`bash: cd: ${targetRaw}: Not a directory`);
+        if (!canRead(node, vt.user)) return fail(`bash: cd: ${targetRaw}: Permission denied`);
+        vt.env.OLDPWD = vt.cwd;
+        vt.cwd = target;
+        return ok('');
+      }
+
+      case 'ls': {
+        let showAll = false, longFmt = false, human = false, oneCol = !isFinal, color = settings.colorPrompt || vt.forceColor;
+        const targets = [];
+        for (const a of args) {
+          if (a === '--color' || a === '--color=always') color = true;
+          else if (a === '--color=never') color = false;
+          else if (a.startsWith('-') && a.length > 1) {
+            if (a.includes('a')) showAll = true;
+            if (a.includes('l')) longFmt = true;
+            if (a.includes('h')) human = true;
+            if (a.includes('1')) oneCol = true;
+          } else targets.push(a);
+        }
+        if (!targets.length) targets.push('.');
+        const chunks = [];
+        let errCode = 0;
+
+        for (const t of targets) {
+          const abs = resolvePath(t, vt);
+          const node = getNode(abs, false);
+          if (!node) {
+            chunks.push(`ls: cannot access '${t}': No such file or directory`);
+            errCode = 2;
+            continue;
+          }
+          if (node.t !== 'd') {
+            if (longFmt) {
+              chunks.push(`${formatMode(node)} 1 ${node.u.padEnd(6)} ${node.g.padEnd(6)} ${String(nodeSize(node)).padStart(5)} ${formatMtime(node.mt)} ${t}${node.t === 'l' ? ' -> ' + node.c : ''}`);
+            } else {
+              chunks.push(t);
+            }
+            continue;
+          }
+          if (!canRead(node, vt.user)) {
+            chunks.push(`ls: cannot open directory '${t}': Permission denied`);
+            errCode = 2;
+            continue;
+          }
+          let names = Object.keys(node.c).sort();
+          if (showAll) names = ['.', '..'].concat(names);
+          else names = names.filter(n => !n.startsWith('.'));
+
+          if (targets.length > 1) chunks.push(`${t}:`);
+          if (longFmt) {
+            chunks.push(`total ${Math.max(4, names.length * 4)}`);
+            for (const name of names) {
+              const child = name === '.' ? node : name === '..' ? getNode(normalizePath('..', abs)) : node.c[name];
+              const szRaw = nodeSize(child);
+              const sz = human ? (szRaw >= 1024 ? (szRaw / 1024).toFixed(1) + 'K' : String(szRaw)) : String(szRaw);
+              let disp = name;
+              if (color) {
+                if (child.t === 'd') disp = `\x1b[01;34m${name}\x1b[0m`;
+                else if (child.t === 'l') disp = `\x1b[01;36m${name}\x1b[0m`;
+                else if (child.m & 0o111) disp = `\x1b[01;32m${name}\x1b[0m`;
+              }
+              if (child.t === 'l') disp += ` -> ${child.c}`;
+              const links = child.t === 'd' ? 2 : 1;
+              chunks.push(`${formatMode(child)} ${String(links).padStart(2)} ${child.u.padEnd(6)} ${child.g.padEnd(6)} ${sz.padStart(5)} ${formatMtime(child.mt)} ${disp}`);
+            }
+          } else {
+            const styled = names.map(name => {
+              const child = name === '.' ? node : name === '..' ? getNode(normalizePath('..', abs)) : node.c[name];
+              if (!color) return name;
+              if (child.t === 'd') return `\x1b[01;34m${name}\x1b[0m`;
+              if (child.t === 'l') return `\x1b[01;36m${name}\x1b[0m`;
+              if (child.m & 0o111) return `\x1b[01;32m${name}\x1b[0m`;
+              return name;
+            });
+            chunks.push(styled.join(oneCol ? '\n' : '  '));
+          }
+        }
+        return { out: chunks.join('\n'), err: '', code: errCode };
+      }
+
+      case 'cat': {
+        let numLines = false;
+        const files = [];
+        for (const a of args) {
+          if (a === '-n') numLines = true;
+          else files.push(a);
+        }
+        if (!files.length) return ok(stdin);
+        const outs = [];
+        for (const f of files) {
+          const abs = resolvePath(f, vt);
+          const node = getNode(abs);
+          if (!node) return fail(`cat: ${f}: No such file or directory`);
+          if (node.t === 'd') return fail(`cat: ${f}: Is a directory`);
+          if (!canRead(node, vt.user)) return fail(`cat: ${f}: Permission denied`);
+          let txt = node.c;
+          if (numLines) {
+            txt = txt.split('\n').map((l, i) => `${String(i + 1).padStart(6)}\t${l}`).join('\n');
+          }
+          outs.push(txt);
+        }
+        return ok(outs.join(''));
+      }
+
+      case 'echo': {
+        let noNl = false, interp = false;
+        let start = 0;
+        while (start < args.length && args[start].startsWith('-')) {
+          if (args[start] === '-n') noNl = true;
+          else if (args[start] === '-e') interp = true;
+          else break;
+          start++;
+        }
+        let s = args.slice(start).join(' ');
+        if (interp) {
+          s = s.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\e|\\033/g, '\x1b');
+        }
+        return ok(noNl ? s : s + '\n');
+      }
+
+      case 'printf': {
+        if (!args.length) return ok('');
+        return ok(args[0].replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\e|\\033/g, '\x1b'));
+      }
+
+      case 'touch': {
+        if (!args.length) return fail('touch: missing file operand');
+        for (const f of args) {
+          const abs = resolvePath(f, vt);
+          const existing = getNode(abs);
+          if (existing) { existing.mt = Date.now(); continue; }
+          const w = writeFile(abs, '', vt.user, false);
+          if (w.err) return fail(`touch: cannot touch '${f}': ${w.err}`);
+        }
+        return ok('');
+      }
+
+      case 'mkdir': {
+        let parents = false;
+        const dirs = [];
+        for (const a of args) {
+          if (a === '-p') parents = true;
+          else dirs.push(a);
+        }
+        if (!dirs.length) return fail('mkdir: missing operand');
+        for (const d of dirs) {
+          const abs = resolvePath(d, vt);
+          const parts = abs.split('/').filter(Boolean);
+          let cur = fs;
+          for (let i = 0; i < parts.length; i++) {
+            const p = parts[i];
+            if (!cur.c[p]) {
+              if (!parents && i < parts.length - 1) return fail(`mkdir: cannot create directory '${d}': No such file or directory`);
+              if (!canWrite(cur, vt.user)) return fail(`mkdir: cannot create directory '${d}': Permission denied`);
+              cur.c[p] = makeNode('d', {}, { u: vt.user, g: vt.user });
+            } else if (i === parts.length - 1 && !parents) {
+              return fail(`mkdir: cannot create directory '${d}': File exists`);
+            }
+            cur = cur.c[p];
+          }
+        }
+        return ok('');
+      }
+
+      case 'rmdir': {
+        if (!args.length) return fail('rmdir: missing operand');
+        for (const d of args) {
+          const abs = resolvePath(d, vt);
+          const { parent, name } = getParentAndName(abs);
+          const pNode = getNode(parent);
+          const node = pNode?.c[name];
+          if (!node) return fail(`rmdir: failed to remove '${d}': No such file or directory`);
+          if (node.t !== 'd') return fail(`rmdir: failed to remove '${d}': Not a directory`);
+          if (Object.keys(node.c).length) return fail(`rmdir: failed to remove '${d}': Directory not empty`);
+          if (!canWrite(pNode, vt.user)) return fail(`rmdir: failed to remove '${d}': Permission denied`);
+          delete pNode.c[name];
+        }
+        return ok('');
+      }
+
+      case 'rm': {
+        let rec = false, force = false, noPreserveRoot = false, verbose = false;
+        const targets = [];
+        for (const a of args) {
+          if (a === '--no-preserve-root') noPreserveRoot = true;
+          else if (a === '--preserve-root') noPreserveRoot = false;
+          else if (a === '--recursive') rec = true;
+          else if (a === '--force') force = true;
+          else if (a === '--verbose') verbose = true;
+          else if (a.startsWith('-') && a.length > 1 && !a.startsWith('--')) {
+            if (a.includes('r') || a.includes('R')) rec = true;
+            if (a.includes('f')) force = true;
+            if (a.includes('v')) verbose = true;
+          } else targets.push(a);
+        }
+        if (!targets.length && !force) return fail('rm: missing operand');
+
+        const PROTECTED_MOUNTS = new Set(['/proc', '/sys', '/dev', '/run']);
+        const errs = [];
+        const outs = [];
+        let exitCode = 0;
+
+        const rmRecursive = (abs, display) => {
+          // Virtual kernel filesystems cannot be deleted even as root
+          if (abs === '/proc' || abs.startsWith('/proc/')) {
+            if (abs === '/proc') errs.push("rm: cannot remove '/proc': Device or resource busy");
+            else errs.push(`rm: cannot remove '${abs}': Operation not permitted`);
+            exitCode = 1;
+            return false;
+          }
+          if (abs === '/sys' || abs.startsWith('/sys/')) {
+            if (abs === '/sys') errs.push("rm: cannot remove '/sys': Device or resource busy");
+            else errs.push(`rm: cannot remove '${abs}': Operation not permitted`);
+            exitCode = 1;
+            return false;
+          }
+          if (abs === '/dev' || abs === '/run') {
+            errs.push(`rm: cannot remove '${abs}': Device or resource busy`);
+            exitCode = 1;
+            return false;
+          }
+          const node = getNode(abs, false);
+          if (!node) {
+            if (!force) { errs.push(`rm: cannot remove '${display}': No such file or directory`); exitCode = 1; }
+            return false;
+          }
+          if (node.t === 'd') {
+            if (!rec) {
+              errs.push(`rm: cannot remove '${display}': Is a directory`);
+              exitCode = 1;
+              return false;
+            }
+            if (!canRead(node, vt.user)) {
+              errs.push(`rm: cannot remove '${display}': Permission denied`);
+              exitCode = 1;
+              return false;
+            }
+            let blocked = false;
+            for (const childName of Object.keys(node.c).sort()) {
+              const childAbs = abs === '/' ? '/' + childName : abs + '/' + childName;
+              const okDel = rmRecursive(childAbs, childAbs);
+              if (!okDel) blocked = true;
+            }
+            if (abs === '/') {
+              errs.push("rm: cannot remove '/': Device or resource busy");
+              exitCode = 1;
+              return false;
+            }
+            if (blocked) return false;
+            const { parent, name } = getParentAndName(abs);
+            const pNode = getNode(parent);
+            if (!canWrite(pNode, vt.user)) {
+              errs.push(`rm: cannot remove '${display}': Permission denied`);
+              exitCode = 1;
+              return false;
+            }
+            delete pNode.c[name];
+            if (verbose) outs.push(`removed directory '${display}'`);
+            return true;
+          }
+          const { parent, name } = getParentAndName(abs);
+          const pNode = getNode(parent);
+          if (!canWrite(pNode, vt.user)) {
+            errs.push(`rm: cannot remove '${display}': Permission denied`);
+            exitCode = 1;
+            return false;
+          }
+          delete pNode.c[name];
+          if (verbose) outs.push(`removed '${display}'`);
+          return true;
+        };
+
+        for (const t of targets) {
+          const abs = resolvePath(t, vt);
+          if (abs === '/' && rec && !noPreserveRoot) {
+            errs.push("rm: it is dangerous to operate recursively on '/'");
+            errs.push("rm: use --no-preserve-root to override this failsafe");
+            exitCode = 1;
+            continue;
+          }
+          if (PROTECTED_MOUNTS.has(abs) && rec) {
+            rmRecursive(abs, t);
+            continue;
+          }
+          if (abs === '/' && rec && noPreserveRoot) {
+            // Walk root contents while keeping /, /proc, /sys, /dev, /run intact
+            for (const top of Object.keys(fs.c).sort()) {
+              rmRecursive('/' + top, '/' + top);
+            }
+            continue;
+          }
+          if (rec) {
+            rmRecursive(abs, t);
+          } else {
+            const { parent, name } = getParentAndName(abs);
+            const pNode = getNode(parent);
+            const node = pNode?.c[name];
+            if (!node) {
+              if (!force) { errs.push(`rm: cannot remove '${t}': No such file or directory`); exitCode = 1; }
+              continue;
+            }
+            if (node.t === 'd') { errs.push(`rm: cannot remove '${t}': Is a directory`); exitCode = 1; continue; }
+            if (!canWrite(pNode, vt.user)) { errs.push(`rm: cannot remove '${t}': Permission denied`); exitCode = 1; continue; }
+            delete pNode.c[name];
+            if (verbose) outs.push(`removed '${t}'`);
+          }
+        }
+        return { out: outs.join('\n'), err: errs.join('\n'), code: exitCode };
+      }
+
+      case 'cp': {
+        const clean = args.filter(a => !a.startsWith('-'));
+        if (clean.length < 2) return fail('cp: missing file operand');
+        const src = getNode(resolvePath(clean[0], vt));
+        if (!src) return fail(`cp: cannot stat '${clean[0]}': No such file or directory`);
+        if (src.t === 'd') return fail(`cp: -r not specified; omitting directory '${clean[0]}'`);
+        const dstAbs = resolvePath(clean[1], vt);
+        const dstNode = getNode(dstAbs);
+        const finalDst = dstNode && dstNode.t === 'd' ? normalizePath(dstAbs + '/' + getParentAndName(clean[0]).name) : dstAbs;
+        const existedBefore = !!getNode(finalDst);
+        const w = writeFile(finalDst, src.c, vt.user, false);
+        if (!w.err) {
+          const nn = getNode(finalDst);
+          if (nn && nn.t === 'f') {
+            if (!existedBefore) nn.m = src.m & 0o777 & ~0o022;
+            if (src.sz) nn.sz = src.sz; else delete nn.sz;
+          }
+        }
+        return w.err ? fail(`cp: ${w.err}`) : ok('');
+      }
+
+      case 'mv': {
+        if (args.length < 2) return fail('mv: missing file operand');
+        const srcAbs = resolvePath(args[0], vt);
+        const sp = getParentAndName(srcAbs);
+        const pNode = getNode(sp.parent);
+        const node = pNode?.c[sp.name];
+        if (!node) return fail(`mv: cannot stat '${args[0]}': No such file or directory`);
+        const dstAbs = resolvePath(args[1], vt);
+        const dstNode = getNode(dstAbs);
+        const finalDst = dstNode && dstNode.t === 'd' ? normalizePath(dstAbs + '/' + sp.name) : dstAbs;
+        const dp = getParentAndName(finalDst);
+        const dpNode = getNode(dp.parent);
+        if (!dpNode || dpNode.t !== 'd') return fail(`mv: cannot move '${args[0]}' to '${args[1]}': No such file or directory`);
+        if (!canWrite(pNode, vt.user) || !canWrite(dpNode, vt.user)) return fail(`mv: Permission denied`);
+        dpNode.c[dp.name] = node;
+        delete pNode.c[sp.name];
+        return ok('');
+      }
+
+      case 'ln': {
+        if (args[0] === '-s' && args.length >= 3) {
+          const target = args[1];
+          const linkAbs = resolvePath(args[2], vt);
+          const { parent, name } = getParentAndName(linkAbs);
+          const pNode = getNode(parent);
+          if (!pNode || !canWrite(pNode, vt.user)) return fail(`ln: failed to create symbolic link '${args[2]}': Permission denied`);
+          pNode.c[name] = makeNode('l', target, { u: vt.user, g: vt.user });
+          return ok('');
+        }
+        return fail('usage: ln -s TARGET LINK_NAME');
+      }
+
+      case 'chmod': {
+        const parseMode = (modeStr, cur, isDir) => {
+          if (/^[0-7]{1,4}$/.test(modeStr)) return parseInt(modeStr, 8);
+          let m = cur;
+          for (const clause of modeStr.split(',')) {
+            const mm = /^([ugoa]*)((?:[-+=][rwxXst]*)+)$/.exec(clause);
+            if (!mm) return null;
+            let who = mm[1] || 'a';
+            if (who.includes('a')) who = 'ugo';
+            for (const op of mm[2].match(/[-+=][rwxXst]*/g)) {
+              const kind = op[0], perms = op.slice(1);
+              let bits = 0, mask = 0;
+              for (const w of who) {
+                const sh = w === 'u' ? 6 : w === 'g' ? 3 : 0;
+                mask |= 7 << sh;
+                if (perms.includes('r')) bits |= 4 << sh;
+                if (perms.includes('w')) bits |= 2 << sh;
+                if (perms.includes('x') || (perms.includes('X') && (isDir || (cur & 0o111)))) bits |= 1 << sh;
+                if (perms.includes('s') && w === 'u') bits |= 0o4000;
+                if (perms.includes('t') && w === 'o') bits |= 0o1000;
+              }
+              if (kind === '+') m |= bits;
+              else if (kind === '-') m &= ~bits;
+              else m = (m & ~mask) | bits;
+            }
+          }
+          return m;
+        };
+        let recursive = false;
+        const rest = [];
+        for (const a of args) {
+          if (/^-[Rvcf]+$/.test(a)) { if (a.includes('R')) recursive = true; }
+          else if (a === '--recursive') recursive = true;
+          else rest.push(a);
+        }
+        if (!rest.length) return fail("chmod: missing operand\nTry 'chmod --help' for more information.");
+        if (rest.length < 2) return fail(`chmod: missing operand after '${rest[0]}'\nTry 'chmod --help' for more information.`);
+        const modeStr = rest[0];
+        const errs = [];
+        let code = 0;
+        const apply = (node) => {
+          const nm = parseMode(modeStr, node.m, node.t === 'd');
+          if (nm === null) return false;
+          node.m = nm;
+          return true;
+        };
+        const walk = (node) => {
+          apply(node);
+          if (node.t === 'd') for (const k of Object.keys(node.c)) walk(node.c[k]);
+        };
+        for (const p of rest.slice(1)) {
+          const node = getNode(resolvePath(p, vt));
+          if (!node) { errs.push(`chmod: cannot access '${p}': No such file or directory`); code = 1; continue; }
+          if (vt.user !== 'root' && node.u !== vt.user) { errs.push(`chmod: changing permissions of '${p}': Operation not permitted`); code = 1; continue; }
+          if (parseMode(modeStr, node.m, node.t === 'd') === null) {
+            return fail(`chmod: invalid mode: '${modeStr}'\nTry 'chmod --help' for more information.`);
+          }
+          if (recursive) walk(node); else apply(node);
+        }
+        return { out: '', err: errs.join('\n'), code };
+      }
+
+      case 'chown': {
+        if (vt.user !== 'root') return fail('chown: Operation not permitted');
+        if (args.length < 2) return fail('chown: missing operand');
+        const [ug, path] = args;
+        const node = getNode(resolvePath(path, vt));
+        if (!node) return fail(`chown: cannot access '${path}': No such file or directory`);
+        const [u, g] = ug.split(':');
+        if (u) node.u = u;
+        if (g) node.g = g;
+        return ok('');
+      }
+
+      case 'stat': {
+        if (!args.length) return fail('stat: missing operand');
+        const abs = resolvePath(args[0], vt);
+        const node = getNode(abs, false);
+        if (!node) return fail(`stat: cannot stat '${args[0]}': No such file or directory`);
+        return ok(
+`  File: ${args[0]}
+  Size: ${nodeSize(node)}\t\tBlocks: 8          IO Block: 4096   ${node.t === 'd' ? 'directory' : node.t === 'l' ? 'symbolic link' : 'regular file'}
+Access: (0${node.m.toString(8)}/${formatMode(node)})  Uid: (${users[node.u]?.uid ?? 0}/${node.u})   Gid: (${users[node.g]?.uid ?? 0}/${node.g})
+Modify: ${new Date(node.mt).toISOString()}`
+        );
+      }
+
+      case 'file': {
+        if (!args.length) return fail('file: missing operand');
+        const abs = resolvePath(args[0], vt);
+        const node = getNode(abs, false);
+        if (!node) return ok(`${args[0]}: cannot open (No such file or directory)`);
+        if (node.t === 'd') return ok(`${args[0]}: directory`);
+        if (node.t === 'l') return ok(`${args[0]}: symbolic link to ${node.c}`);
+        if (node.c.startsWith('\x7fELF')) {
+          let h = 0; for (const ch of String(node.c)) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
+          const bid = (h.toString(16).padStart(8, '0') + (h * 2654435761 >>> 0).toString(16).padStart(8, '0')).repeat(3).slice(0, 40);
+          const suid = (node.m & 0o4000) ? 'setuid ELF' : 'ELF';
+          return ok(`${args[0]}: ${suid} 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=${bid}, for GNU/Linux 3.2.0, stripped`);
+        }
+        if (node.c.startsWith('#!/bin/bash') || node.c.startsWith('#!/usr/bin/bash') || node.c.startsWith('#!/usr/bin/env bash')) return ok(`${args[0]}: Bourne-Again shell script, ASCII text executable`);
+        if (node.c.startsWith('#!')) return ok(`${args[0]}: script text executable`);
+        return ok(`${args[0]}: ASCII text`);
+      }
+
+      case 'tree': {
+        const start = resolvePath(args[0] || '.', vt);
+        const rootNode = getNode(start);
+        if (!rootNode || rootNode.t !== 'd') return fail(`${args[0] || '.'} [error opening dir]`);
+        let dirs = 0, files = 0;
+        const out = [args[0] || '.'];
+        const walk = (node, prefix, depth) => {
+          if (depth > 3) return;
+          const keys = Object.keys(node.c).filter(k => !k.startsWith('.')).sort();
+          keys.forEach((k, idx) => {
+            const last = idx === keys.length - 1;
+            const child = node.c[k];
+            out.push(`${prefix}${last ? '└── ' : '├── '}${k}`);
+            if (child.t === 'd') { dirs++; walk(child, prefix + (last ? '    ' : '│   '), depth + 1); }
+            else files++;
+          });
+        };
+        walk(rootNode, '', 0);
+        out.push(`\n${dirs} directories, ${files} files`);
+        return ok(out.join('\n'));
+      }
+
+      case 'find': {
+        const start = args[0] && !args[0].startsWith('-') ? args[0] : '.';
+        const nameIdx = args.indexOf('-name');
+        const pat = nameIdx !== -1 ? args[nameIdx + 1] : null;
+        const re = pat ? new RegExp('^' + pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$') : null;
+        const results = [];
+        const walk = (abs, display, depth) => {
+          if (depth > 5) return;
+          const node = getNode(abs, false);
+          if (!node) return;
+          const base = getParentAndName(abs).name || '/';
+          if (!re || re.test(base)) results.push(display);
+          if (node.t === 'd' && canRead(node, vt.user)) {
+            for (const k of Object.keys(node.c).sort()) {
+              walk(abs === '/' ? '/' + k : abs + '/' + k, display === '/' ? '/' + k : display.replace(/\/$/, '') + '/' + k, depth + 1);
+            }
+          }
+        };
+        walk(resolvePath(start, vt), start, 0);
+        return ok(results.join('\n'));
+      }
+
+      case 'grep': {
+        let icase = false, invert = false, lineNum = false, countOnly = false;
+        const pos = [];
+        for (const a of args) {
+          if (a.startsWith('-') && a.length > 1) {
+            if (a.includes('i')) icase = true;
+            if (a.includes('v')) invert = true;
+            if (a.includes('n')) lineNum = true;
+            if (a.includes('c')) countOnly = true;
+          } else pos.push(a);
+        }
+        if (!pos.length) return fail('Usage: grep [OPTION]... PATTERNS [FILE]...');
+        const pattern = pos[0];
+        let re;
+        try { re = new RegExp(pattern, icase ? 'i' : ''); } catch (_) { return fail(`grep: Invalid regular expression`); }
+        const files = pos.slice(1);
+        let text = stdin;
+        if (files.length) {
+          const parts = [];
+          for (const f of files) {
+            const node = getNode(resolvePath(f, vt));
+            if (!node) return fail(`grep: ${f}: No such file or directory`);
+            if (node.t === 'd') return fail(`grep: ${f}: Is a directory`);
+            parts.push(node.c);
+          }
+          text = parts.join('\n');
+        }
+        const lines = text.split('\n');
+        const out = [];
+        let matches = 0;
+        lines.forEach((l, i) => {
+          const hit = re.test(l);
+          if (hit !== invert) {
+            matches++;
+            if (!countOnly) out.push((lineNum ? `${i + 1}:` : '') + l);
+          }
+        });
+        return countOnly ? ok(String(matches)) : { out: out.join('\n'), err: '', code: matches ? 0 : 1 };
+      }
+
+      case 'head': {
+        let n = 10;
+        const files = [];
+        for (let i = 0; i < args.length; i++) {
+          if (args[i] === '-n' && args[i + 1]) n = parseInt(args[++i], 10);
+          else if (/^-\d+$/.test(args[i])) n = parseInt(args[i].slice(1), 10);
+          else files.push(args[i]);
+        }
+        let text = stdin;
+        if (files.length) {
+          const node = getNode(resolvePath(files[0], vt));
+          if (!node) return fail(`head: cannot open '${files[0]}' for reading: No such file or directory`);
+          text = node.c;
+        }
+        return ok(text.split('\n').slice(0, n).join('\n'));
+      }
+
+      case 'tail': {
+        let n = 10;
+        const files = [];
+        for (let i = 0; i < args.length; i++) {
+          if (args[i] === '-n' && args[i + 1]) n = parseInt(args[++i], 10);
+          else if (/^-\d+$/.test(args[i])) n = parseInt(args[i].slice(1), 10);
+          else if (args[i] === '-f') continue;
+          else files.push(args[i]);
+        }
+        let text = stdin;
+        if (files.length) {
+          const node = getNode(resolvePath(files[0], vt));
+          if (!node) return fail(`tail: cannot open '${files[0]}' for reading: No such file or directory`);
+          text = node.c;
+        }
+        const arr = text.replace(/\n$/, '').split('\n');
+        return ok(arr.slice(-n).join('\n'));
+      }
+
+      case 'wc': {
+        const files = args.filter(a => !a.startsWith('-'));
+        let text = stdin;
+        if (files.length) {
+          const node = getNode(resolvePath(files[0], vt));
+          if (!node) return fail(`wc: ${files[0]}: No such file or directory`);
+          text = node.c;
+        }
+        const lines = text === '' ? 0 : (text.match(/\n/g) || []).length;
+        const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+        const bytes = text.length;
+        if (args.includes('-l')) return ok(String(lines));
+        if (args.includes('-w')) return ok(String(words));
+        if (args.includes('-c')) return ok(String(bytes));
+        return ok(` ${lines}  ${words} ${bytes}${files[0] ? ' ' + files[0] : ''}`);
+      }
+
+      case 'sort': {
+        let rev = args.includes('-r'), uniq = args.includes('-u');
+        const files = args.filter(a => !a.startsWith('-'));
+        let text = stdin;
+        if (files.length) {
+          const node = getNode(resolvePath(files[0], vt));
+          if (!node) return fail(`sort: cannot read: ${files[0]}: No such file or directory`);
+          text = node.c;
+        }
+        let lines = text.replace(/\n$/, '').split('\n').sort();
+        if (uniq) lines = [...new Set(lines)];
+        if (rev) lines.reverse();
+        return ok(lines.join('\n'));
+      }
+
+      case 'uniq': {
+        const lines = stdin.replace(/\n$/, '').split('\n');
+        const out = [];
+        for (const l of lines) if (out[out.length - 1] !== l) out.push(l);
+        return ok(out.join('\n'));
+      }
+
+      case 'cut': {
+        let delim = '\t', field = 1;
+        for (let i = 0; i < args.length; i++) {
+          if (args[i] === '-d' && args[i + 1]) delim = args[++i];
+          else if (args[i].startsWith('-d')) delim = args[i].slice(2);
+          else if (args[i] === '-f' && args[i + 1]) field = parseInt(args[++i], 10);
+          else if (args[i].startsWith('-f')) field = parseInt(args[i].slice(2), 10);
+        }
+        return ok(stdin.split('\n').map(l => l.split(delim)[field - 1] ?? '').join('\n'));
+      }
+
+      case 'sed': {
+        const expr = args[0] || '';
+        const m = expr.match(/^s\/(.+?)\/(.*)\/(g?)$/);
+        if (!m) return fail('sed: usage: sed s/pattern/replacement/[g] [file]');
+        let text = stdin;
+        if (args[1]) {
+          const node = getNode(resolvePath(args[1], vt));
+          if (!node) return fail(`sed: can't read ${args[1]}: No such file or directory`);
+          text = node.c;
+        }
+        return ok(text.replace(new RegExp(m[1], m[3]), m[2]));
+      }
+
+      case 'tr': {
+        if (args.length < 2) return fail('tr: missing operand');
+        let out = stdin;
+        for (let i = 0; i < args[0].length; i++) {
+          out = out.split(args[0][i]).join(args[1][i] ?? '');
+        }
+        return ok(out);
+      }
+
+      case 'tee': {
+        if (args[0]) writeFile(resolvePath(args[0], vt), stdin, vt.user, args.includes('-a'));
+        return ok(stdin);
+      }
+
+      case 'seq': {
+        let start = 1, end = parseInt(args[0], 10);
+        if (args.length >= 2) { start = parseInt(args[0], 10); end = parseInt(args[1], 10); }
+        if (isNaN(end)) return fail('seq: invalid number');
+        const out = [];
+        for (let i = start; i <= end && out.length < 500; i++) out.push(i);
+        return ok(out.join('\n'));
+      }
+
+      case 'bc':
+      case 'expr': {
+        const expr = args.length ? args.join(' ') : stdin.trim();
+        if (!/^[0-9+\-*/().%\s]+$/.test(expr)) return fail(`${cmd}: invalid expression`);
+        try { return ok(String(Function(`"use strict"; return (${expr})`)())); } catch (_) { return fail(`${cmd}: syntax error`); }
+      }
+
+      case 'base64': {
+        if (args.includes('-d')) {
+          try { return ok(atob(stdin.trim() || args.filter(a => !a.startsWith('-'))[0] || '')); }
+          catch (_) { return fail('base64: invalid input'); }
+        }
+        return ok(btoa(stdin));
+      }
+
+      case 'uname': {
+        if (args.includes('-a')) return ok(`Linux ${hostname} ${KERNEL_RELEASE} ${KERNEL_VERSION} x86_64 GNU/Linux`);
+        if (args.includes('-r')) return ok(KERNEL_RELEASE);
+        if (args.includes('-n')) return ok(hostname);
+        if (args.includes('-m')) return ok('x86_64');
+        if (args.includes('-v')) return ok(KERNEL_VERSION);
+        if (args.includes('-o')) return ok('GNU/Linux');
+        return ok('Linux');
+      }
+
+      case 'lsb_release': {
+        if (args.includes('-a')) return ok(`No LSB modules are available.\nDistributor ID:\tDebian\nDescription:\tDebian GNU/Linux 12 (bookworm)\nRelease:\t12\nCodename:\tbookworm`);
+        if (args.includes('-d')) return ok('Description:\tDebian GNU/Linux 12 (bookworm)');
+        if (args.includes('-r')) return ok('Release:\t12');
+        if (args.includes('-c')) return ok('Codename:\tbookworm');
+        if (args.includes('-i')) return ok('Distributor ID:\tDebian');
+        return ok('No LSB modules are available.');
+      }
+
+      case 'hostnamectl':
+        return ok(
+` Static hostname: ${hostname}
+       Icon name: computer-vm
+         Chassis: vm
+      Machine ID: 7c1e9f04b3a2410a8e27c6091d84e312
+         Boot ID: 4a9b1e23f0124d58b67c90e12a34f567
+Operating System: Debian GNU/Linux 12 (bookworm)
+          Kernel: Linux ${KERNEL_RELEASE}
+    Architecture: x86-64`
+        );
+
+      case 'hostname':
+        if (args[0] && vt.user === 'root') {
+          hostname = args[0];
+          writeFile('/etc/hostname', hostname + '\n', 'root', false);
+          return ok('');
+        }
+        if (args.includes('-I')) return ok('10.0.2.15 ');
+        if (args.includes('-f')) return ok(hostname);
+        return ok(hostname);
+
+      case 'whoami': return ok(vt.user);
+      case 'arch': return ok('x86_64');
+      case 'nproc': return ok('2');
+      case 'tty': return ok(`/dev/tty${vt.num}`);
+
+      case 'id': {
+        const uName = args[0] || vt.user;
+        const u = users[uName];
+        if (!u) return fail(`id: '${uName}': no such user`);
+        const grps = u.groups.map(g => `${g === uName ? u.gid : (g === 'sudo' ? 27 : 100)}(${g})`).join(',');
+        return ok(`uid=${u.uid}(${uName}) gid=${u.gid}(${uName}) groups=${grps}`);
+      }
+
+      case 'groups': {
+        const u = users[args[0] || vt.user];
+        if (!u) return fail(`groups: '${args[0]}': no such user`);
+        return ok(u.groups.join(' '));
+      }
+
+      case 'date': {
+        const d = new Date();
+        if (args[0] === '+%Y-%m-%d') return ok(d.toISOString().slice(0, 10));
+        return ok(d.toUTCString().replace('GMT', 'UTC'));
+      }
+
+      case 'cal': {
+        const d = new Date();
+        const year = d.getFullYear(), month = d.getMonth();
+        const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        const title = `${months[month]} ${year}`;
+        const pad = Math.floor((20 - title.length) / 2);
+        let out = `${' '.repeat(Math.max(0, pad))}${title}\nSu Mo Tu We Th Fr Sa\n`;
+        const first = new Date(year, month, 1).getDay();
+        const days = new Date(year, month + 1, 0).getDate();
+        let line = '   '.repeat(first);
+        for (let day = 1; day <= days; day++) {
+          const s = String(day).padStart(2, ' ');
+          line += (day === d.getDate() ? `\x1b[7m${s}\x1b[0m` : s) + ' ';
+          if ((first + day) % 7 === 0) { out += line.trimEnd() + '\n'; line = ''; }
+        }
+        if (line) out += line.trimEnd();
+        return ok(out);
+      }
+
+      case 'uptime': {
+        const upSec = Math.floor((Date.now() - systemBootedAt) / 1000);
+        const upMin = Math.floor(upSec / 60);
+        const t = new Date().toTimeString().slice(0, 8);
+        const logged = Object.values(vts).filter(v => v.user).length;
+        return ok(` ${t} up ${upMin} min,  ${logged} user${logged === 1 ? '' : 's'},  load average: 0.05, 0.06, 0.04`);
+      }
+
+      case 'who':
+      case 'w': {
+        const rows = Object.values(vts).filter(v => v.user).map(v => `${v.user.padEnd(8)} tty${v.num}         ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`);
+        return ok(rows.join('\n'));
+      }
+
+      case 'last': {
+        const rows = Object.values(vts).filter(v => v.user).map(v => `${v.user.padEnd(8)} tty${v.num}                          still logged in`);
+        rows.push('reboot   system boot  6.1.0-55-amd64   ' + new Date(systemBootedAt).toUTCString().slice(0, 22));
+        return ok(rows.join('\n'));
+      }
+
+      case 'free': {
+        if (args.includes('-h')) {
+          return ok(
+`               total        used        free      shared  buff/cache   available
+Mem:           3.8Gi       486Mi       2.8Gi       2.1Mi       553Mi       3.3Gi
+Swap:          2.0Gi          0B       2.0Gi`
+          );
+        }
+        return ok(
+`               total        used        free      shared  buff/cache   available
+Mem:         4012840      498120     2948120        2148      566600     3418560
+Swap:        2097148           0     2097148`
+        );
+      }
+
+      case 'df': {
+        return ok(
+`Filesystem     Size  Used Avail Use% Mounted on
+udev           1.9G     0  1.9G   0% /dev
+tmpfs          392M  1.1M  391M   1% /run
+/dev/sda2       20G  3.4G   16G  18% /
+tmpfs          2.0G     0  2.0G   0% /dev/shm
+tmpfs          5.0M     0  5.0M   0% /run/lock
+/dev/sda1      511M  5.9M  506M   2% /boot/efi`
+        );
+      }
+
+      case 'du':
+        return ok(`16K\t${args.find(a => !a.startsWith('-')) || '.'}`);
+
+      case 'lsblk':
+        return ok(
+`NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+sda      8:0    0   22G  0 disk
+├─sda1   8:1    0  512M  0 part /boot/efi
+├─sda2   8:2    0 19.5G  0 part /
+└─sda3   8:3    0    2G  0 part [SWAP]`
+        );
+
+      case 'lscpu':
+        return ok(
+`Architecture:            x86_64
+  CPU op-mode(s):        32-bit, 64-bit
+  Address sizes:         39 bits physical, 48 bits virtual
+  Byte Order:            Little Endian
+CPU(s):                  2
+Vendor ID:               GenuineIntel
+  Model name:            Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz
+  CPU family:            6
+  Model:                 158
+  Thread(s) per core:    1
+  Core(s) per socket:    2
+Virtualization:          VT-x
+L1d cache:               64 KiB (2 instances)
+L2 cache:                512 KiB (2 instances)
+L3 cache:                6 MiB (1 instance)`
+        );
+
+      case 'lspci':
+        return ok(
+`00:00.0 Host bridge: Intel Corporation 440FX - 82441FX PMC [Natoma] (rev 02)
+00:01.0 ISA bridge: Intel Corporation 82371SB PIIX3 ISA [Natoma/Triton II]
+00:02.0 VGA compatible controller: VMware SVGA II Adapter
+00:03.0 Ethernet controller: Intel Corporation 82540EM Gigabit Ethernet Controller (rev 02)`
+        );
+
+      case 'lsusb':
+        return ok('Bus 001 Device 001: ID 1d6b:0002 Linux Foundation 2.0 root hub\nBus 002 Device 001: ID 1d6b:0003 Linux Foundation 3.0 root hub');
+
+      case 'lsmod':
+        return ok(
+`Module                  Size  Used by
+autofs4                49152  2
+ext4                  978944  1
+e1000                 159744  0
+drm_kms_helper        212992  1`
+        );
+
+      case 'dmesg':
+        return ok(
+`[    0.000000] Linux version ${KERNEL_RELEASE} (debian-kernel@lists.debian.org) ${KERNEL_VERSION}
+[    0.000000] Command line: BOOT_IMAGE=/boot/vmlinuz-${KERNEL_RELEASE} root=UUID=8f3c1e74 ro quiet
+[    0.214891] ACPI: PM-Timer IO Port: 0x1808
+[    0.412894] pci 0000:00:03.0: [8086:100e] type 00 class 0x020000
+[    0.583104] EXT4-fs (sda2): mounted filesystem with ordered data mode.
+[    0.619422] systemd[1]: systemd 252.39-1~deb12u1 running in system mode
+[    0.941205] e1000 0000:00:03.0 enp0s3: NIC Link is Up 1000 Mbps Full Duplex`
+        );
+
+      case 'ps':
+        return ok(
+`USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           1  0.0  0.3 168240 11820 ?        Ss   00:00   0:01 /sbin/init
+root         241  0.0  0.3  35128 10244 ?        S<s  00:00   0:00 /lib/systemd/systemd-journald
+root         512  0.0  0.2  16892  7420 ?        Ss   00:00   0:00 /lib/systemd/systemd-logind
+root         584  0.0  0.2  15420  8960 ?        Ss   00:00   0:00 sshd: /usr/sbin/sshd -D
+${vt.user.padEnd(8)}     712  0.0  0.1   8240  5020 tty${vt.num}     Ss   00:00   0:00 -bash
+${vt.user.padEnd(8)}     814  0.0  0.1   9120  3840 tty${vt.num}     R+   00:00   0:00 ps ${args.join(' ')}`
+        );
+
+      case 'top':
+        if (isFinal) { openTop(); return { interactive: true }; }
+        return ok('top requires a terminal');
+
+      case 'nano': {
+        if (!isFinal) return fail('nano: requires interactive tty');
+        const target = args[0] ? resolvePath(args[0], vt) : normalizePath('untitled', vt.cwd);
+        openNano(target, vt);
+        return { interactive: true };
+      }
+
+      case 'less':
+      case 'more': {
+        if (!isFinal) return ok(stdin);
+        let text = stdin, label = '';
+        if (args[0]) {
+          const node = getNode(resolvePath(args[0], vt));
+          if (!node) return fail(`${cmd}: ${args[0]}: No such file or directory`);
+          if (node.t === 'd') return fail(`${cmd}: ${args[0]}: Is a directory`);
+          text = node.c;
+          label = args[0];
+        }
+        openLess(text, label);
+        return { interactive: true };
+      }
+
+      case 'man': {
+        if (!args[0]) return fail('What manual page do you want?');
+        const page = MAN_PAGES[args[0]];
+        if (!page) return fail(`No manual entry for ${args[0]}`);
+        if (isFinal) { openLess(page, `Manual page ${args[0]}`); return { interactive: true }; }
+        return ok(page);
+      }
+
+      case 'env':
+      case 'printenv':
+        return ok(Object.entries(vt.env).map(([k, v]) => `${k}=${v}`).join('\n'));
+
+      case 'export': {
+        for (const a of args) {
+          const eq = a.indexOf('=');
+          if (eq !== -1) {
+            vt.env[a.slice(0, eq)] = a.slice(eq + 1);
+            if (a.slice(0, eq) === 'PATH') vt.hash = {};
+          }
+        }
+        return ok('');
+      }
+
+      case 'unset':
+        args.forEach(a => delete vt.env[a]);
+        return ok('');
+
+      case 'alias':
+        if (!args.length) return ok(Object.entries(vt.aliases).map(([k, v]) => `alias ${k}='${v}'`).join('\n'));
+        for (const a of args) {
+          const eq = a.indexOf('=');
+          if (eq !== -1) vt.aliases[a.slice(0, eq)] = a.slice(eq + 1);
+        }
+        return ok('');
+
+      case 'unalias':
+        args.forEach(a => delete vt.aliases[a]);
+        return ok('');
+
+      case 'history':
+        return ok(vt.history.map((h, i) => ` ${String(i + 1).padStart(4)}  ${h}`).join('\n'));
+
+      case 'source':
+      case '.': {
+        if (!args[0]) return fail('bash: source: filename argument required');
+        const node = getNode(resolvePath(args[0], vt));
+        if (!node) return fail(`bash: ${args[0]}: No such file or directory`);
+        if (node.c.includes('force_color_prompt=yes') && !node.c.includes('#force_color_prompt=yes')) {
+          vt.forceColor = true;
+        }
+        return ok('');
+      }
+
+      case 'which': {
+        const names = args.filter(a => !a.startsWith('-'));
+        if (!names.length) return { out: '', err: '', code: 1 };
+        const outs = [];
+        let code = 0;
+        for (const n of names) {
+          if (n.includes('/')) {
+            const nd = getNode(resolvePath(n, vt));
+            if (nd && nd.t === 'f' && canExec(nd, vt.user)) outs.push(n); else code = 1;
+          } else {
+            const r = findInPath(n, vt);
+            if (r.abs) outs.push(r.abs); else code = 1;
+          }
+        }
+        return { out: outs.join('\n'), err: '', code };
+      }
+
+      case 'type': {
+        const outs = [], errs = [];
+        let code = 0;
+        for (const n of args.filter(a => !a.startsWith('-'))) {
+          if (vt.aliases[n]) outs.push(`${n} is aliased to \`${vt.aliases[n]}'`);
+          else if (SHELL_BUILTINS.has(n)) outs.push(`${n} is a shell builtin`);
+          else if (vt.hash && vt.hash[n] && getNode(vt.hash[n])) outs.push(`${n} is hashed (${vt.hash[n]})`);
+          else {
+            const r = findInPath(n, vt);
+            if (r.abs) outs.push(`${n} is ${r.abs}`);
+            else { errs.push(`bash: type: ${n}: not found`); code = 1; }
+          }
+        }
+        return { out: outs.join('\n'), err: errs.join('\n'), code };
+      }
+
+      case 'command': {
+        if (args[0] === '-v' || args[0] === '-V') {
+          const outs = [];
+          let code = 0;
+          for (const n of args.slice(1)) {
+            if (vt.aliases[n]) outs.push(`alias ${n}='${vt.aliases[n]}'`);
+            else if (SHELL_BUILTINS.has(n)) outs.push(n);
+            else { const r = findInPath(n, vt); if (r.abs) outs.push(r.abs); else code = 1; }
+          }
+          return { out: outs.join('\n'), err: '', code };
+        }
+        if (args.length) { execPipeline(args, vt); return { interactive: true }; }
+        return ok('');
+      }
+
+      case 'hash': {
+        if (args[0] === '-r') { vt.hash = {}; vt.hits = {}; return ok(''); }
+        const ent = Object.entries(vt.hash || {});
+        if (!ent.length) return ok('hash: hash table empty');
+        return ok('hits\tcommand\n' + ent.map(([k, v]) => `${String((vt.hits || {})[k] || 1).padStart(4)}\t${v}`).join('\n'));
+      }
+
+      case 'bash':
+      case 'sh':
+      case 'dash':
+      case 'rbash': {
+        const ci = args.indexOf('-c');
+        if (ci !== -1 && args[ci + 1] !== undefined) {
+          vt.lastExit = 0;
+          runCommandLine(args[ci + 1], vt);
+          return { out: '', err: '', code: vt.lastExit };
+        }
+        const file = args.find(a => !a.startsWith('-'));
+        if (file) {
+          const nd = getNode(resolvePath(file, vt));
+          if (!nd) return fail(`${cmd}: ${file}: No such file or directory`, 127);
+          if (nd.t === 'd') return fail(`${cmd}: ${file}: Is a directory`, 126);
+          return runScriptFile(nd, file, vt);
+        }
+        return ok('');
+      }
+
+      case 'agetty':
+        return fail('agetty: not meant to be run manually');
+
+      case 'chvt': {
+        const n = parseInt(args[0], 10);
+        if (isNaN(n) || n < 1 || n > 6) return fail('usage: chvt N (1-6)');
+        switchVT(n);
+        return { interactive: true };
+      }
+
+      case 'sudo': {
+        if (!args.length) return fail('usage: sudo command ...');
+        const u = users[vt.user];
+        if (vt.user !== 'root' && (!u || !u.groups.includes('sudo'))) {
+          return fail(`${vt.user} is not in the sudoers file.  This incident will be reported.`);
+        }
+        const ts = sudoTimestamps[vt.user] || 0;
+        if (vt.user === 'root' || (Date.now() - ts < 5 * 60 * 1000)) {
+          runAsRoot(args, vt);
+          return { interactive: true };
+        }
+        vt.mode = 'sudo_pass';
+        vt.pendingCmd = args;
+        vt.input = '';
+        vt.cursorPos = 0;
+        return { interactive: true };
+      }
+
+      case 'su': {
+        const target = args[0] === '-' ? (args[1] || 'root') : (args[0] || 'root');
+        if (!users[target]) return fail(`su: user ${target} does not exist or the user entry does not contain all the required fields`);
+        if (vt.user === 'root') {
+          loginUserOnVT(vt, target, false);
+          return { interactive: true };
+        }
+        vt.mode = 'su_pass';
+        vt.pendingCmd = [target];
+        vt.input = '';
+        vt.cursorPos = 0;
+        return { interactive: true };
+      }
+
+      case 'exit':
+      case 'logout':
+        vt.user = null;
+        vt.mode = 'login';
+        vt.loginBannerShown = false;
+        vt.input = '';
+        vt.cursorPos = 0;
+        showLoginBanner(vt);
+        return { interactive: true };
+
+      case 'reboot':
+        if (vt.user !== 'root') return fail('Failed to reboot system: Access denied (try sudo reboot)');
+        startGrubBoot();
+        return { interactive: true };
+
+      case 'poweroff':
+      case 'halt':
+      case 'shutdown':
+        if (vt.user !== 'root') return fail('Failed to power off system: Access denied (try sudo poweroff)');
+        triggerPoweroff();
+        return { interactive: true };
+
+      case 'systemctl': {
+        const sub = args[0] || 'list-units';
+        const unit = args[1];
+        if (sub === 'reboot') {
+          if (vt.user !== 'root') return fail('Interactive authentication required.');
+          startGrubBoot(); return { interactive: true };
+        }
+        if (sub === 'poweroff') {
+          if (vt.user !== 'root') return fail('Interactive authentication required.');
+          triggerPoweroff(); return { interactive: true };
+        }
+        if (sub === 'list-units') {
+          const rows = ['UNIT                          LOAD   ACTIVE SUB     DESCRIPTION'];
+          for (const [name, s] of Object.entries(services)) {
+            rows.push(`${name.padEnd(29)} loaded ${s.active ? 'active  running' : 'inactive dead   '} ${s.desc}`);
+          }
+          return ok(rows.join('\n'));
+        }
+        const key = unit ? (unit.endsWith('.service') ? unit : unit + '.service') : '';
+        if (sub === 'status') {
+          if (!key || !services[key]) return fail(`Unit ${key} could not be found.`, 4);
+          const s = services[key];
+          const dot = s.active ? '\x1b[01;32m●\x1b[0m' : '○';
+          return ok(`${dot} ${key} - ${s.desc}\n     Loaded: loaded (/lib/systemd/system/${key}; ${s.enabled ? 'enabled' : 'disabled'})\n     Active: ${s.active ? '\x1b[01;32mactive (running)\x1b[0m' : 'inactive (dead)'}${s.active ? `\n   Main PID: ${s.pid} (${key.replace('.service','')})` : ''}`);
+        }
+        if (['start', 'stop', 'restart', 'enable', 'disable'].includes(sub)) {
+          if (vt.user !== 'root') return fail('Interactive authentication required (try sudo).');
+          if (!services[key]) return fail(`Failed to ${sub} ${key}: Unit ${key} not found.`);
+          if (sub === 'start' || sub === 'restart') { services[key].active = true; services[key].pid = 900 + Math.floor(Math.random() * 200); }
+          if (sub === 'stop') { services[key].active = false; services[key].pid = 0; }
+          if (sub === 'enable') services[key].enabled = true;
+          if (sub === 'disable') services[key].enabled = false;
+          return ok('');
+        }
+        return fail(`Unknown operation '${sub}'.`);
+      }
+
+      case 'journalctl': {
+        return ok(
+`Dec 19 00:00:01 debian systemd[1]: Started cron.service - Regular background program processing daemon.
+Dec 19 00:00:01 debian systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+Dec 19 00:15:00 debian systemd[1]: Starting apt-daily.service - Daily apt download activities...
+Dec 19 00:15:02 debian systemd[1]: Finished apt-daily.service - Daily apt download activities.`
+        );
+      }
+
+      case 'apt':
+      case 'apt-get': {
+        const sub = args[0];
+        if (!sub) return ok('apt 2.6.1 (amd64)\nUsage: apt [options] command\nCommands: update, upgrade, install, remove, search, show, list');
+        if (sub === 'update') {
+          if (vt.user !== 'root') return fail('Reading package lists... Done\nE: Could not open lock file /var/lib/apt/lists/lock - open (13: Permission denied)', 100);
+          aptUpdated = true;
+          saveStateToStorage();
+          return ok(
+`Hit:1 http://deb.debian.org/debian bookworm InRelease
+Hit:2 http://deb.debian.org/debian-security bookworm-security InRelease
+Hit:3 http://deb.debian.org/debian bookworm-updates InRelease
+Reading package lists... Done
+Building dependency tree... Done
+Reading state information... Done
+All packages are up to date.`
+          );
+        }
+        if (sub === 'upgrade') {
+          if (vt.user !== 'root') return fail('E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)', 100);
+          return ok('Reading package lists... Done\nBuilding dependency tree... Done\nReading state information... Done\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.');
+        }
+        if (sub === 'install') {
+          if (vt.user !== 'root') return fail('E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)', 100);
+          const pkgs = args.slice(1).filter(a => !a.startsWith('-'));
+          if (!pkgs.length) return fail('E: No packages specified');
+          const out = ['Reading package lists... Done', 'Building dependency tree... Done', 'Reading state information... Done'];
+          for (const p of pkgs) {
+            if (!packages[p]) return fail(`E: Unable to locate package ${p}`, 100);
+            if (packages[p].installed) {
+              out.push(`${p} is already the newest version (${packages[p].ver}).`);
+            } else {
+              packages[p].installed = true;
+              installPackageFiles(p);
+              out.push(`The following NEW packages will be installed:\n  ${p}`);
+              out.push(`Get:1 http://deb.debian.org/debian bookworm/main amd64 ${p} amd64 ${packages[p].ver} [${packages[p].size}]`);
+              out.push(`Selecting previously unselected package ${p}.`);
+              out.push(`Unpacking ${p} (${packages[p].ver}) ...`);
+              out.push(`Setting up ${p} (${packages[p].ver}) ...`);
+            }
+          }
+          saveStateToStorage();
+          return ok(out.join('\n'));
+        }
+        if (sub === 'remove' || sub === 'purge' || sub === 'autoremove') {
+          if (vt.user !== 'root') return fail('E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nE: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?', 100);
+          const hdr = ['Reading package lists... Done', 'Building dependency tree... Done', 'Reading state information... Done'];
+          const pkgs = args.slice(1).filter(a => !a.startsWith('-'));
+          if (sub === 'autoremove' || !pkgs.length) return ok(hdr.concat('0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.').join('\n'));
+          for (const p of pkgs) if (!packages[p]) return fail(`E: Unable to locate package ${p}`, 100);
+          const out = hdr.slice();
+          const targets = [];
+          for (const p of pkgs) {
+            if (packages[p].installed) targets.push(p);
+            else out.push(`Package '${p}' is not installed, so not removed`);
+          }
+          if (!targets.length) { out.push('0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.'); return ok(out.join('\n')); }
+          if (targets.some(p => PROTECTED_PKGS.has(p))) {
+            return fail(hdr.join('\n') + '\nE: Removing essential system-critical packages is not permitted. This might break the system.', 100);
+          }
+          const essential = targets.filter(p => ESSENTIAL_PKGS.has(p));
+          const forced = args.includes('--allow-remove-essential') && (args.includes('-y') || args.includes('--yes'));
+          const freed = targets.map(p => packages[p].size).join(' + ');
+          if (essential.length && !forced) {
+            out.push('WARNING: The following essential packages will be removed.');
+            out.push('This should NOT be done unless you know exactly what you are doing!');
+            out.push('  ' + essential.map(p => `${p} (due to ${p})`).join('\n  '));
+            out.push(`0 upgraded, 0 newly installed, ${targets.length} to remove and 0 not upgraded.`);
+            out.push(`After this operation, ${freed} disk space will be freed.`);
+            out.push("You are about to do something potentially harmful.");
+            out.push("To continue type in the phrase 'Yes, do as I say!'");
+            out.push(' ?] Abort.');
+            return fail(out.join('\n'), 1);
+          }
+          out.push(`The following packages will be REMOVED:\n  ${targets.join(' ')}`);
+          out.push(`0 upgraded, 0 newly installed, ${targets.length} to remove and 0 not upgraded.`);
+          out.push(`After this operation, ${freed} disk space will be freed.`);
+          out.push('(Reading database ... 34127 files and directories currently installed.)');
+          for (const p of targets) {
+            packages[p].installed = false;
+            removePackageFiles(p);
+            out.push(`Removing ${p} (${packages[p].ver}) ...`);
+          }
+          saveStateToStorage();
+          return ok(out.join('\n'));
+        }
+        if (sub === 'clean' || sub === 'autoclean') {
+          if (vt.user !== 'root') return fail('E: Could not open lock file /var/cache/apt/archives/lock - open (13: Permission denied)', 100);
+          return ok('');
+        }
+        if (sub === 'search') {
+          const q = (args[1] || '').toLowerCase();
+          const hits = Object.entries(packages).filter(([k, v]) => k.includes(q) || v.desc.toLowerCase().includes(q));
+          return ok(hits.map(([k, v]) => `\x1b[01;32m${k}\x1b[0m/stable ${v.ver} amd64${v.installed ? ' [installed]' : ''}\n  ${v.desc}`).join('\n'));
+        }
+        if (sub === 'list') {
+          const instOnly = args.includes('--installed');
+          return ok(Object.entries(packages).filter(([, v]) => !instOnly || v.installed).map(([k, v]) => `${k}/stable ${v.ver} amd64${v.installed ? ' [installed]' : ''}`).join('\n'));
+        }
+        if (sub === 'show') {
+          const p = packages[args[1]];
+          if (!p) return fail(`N: Unable to locate package ${args[1]}`, 100);
+          return ok(`Package: ${args[1]}\nVersion: ${p.ver}\nPriority: optional\nSection: utils\nInstalled-Size: ${p.size}\nDescription: ${p.desc}`);
+        }
+        return fail(`E: Invalid operation ${sub}`);
+      }
+
+      case 'dpkg': {
+        if (args[0] === '-l') {
+          const rows = ['Desired=Unknown/Install/Remove/Purge/Hold', '| Status=Not/Inst/Conf-files/Unpacked', '||/ Name                           Version                Architecture Description'];
+          for (const [k, v] of Object.entries(packages)) {
+            if (!v.installed) continue;
+            rows.push(`ii  ${k.padEnd(30)} ${v.ver.padEnd(22)} amd64        ${v.desc}`);
+          }
+          return ok(rows.join('\n'));
+        }
+        if (args[0] === '-L' || args[0] === '--listfiles') {
+          const p = args[1];
+          if (!packages[p] || !packages[p].installed) return fail(`dpkg-query: package '${p}' is not installed`, 1);
+          const files = ['/.'];
+          for (const e of pkgFileList(p)) files.push(e.path);
+          return ok(files.join('\n'));
+        }
+        if (args[0] === '-S' || args[0] === '--search') {
+          let q = args[1] || '';
+          if (/^\/(bin|sbin|lib|lib64)(\/|$)/.test(q)) q = '/usr' + q;
+          const hit = Object.keys(PKG_FILES).find(pn => packages[pn] && packages[pn].installed && pkgFileList(pn).some(e => e.path === q));
+          if (!hit) return fail(`dpkg-query: no path found matching pattern ${args[1]}`, 1);
+          return ok(`${hit}: ${q}`);
+        }
+        if (args[0] === '-s' || args[0] === '--status') {
+          const p = packages[args[1]];
+          if (!p || !p.installed) return fail(`dpkg-query: package '${args[1]}' is not installed and no information is available`, 1);
+          return ok(`Package: ${args[1]}\nStatus: install ok installed\nPriority: optional\nSection: utils\nInstalled-Size: ${p.size}\nArchitecture: amd64\nVersion: ${p.ver}\nDescription: ${p.desc}`);
+        }
+        if (['-r', '--remove', '-P', '--purge'].includes(args[0])) {
+          if (vt.user !== 'root') return fail('dpkg: error: requested operation requires superuser privilege', 2);
+          const forceEss = args.includes('--force-remove-essential');
+          const out = [];
+          let bad = [];
+          for (const p of args.slice(1).filter(a => !a.startsWith('-'))) {
+            if (!packages[p]) { out.push(`dpkg: warning: ignoring request to remove ${p} which isn't installed`); continue; }
+            if (!packages[p].installed) { out.push(`dpkg: warning: ignoring request to remove ${p} which isn't installed`); continue; }
+            if ((ESSENTIAL_PKGS.has(p) || PROTECTED_PKGS.has(p)) && !forceEss) {
+              out.push(`dpkg: error processing package ${p} (--remove):\n this is an essential package; it should not be removed`);
+              bad.push(p);
+              continue;
+            }
+            if (out.length === 0 || !out.some(l => l.startsWith('(Reading database'))) out.push('(Reading database ... 34127 files and directories currently installed.)');
+            packages[p].installed = false;
+            removePackageFiles(p);
+            out.push(`Removing ${p} (${packages[p].ver}) ...`);
+          }
+          if (bad.length) out.push('Errors were encountered while processing:\n ' + bad.join('\n '));
+          saveStateToStorage();
+          return { out: out.join('\n'), err: '', code: bad.length ? 1 : 0 };
+        }
+        return fail('usage: dpkg -l | -L pkg | -S path | -s pkg | -r pkg');
+      }
+
+      case 'ip': {
+        const sub = args[0] || 'a';
+        if (sub.startsWith('a') || sub.startsWith('l')) {
+          return ok(
+`1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: enp0s3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    link/ether 08:00:27:4b:9c:12 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.2.15/24 brd 10.0.2.255 scope global dynamic enp0s3
+       valid_lft 86124sec preferred_lft 86124sec
+    inet6 fe80::a00:27ff:fe4b:9c12/64 scope link
+       valid_lft forever preferred_lft forever`
+          );
+        }
+        if (sub.startsWith('r')) {
+          return ok('default via 10.0.2.2 dev enp0s3 proto dhcp src 10.0.2.15 metric 100\n10.0.2.0/24 dev enp0s3 proto kernel scope link src 10.0.2.15 metric 100');
+        }
+        return ok('Usage: ip {addr | route | link}');
+      }
+
+      case 'ss':
+      case 'netstat':
+        return ok(
+`Netid State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+tcp   LISTEN 0      128          0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=584,fd=3))
+tcp   LISTEN 0      128             [::]:22           [::]:*    users:(("sshd",pid=584,fd=4))`
+        );
+
+      case 'ping': {
+        const host = args.find(a => !a.startsWith('-')) || '1.1.1.1';
+        const ip = host === 'localhost' || host === '127.0.0.1' ? '127.0.0.1' : host === '8.8.8.8' ? '8.8.8.8' : '1.1.1.1';
+        const lines = [`PING ${host} (${ip}) 56(84) bytes of data.`];
+        for (let i = 1; i <= 4; i++) lines.push(`64 bytes from ${ip}: icmp_seq=${i} ttl=57 time=${(12.1 + Math.random() * 6).toFixed(1)} ms`);
+        lines.push(`\n--- ${host} ping statistics ---\n4 packets transmitted, 4 received, 0% packet loss, time 3004ms`);
+        return ok(lines.join('\n'));
+      }
+
+      case 'curl':
+      case 'wget':
+        return fail(`${cmd}: simulated environment — outbound network requests are disabled.`);
+
+      case 'ssh':
+        return fail('ssh: simulated environment — remote connections are unavailable.');
+
+      case 'dig':
+      case 'nslookup':
+        return ok(`Server: 1.1.1.1\nAddress: 1.1.1.1#53\n\nNon-authoritative answer:\nName:\t${args[0] || 'debian.org'}\nAddress: 151.101.2.132`);
+
+      case 'python3': {
+        if (args[0] === '-V' || args[0] === '--version') return ok('Python 3.11.2');
+        if (args[0] === '-c' && args[1]) return evalMiniPython(args.slice(1).join(' '), vt);
+        vt.mode = 'python';
+        println('Python 3.11.2 (main, Apr 28 2025, 14:11:48) [GCC 12.2.0] on linux\nType "exit()" to return to bash.', vt);
+        return { interactive: true };
+      }
+
+      case 'neofetch':
+      case 'fastfetch': {
+        if (!packages['neofetch']?.installed && !packages['fastfetch']?.installed && cmd === 'neofetch') {
+          return fail("bash: neofetch: command not found\nTip: run 'sudo apt install neofetch'", 127);
+        }
+        const upMin = Math.floor((Date.now() - systemBootedAt) / 60000);
+        const instCount = Object.values(packages).filter(p => p.installed).length + 412;
+        const r = '\x1b[01;31m', z = '\x1b[0m';
+        return ok(
+`${r}       _,met$$$$$gg.          ${z}${r}${vt.user}@${hostname}${z}
+${r}    ,g$$$$$$$$$$$$$$$P.       ${z}-------------
+${r}  ,g$$P"     """Y$$.".        ${z}${r}OS${z}: Debian GNU/Linux 12.15 (bookworm) x86_64
+${r} ,$$P'              \`$$$.     ${z}${r}Kernel${z}: ${KERNEL_RELEASE}
+${r}',$$P       ,ggs.     \`$$b:   ${z}${r}Uptime${z}: ${upMin} mins
+${r}\`d$$'     ,$P"'   .    $$$    ${z}${r}Packages${z}: ${instCount} (dpkg)
+${r} $$P      d$'     ,    $$P    ${z}${r}Shell${z}: bash 5.2.15
+${r} $$:      $$.   -    ,d$$'    ${z}${r}Terminal${z}: /dev/tty${vt.num} (${vt.env.TERM})
+${r} $$;      Y$b._   _,d$P'      ${z}${r}CPU${z}: Intel i5-8250U (2) @ 1.800GHz
+${r} Y$$.    \`."Y$$$$P"'          ${z}${r}Memory${z}: 486MiB / 3918MiB
+${r} \`$$b      "-.__
+${r}  \`Y$$
+${r}   \`Y$$.
+${r}     \`$$b.
+${r}       \`Y$$b.
+${r}          \`"Y$b._
+${r}              \`"""${z}`
+        );
+      }
+
+      case 'cowsay': {
+        if (!packages['cowsay']?.installed) return fail("bash: cowsay: command not found (try 'sudo apt install cowsay')", 127);
+        const msg = args.join(' ') || stdin.trim() || 'Moo!';
+        const bar = '_'.repeat(msg.length + 2);
+        const bot = '-'.repeat(msg.length + 2);
+        return ok(` ${bar}\n< ${msg} >\n ${bot}\n        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||`);
+      }
+
+      case 'sl':
+        return ok(`      ====        ________                ___________ \n  _D _|  |_______/        \\__I_I_____===__|_________| \n   |(_)---  |   H\\________/ |   |        =|___ ___|   \n   /     |  |   H  |  |     |   |         ||_| |_||   \n  |      |  |   H  |__--------------------| [___] |   \n  | ________|___H__/__|_____/[][]~\\_______|       |   \n  |/ |   |-----------I_____I [][] []  D   |=======|__ \n__/ =| o |=-~~\\  /~~\\  /~~\\  /~~\\ ____Y___________|__ \n |/-=|___|=    ||    ||    ||    |_____/~\\___/        \n  \\_/      \\O=====O=====O=====O_/      \\_/            `);
+
+      case 'useradd':
+      case 'adduser': {
+        if (vt.user !== 'root') return fail(`${cmd}: Permission denied.`);
+        const u = args[0];
+        if (!u) return fail(`usage: ${cmd} username`);
+        if (users[u]) return fail(`${cmd}: user '${u}' already exists`);
+        users[u] = { uid: 1001 + Object.keys(users).length, gid: 1001, pass: u, home: '/home/' + u, shell: '/bin/bash', groups: [u], gecos: u };
+        fs.c.home.c[u] = makeNode('d', { '.bashrc': makeNode('f', DEFAULT_BASHRC, { u, g: u }) }, { u, g: u });
+        return ok(`Added user '${u}' (default password: '${u}').`);
+      }
+
+      case 'passwd': {
+        const target = args[0] || vt.user;
+        if (vt.user !== 'root' && target !== vt.user) return fail('passwd: You may not view or modify password information for ' + target);
+        return ok(`passwd: password updated successfully (simulated)`);
+      }
+
+      case 'sleep':
+      case 'kill':
+      case 'pkill':
+        return ok('');
+
+      default:
+        return fail(`bash: ${cmd}: command not found`, 127);
+    }
+  }
+
+  function evalMiniPython(code, vt) {
+    const trimmed = code.trim();
+    if (trimmed === 'exit()' || trimmed === 'quit()') {
+      vt.mode = 'shell';
+      return { interactive: true };
+    }
+    const printM = trimmed.match(/^print\((.*)\)$/);
+    const expr = printM ? printM[1] : trimmed;
+    if (/^['"].*['"]$/.test(expr)) return { out: expr.slice(1, -1), err: '', code: 0 };
+    if (/^[0-9+\-*/().%\s]+$/.test(expr)) {
+      try { return { out: String(Function(`"use strict"; return (${expr})`)()), err: '', code: 0 }; }
+      catch (_) {}
+    }
+    return { out: '', err: `NameError: name '${expr}' is not defined`, code: 1 };
+  }
+
+  /* =====================================================================
+     13. TAB COMPLETION & HISTORY SEARCH
+  ===================================================================== */
+  function findHistoryMatch(vt, query) {
+    if (!query) return vt.history[vt.history.length - 1] || '';
+    for (let i = vt.history.length - 1; i >= 0; i--) {
+      if (vt.history[i].includes(query)) return vt.history[i];
+    }
+    return '';
+  }
+
+  function tabComplete(vt) {
+    const before = vt.input.slice(0, vt.cursorPos);
+    const after = vt.input.slice(vt.cursorPos);
+    const parts = before.split(/\s+/);
+    const last = parts[parts.length - 1] || '';
+
+    if (parts.length === 1 && !last.includes('/')) {
+      const cmds = listCommandNames(vt);
+      const hits = cmds.filter(c => c.startsWith(last));
+      if (hits.length === 1) {
+        vt.input = hits[0] + ' ' + after;
+        vt.cursorPos = hits[0].length + 1;
+      } else if (hits.length > 1) {
+        println(getPromptRaw(vt) + vt.input, vt);
+        println(hits.join('  '), vt);
+      } else beep();
+      return;
+    }
+
+    const slashIdx = last.lastIndexOf('/');
+    const dirPart = slashIdx === -1 ? '' : last.slice(0, slashIdx + 1);
+    const basePart = slashIdx === -1 ? last : last.slice(slashIdx + 1);
+    const dirAbs = dirPart ? resolvePath(dirPart, vt) : vt.cwd;
+    const dirNode = getNode(dirAbs);
+    if (!dirNode || dirNode.t !== 'd') { beep(); return; }
+    const hits = Object.keys(dirNode.c).filter(k => k.startsWith(basePart)).sort();
+    if (hits.length === 1) {
+      const isDir = dirNode.c[hits[0]].t === 'd';
+      const replacement = dirPart + hits[0] + (isDir ? '/' : ' ');
+      vt.input = before.slice(0, before.length - last.length) + replacement + after;
+      vt.cursorPos = before.length - last.length + replacement.length;
+    } else if (hits.length > 1) {
+      println(getPromptRaw(vt) + vt.input, vt);
+      println(hits.join('  '), vt);
+    } else beep();
+  }
+
+  /* =====================================================================
+     14. AUTHENTICATION & LINE SUBMISSION
+  ===================================================================== */
+  function loginUserOnVT(vt, username, showMotd = true) {
+    const u = users[username];
+    vt.user = username;
+    vt.hash = {};
+    vt.hits = {};
+    vt.env.USER = username;
+    vt.env.LOGNAME = username;
+    const homeExists = getNode(u.home)?.t === 'd';
+    vt.env.HOME = homeExists ? u.home : '/';
+    vt.cwd = homeExists ? u.home : '/';
+    vt.mode = 'shell';
+    vt.forceColor = false;
+    vt.env.PATH = username === 'root'
+      ? '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+      : '/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games';
+    if (showMotd) {
+      if (!homeExists) println(`No directory, logging in with HOME=/`, vt);
+      const motdNode = getNode('/etc/motd');
+      println(`Linux ${hostname} ${KERNEL_RELEASE} ${KERNEL_VERSION} x86_64`, vt);
+      if (motdNode && motdNode.t === 'f' && motdNode.c.trim()) {
+        println(motdNode.c.trimEnd(), vt);
+      }
+      const prev = lastLogins[username];
+      if (prev) println(`Last login: ${prev} on tty${vt.num}`, vt);
+      lastLogins[username] = new Date().toUTCString().replace('GMT', 'UTC');
+    }
+  }
+
+  function handleEnter(vt) {
+    if (vt.mode === 'dead_tty') { vt.input = ''; vt.cursorPos = 0; render(); return; }
+    const promptStr = getPromptRaw(vt);
+    const val = vt.input;
+
+    if (vt.mode === 'login') {
+      println(promptStr + val, vt);
+      vt.loginUser = val.trim();
+      vt.input = ''; vt.cursorPos = 0;
+      if (!vt.loginUser) { render(); return; }
+      vt.mode = 'password';
+      render();
+      return;
+    }
+
+    if (vt.mode === 'password') {
+      println(promptStr, vt);
+      vt.input = ''; vt.cursorPos = 0;
+      const passwdNode = getNode('/etc/passwd');
+      const shadowNode = getNode('/etc/shadow');
+      if (!passwdNode || !shadowNode) {
+        vt.loginAttempts++;
+        println('\nLogin incorrect', vt);
+        vt.mode = 'login';
+        render();
+        return;
+      }
+      const u = users[vt.loginUser];
+      if (u && u.pass === val) {
+        if (!getNode('/bin') && !getNode('/usr/bin')) {
+          println(`Cannot execute /bin/bash: No such file or directory`, vt);
+          vt.mode = 'login';
+          render();
+          return;
+        }
+        vt.loginAttempts = 0;
+        loginUserOnVT(vt, vt.loginUser, true);
+      } else {
+        vt.loginAttempts++;
+        println('\nLogin incorrect', vt);
+        vt.mode = 'login';
+      }
+      render();
+      return;
+    }
+
+    if (vt.mode === 'sudo_pass') {
+      println(promptStr, vt);
+      vt.input = ''; vt.cursorPos = 0;
+      const u = users[vt.user];
+      if (u && u.pass === val) {
+        sudoTimestamps[vt.user] = Date.now();
+        vt.mode = 'shell';
+        const cmd = vt.pendingCmd;
+        vt.pendingCmd = null;
+        runAsRoot(cmd, vt);
+      } else {
+        println('Sorry, try again.', vt);
+        vt.mode = 'shell';
+        vt.pendingCmd = null;
+        vt.lastExit = 1;
+      }
+      render();
+      return;
+    }
+
+    if (vt.mode === 'su_pass') {
+      println(promptStr, vt);
+      vt.input = ''; vt.cursorPos = 0;
+      const target = vt.pendingCmd[0];
+      vt.pendingCmd = null;
+      if (users[target] && users[target].pass === val) {
+        loginUserOnVT(vt, target, false);
+      } else {
+        println('su: Authentication failure', vt);
+        vt.mode = 'shell';
+        vt.lastExit = 1;
+      }
+      render();
+      return;
+    }
+
+    if (vt.mode === 'python') {
+      println(promptStr + val, vt);
+      vt.input = ''; vt.cursorPos = 0;
+      const res = evalMiniPython(val, vt);
+      if (res.out) println(res.out, vt);
+      if (res.err) println(res.err, vt);
+      render();
+      return;
+    }
+
+    if (vt.mode === 'search') {
+      const match = findHistoryMatch(vt, vt.searchQuery);
+      vt.mode = 'shell';
+      vt.input = match;
+      vt.cursorPos = match.length;
+      handleEnter(vt);
+      return;
+    }
+
+    // Normal shell execution
+    println(promptStr + val, vt);
+    vt.input = '';
+    vt.cursorPos = 0;
+    vt.histIdx = -1;
+    if (val.trim()) {
+      if (vt.history[vt.history.length - 1] !== val) vt.history.push(val);
+      if (vt.history.length > 500) vt.history.shift();
+      runCommandLine(val, vt);
+    }
+    render();
+  }
+
+  /* =====================================================================
+     15. KEYBOARD & TOUCH INPUT HANDLING
+  ===================================================================== */
+  function handleKeyEvent(e) {
+    // HUD toggle: Ctrl+Alt+H
+    if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'h') {
+      e.preventDefault();
+      toggleHud();
+      return;
+    }
+
+    // Switch tty1..tty6: Alt+F1..F6 or Ctrl+Alt+F1..F6
+    if ((e.altKey || (e.ctrlKey && e.altKey)) && /^F[1-6]$/.test(e.key)) {
+      e.preventDefault();
+      switchVT(parseInt(e.key.slice(1), 10));
+      return;
+    }
+
+    // Skip boot with Enter/Space
+    if (powerState === 'booting') {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault();
+        finishBootToLogin();
+      }
+      return;
+    }
+
+    if (activeOverlay) {
+      if (activeOverlay.type === 'nano') return; // handled by textarea
+      if (activeOverlay.onKey) {
+        e.preventDefault();
+        activeOverlay.onKey(e);
+      }
+      return;
+    }
+
+    if (powerState !== 'running') return;
+
+    const vt = getVT();
+    const hideChars = (vt.mode === 'password' || vt.mode === 'sudo_pass' || vt.mode === 'su_pass');
+
+    // Ctrl shortcuts
+    if (e.ctrlKey && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === 'c') {
+        e.preventDefault();
+        println(getPromptRaw(vt) + (hideChars ? '' : vt.input) + '^C', vt);
+        vt.input = ''; vt.cursorPos = 0; vt.histIdx = -1;
+        if (vt.mode === 'sudo_pass' || vt.mode === 'su_pass' || vt.mode === 'search') vt.mode = 'shell';
+        render(); return;
+      }
+      if (k === 'd') {
+        e.preventDefault();
+        if (vt.input === '' && vt.mode === 'shell') {
+          println(getPromptRaw(vt) + 'logout', vt);
+          vt.user = null; vt.mode = 'login'; vt.loginBannerShown = false;
+          showLoginBanner(vt); render();
+        } else if (vt.cursorPos < vt.input.length) {
+          vt.input = vt.input.slice(0, vt.cursorPos) + vt.input.slice(vt.cursorPos + 1);
+          render();
+        }
+        return;
+      }
+      if (k === 'l') { e.preventDefault(); vt.lines = []; render(); return; }
+      if (k === 'a') { e.preventDefault(); vt.cursorPos = 0; render(); return; }
+      if (k === 'e') { e.preventDefault(); vt.cursorPos = vt.input.length; render(); return; }
+      if (k === 'u') { e.preventDefault(); vt.input = vt.input.slice(vt.cursorPos); vt.cursorPos = 0; render(); return; }
+      if (k === 'k') { e.preventDefault(); vt.input = vt.input.slice(0, vt.cursorPos); render(); return; }
+      if (k === 'w') {
+        e.preventDefault();
+        const before = vt.input.slice(0, vt.cursorPos).replace(/\S+\s*$/, '');
+        vt.input = before + vt.input.slice(vt.cursorPos);
+        vt.cursorPos = before.length;
+        render(); return;
+      }
+      if (k === 'r' && vt.mode === 'shell') {
+        e.preventDefault();
+        vt.mode = 'search'; vt.searchQuery = '';
+        render(); return;
+      }
+      if (k === 'v') return; // allow paste
+    }
+
+    if (vt.mode === 'search') {
+      if (e.key === 'Escape') { e.preventDefault(); vt.mode = 'shell'; render(); return; }
+      if (e.key === 'Backspace') { e.preventDefault(); vt.searchQuery = vt.searchQuery.slice(0, -1); render(); return; }
+      if (e.key === 'Enter') { e.preventDefault(); handleEnter(vt); return; }
+      if (e.key.length === 1 && !e.ctrlKey && !e.altKey) {
+        e.preventDefault(); vt.searchQuery += e.key; render(); return;
+      }
+      return;
+    }
+
+    switch (e.key) {
+      case 'Enter': e.preventDefault(); handleEnter(vt); break;
+      case 'Backspace':
+        e.preventDefault();
+        if (vt.cursorPos > 0) {
+          vt.input = vt.input.slice(0, vt.cursorPos - 1) + vt.input.slice(vt.cursorPos);
+          vt.cursorPos--;
+          render();
+        }
+        break;
+      case 'Delete':
+        e.preventDefault();
+        if (vt.cursorPos < vt.input.length) {
+          vt.input = vt.input.slice(0, vt.cursorPos) + vt.input.slice(vt.cursorPos + 1);
+          render();
+        }
+        break;
+      case 'ArrowLeft':
+        e.preventDefault();
+        if (vt.cursorPos > 0) { vt.cursorPos--; render(); }
+        break;
+      case 'ArrowRight':
+        e.preventDefault();
+        if (vt.cursorPos < vt.input.length) { vt.cursorPos++; render(); }
+        break;
+      case 'Home': e.preventDefault(); vt.cursorPos = 0; render(); break;
+      case 'End': e.preventDefault(); vt.cursorPos = vt.input.length; render(); break;
+      case 'ArrowUp':
+        e.preventDefault();
+        if (vt.mode !== 'shell' || !vt.history.length) return;
+        if (vt.histIdx === -1) vt.histIdx = vt.history.length - 1;
+        else if (vt.histIdx > 0) vt.histIdx--;
+        vt.input = vt.history[vt.histIdx];
+        vt.cursorPos = vt.input.length;
+        render();
+        break;
+      case 'ArrowDown':
+        e.preventDefault();
+        if (vt.mode !== 'shell' || vt.histIdx === -1) return;
+        if (vt.histIdx < vt.history.length - 1) {
+          vt.histIdx++;
+          vt.input = vt.history[vt.histIdx];
+        } else {
+          vt.histIdx = -1;
+          vt.input = '';
+        }
+        vt.cursorPos = vt.input.length;
+        render();
+        break;
+      case 'Tab':
+        e.preventDefault();
+        if (vt.mode === 'shell') { tabComplete(vt); render(); }
+        break;
+      default:
+        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          vt.input = vt.input.slice(0, vt.cursorPos) + e.key + vt.input.slice(vt.cursorPos);
+          vt.cursorPos++;
+          render();
+        }
+    }
+  }
+
+  function focusInput() {
+    if (activeOverlay && activeOverlay.type === 'nano') return;
+    if (document.getElementById('hud-panel').classList.contains('open')) return;
+    try { hiddenInput.focus({ preventScroll: true }); } catch (_) {}
+  }
+
+  window.addEventListener('keydown', (e) => {
+    // Allow normal typing inside HUD inputs
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') && e.target !== hiddenInput) {
+      if (e.target.id === 'nano-ta' || e.target.id === 'nano-prompt-inp') return;
+      return;
+    }
+    handleKeyEvent(e);
+  });
+
+  window.addEventListener('paste', (e) => {
+    if (activeOverlay || powerState !== 'running') return;
+    const text = (e.clipboardData || window.clipboardData)?.getData('text');
+    if (text) {
+      e.preventDefault();
+      const vt = getVT();
+      const clean = text.replace(/\r?\n/g, ' ');
+      vt.input = vt.input.slice(0, vt.cursorPos) + clean + vt.input.slice(vt.cursorPos);
+      vt.cursorPos += clean.length;
+      render();
+    }
+  });
+
+  termEl.addEventListener('click', focusInput);
+
+  /* =====================================================================
+     16. HUD CONTROLS
+  ===================================================================== */
+  const hudToggle = document.getElementById('hud-toggle');
+  const hudPanel = document.getElementById('hud-panel');
+
+  function toggleHud() {
+    const open = hudPanel.classList.toggle('open');
+    hudToggle.classList.toggle('open', open);
+    updateHudLabel();
+  }
+
+  hudToggle.addEventListener('click', toggleHud);
+
+  document.querySelectorAll('[data-qkey]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = btn.dataset.qkey;
+      if (q === 'Ctrl+C') handleKeyEvent({ key: 'c', ctrlKey: true, preventDefault: () => {} });
+      else if (q === 'Ctrl+D') handleKeyEvent({ key: 'd', ctrlKey: true, preventDefault: () => {} });
+      else if (q === 'Ctrl+L') handleKeyEvent({ key: 'l', ctrlKey: true, preventDefault: () => {} });
+      else handleKeyEvent({ key: q, preventDefault: () => {} });
+      focusInput();
+    });
+  });
+
+  document.getElementById('btn-autologin').addEventListener('click', () => {
+    if (powerState === 'booting' || powerState === 'grub') finishBootToLogin();
+    const vt = getVT();
+    if (gettyBroken()) {
+      showToast('Cannot log in: /bin/login & /sbin/agetty deleted');
+      return;
+    }
+    if (!getNode('/etc/passwd') || !getNode('/etc/shadow')) {
+      showToast('Login failed: /etc/passwd or /etc/shadow missing');
+      return;
+    }
+    loginUserOnVT(vt, 'debian', true);
+    render();
+    hudPanel.classList.remove('open');
+    hudToggle.classList.remove('open');
+    focusInput();
+    showToast('Logged in as debian');
+  });
+
+  document.getElementById('btn-skip-boot').addEventListener('click', () => {
+    if (powerState !== 'running') finishBootToLogin();
+  });
+
+  document.getElementById('btn-reboot').addEventListener('click', () => {
+    hudPanel.classList.remove('open');
+    hudToggle.classList.remove('open');
+    startGrubBoot();
+  });
+
+  document.getElementById('btn-poweroff').addEventListener('click', () => {
+    hudPanel.classList.remove('open');
+    hudToggle.classList.remove('open');
+    triggerPoweroff();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    initSystemState();
+    initAllVTs();
+    hudPanel.classList.remove('open');
+    hudToggle.classList.remove('open');
+    startGrubBoot();
+    showToast('VM reset to clean Debian 12.15');
+  });
+
+  function applySettings() {
+    document.documentElement.style.setProperty('--font-size', settings.fontSize + 'px');
+    document.getElementById('font-size-val').textContent = settings.fontSize;
+    document.getElementById('font-size-slider').value = settings.fontSize;
+    document.getElementById('opt-crt').checked = settings.crt;
+    document.getElementById('opt-color').checked = settings.colorPrompt;
+    document.getElementById('opt-bell').checked = settings.bell;
+    wrapperEl.classList.toggle('crt', settings.crt);
+    render();
+  }
+
+  document.getElementById('font-size-slider').addEventListener('input', (e) => {
+    settings.fontSize = parseInt(e.target.value, 10);
+    applySettings(); saveStateToStorage();
+  });
+  document.getElementById('opt-crt').addEventListener('change', (e) => {
+    settings.crt = e.target.checked; applySettings(); saveStateToStorage();
+  });
+  document.getElementById('opt-color').addEventListener('change', (e) => {
+    settings.colorPrompt = e.target.checked; applySettings(); saveStateToStorage();
+  });
+  document.getElementById('opt-bell').addEventListener('change', (e) => {
+    settings.bell = e.target.checked; saveStateToStorage();
+  });
+
+  /* =====================================================================
+     17. INITIALIZATION
+  ===================================================================== */
+  loadSettingsFromStorage();
+  initSystemState();
+  initAllVTs();
+  applySettings();
+  startGrubBoot();
+})();
+</script>
+</body>
+</html>

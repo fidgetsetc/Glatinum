@@ -829,4 +829,13 @@ const DEFAULT_APPS = [
     iconUrl: '',
     resolution: 100
   },
+  {
+    id: 'app-term',
+    name: 'Terminal Simulator (Linux)',
+    url: './term/index.html',
+    icon: 'gamepad',
+    cat: 'Games',
+    iconUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/GNOME_Terminal_icon_2019.svg/1280px-GNOME_Terminal_icon_2019.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail',
+    resolution: 100
+  },
 ];
