@@ -839,3 +839,12 @@ const DEFAULT_APPS = [
     resolution: 100
   },
 ];
+// ── Site Bookmarklets (Sparkles) ──
+(function(){
+  const SITE_BOOKMARKLETS = [
+    {
+      name: "X-GUI (Blooket)",
+      url: "./bookmarklet/xgui.txt",
+      site: "https://blooket.com"
+    },
+  ];

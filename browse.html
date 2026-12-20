@@ -4186,6 +4186,58 @@ body.mode-desktop[data-theme="defaultnew"] #tb-clock{
 }
 body.mode-desktop[data-theme="defaultnew"] #tb-clock>div{display:inline;white-space:nowrap;line-height:inherit}
 body.mode-desktop[data-theme="defaultnew"] #tb-clock sup{font-size:.7em;line-height:0;vertical-align:super}
+
+/* Sparkles bookmarklet omnibox button */
+#spark-btn{position:relative;width:24px;height:24px;border-radius:999px;display:none;place-items:center;color:var(--icon-fg);flex-shrink:0}
+#spark-btn.show{display:grid}
+#spark-btn:hover{background:var(--tab-hover);color:var(--fg)}
+#spark-btn.active{color:var(--ac)}
+#spark-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body.compact #spark-btn{width:20px;height:20px}
+body.compact #spark-btn svg{width:13px;height:13px}
+
+/* Sparkles bookmarklet popover */
+#spark-pop{
+  position:fixed;
+  z-index:6015;
+  width:310px;
+  max-width:calc(100vw - 16px);
+  background:var(--frame-inactive);
+  color:var(--fg);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px 14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);
+  display:none;
+  flex-direction:column;
+  gap:8px;
+  font-size:13px;
+}
+#spark-pop.open{display:flex}
+.spark-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.spark-title{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13.5px}
+.spark-title svg{width:15px;height:15px;color:var(--ac);fill:none;stroke:currentColor;stroke-width:2}
+.spark-close{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;color:var(--fg2);font-size:15px;line-height:1}
+.spark-close:hover{background:var(--tab-hover);color:var(--fg)}
+.spark-site{font-size:11.5px;color:var(--fg2);margin-top:-4px}
+.spark-list{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto}
+.spark-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  padding:8px 10px;
+  border-radius:8px;
+  background:var(--omni-bg);
+  border:1px solid var(--border);
+  color:var(--fg);
+  text-align:left;
+  font-size:12.5px;
+}
+.spark-item:hover{background:var(--tab-hover);border-color:var(--ac)}
+.spark-item-name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spark-item-run{font-size:11px;color:var(--ac);flex-shrink:0;font-weight:600}
 </style>
 <script src="constants.js" onerror="console.warn('constants.js not found, using empty app list')"></script>
 </head>
@@ -4228,7 +4280,12 @@ body.mode-desktop[data-theme="defaultnew"] #tb-clock sup{font-size:.7em;line-hei
         <button type="button" id="bm-star" title="Bookmark this page" aria-label="Bookmark this page">
           <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         </button>
-      </label>
+      <button id="spark-btn" type="button" title="Site bookmarklets" aria-label="Site bookmarklets">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+            <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>
+          </svg>
+        </button></label>
       <button class="ib" id="devtools-btn" title="DevTools (F12 / Ctrl+Shift+I)" aria-label="Toggle DevTools">
         <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
       </button>
@@ -4391,6 +4448,18 @@ body.mode-desktop[data-theme="defaultnew"] #tb-clock sup{font-size:.7em;line-hei
     </div>
     <button type="button" class="tr-close" id="tr-pop-close" title="Close" aria-label="Close">&times;</button>
   </div>
+<div id="spark-pop" role="dialog" aria-label="Available bookmarklets">
+  <div class="spark-head">
+    <div class="spark-title">
+      <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+      <span>Bookmarklets</span>
+    </div>
+    <button class="spark-close" id="spark-close" type="button" aria-label="Close">&times;</button>
+  </div>
+  <div class="spark-site" id="spark-site"></div>
+  <div class="spark-list" id="spark-list"></div>
+</div>
+
   <p class="tr-meta" id="tr-pop-meta">Detected page language differs from your system language.</p>
   <div class="tr-row">
     <label for="tr-pop-target">Translate to</label>
@@ -10193,5 +10262,159 @@ window.Glatinum.setMode(forcedBrowser ? "browser" : (getSavedMode() || "browser"
 })();
 </script>
 
+<script>
+(() => {
+  const sparkBtn   = document.getElementById("spark-btn");
+  const sparkPop   = document.getElementById("spark-pop");
+  const sparkSite  = document.getElementById("spark-site");
+  const sparkList  = document.getElementById("spark-list");
+  const sparkClose = document.getElementById("spark-close");
+  if (!sparkBtn || !sparkPop) return;
+
+  function notify(msg) {
+    if (typeof toast === "function") toast(msg);
+    else alert(msg);
+  }
+
+  function getHostFromUrl(rawUrl) {
+    if (!rawUrl) return "";
+    try {
+      return new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl).hostname.replace(/^www\./i, "").toLowerCase();
+    } catch {
+      return "";
+    }
+  }
+
+  function getMatchingBookmarklets(rawUrl) {
+    if (typeof SITE_BOOKMARKLETS === "undefined" || !Array.isArray(SITE_BOOKMARKLETS)) return [];
+    const host = getHostFromUrl(rawUrl);
+    if (!host) return [];
+    return SITE_BOOKMARKLETS.filter(b => {
+      const target = (b.site || "").replace(/^www\./i, "").toLowerCase();
+      return target && (host === target || host.endsWith("." + target));
+    });
+  }
+
+  function closeSparkPop() {
+    sparkPop.classList.remove("open");
+    sparkBtn.classList.remove("active");
+  }
+
+  function updateSparklesButton(currentUrl) {
+    const matches = getMatchingBookmarklets(currentUrl);
+    sparkBtn.classList.toggle("show", matches.length > 0);
+    if (!matches.length) closeSparkPop();
+  }
+
+  function extractBookmarkletCode(rawText) {
+    const stripped = String(rawText || "").trim().replace(/^javascript:/i, "");
+    if (!stripped) return "";
+    try {
+      return decodeURIComponent(stripped);
+    } catch {
+      return stripped;
+    }
+  }
+
+  async function runBookmarklet(txtUrl, btn) {
+    const activeFrame = document.querySelector("#view iframe:not(.hide)");
+    if (!activeFrame) return;
+
+    const url = String(txtUrl || "").trim();
+    if (!url) {
+      notify("Bookmarklet file URL is missing.");
+      return;
+    }
+
+    const runLabel = btn ? btn.querySelector(".spark-item-run") : null;
+    const prevLabel = runLabel ? runLabel.textContent : "";
+    if (btn) btn.disabled = true;
+    if (runLabel) runLabel.textContent = "Loading…";
+
+    let raw = "";
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      raw = (await res.text()).trim();
+      if (!raw) throw new Error("Empty bookmarklet file");
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      if (runLabel) runLabel.textContent = prevLabel;
+      notify("Failed to load bookmarklet file: " + (err && err.message ? err.message : url));
+      return;
+    } finally {
+      if (btn) btn.disabled = false;
+      if (runLabel) runLabel.textContent = prevLabel;
+    }
+
+    const code = extractBookmarkletCode(raw);
+    try {
+      activeFrame.contentWindow.eval(code);
+    } catch {
+      if (navigator.clipboard) navigator.clipboard.writeText(raw).catch(() => {});
+      notify("Bookmarklet blocked by cross-origin policy — copied to clipboard!");
+    }
+    closeSparkPop();
+  }
+
+  function openSparkPop(currentUrl) {
+    const matches = getMatchingBookmarklets(currentUrl);
+    if (!matches.length) return;
+    sparkSite.textContent = "Available for " + getHostFromUrl(currentUrl);
+    sparkList.innerHTML = "";
+    matches.forEach(bm => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "spark-item";
+      btn.innerHTML = `<span class="spark-item-name"></span><span class="spark-item-run">Run</span>`;
+      btn.querySelector(".spark-item-name").textContent = bm.name;
+      btn.addEventListener("click", () => runBookmarklet(bm.url, btn));
+      sparkList.appendChild(btn);
+    });
+    const r = sparkBtn.getBoundingClientRect();
+    sparkPop.style.top = (r.bottom + 8) + "px";
+    sparkPop.style.right = Math.max(8, window.innerWidth - r.right) + "px";
+    sparkPop.classList.add("open");
+    sparkBtn.classList.add("active");
+  }
+
+  function getCurrentOmniUrl() {
+    const omniInput = document.querySelector("#omni input");
+    return omniInput ? omniInput.value.trim() : "";
+  }
+
+  sparkBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    if (sparkPop.classList.contains("open")) closeSparkPop();
+    else openSparkPop(getCurrentOmniUrl());
+  });
+  sparkClose.addEventListener("click", closeSparkPop);
+  document.addEventListener("click", e => {
+    if (sparkPop.classList.contains("open") && !sparkPop.contains(e.target) && e.target !== sparkBtn) {
+      closeSparkPop();
+    }
+  });
+
+  // Hook omnibox updates via MutationObserver + input/hash/interval fallback
+  const omniInput = document.querySelector("#omni input");
+  if (omniInput) {
+    const sync = () => updateSparklesButton(omniInput.value.trim());
+    omniInput.addEventListener("input", sync);
+    omniInput.addEventListener("change", sync);
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    if (desc && desc.set) {
+      const origSet = desc.set;
+      Object.defineProperty(omniInput, "value", {
+        get: desc.get,
+        set(v) { origSet.call(this, v); sync(); }
+      });
+    }
+    setInterval(sync, 600);
+    sync();
+  }
+  window.updateSparklesButton = updateSparklesButton;
+})();
+
+</script>
 </body>
 </html>
