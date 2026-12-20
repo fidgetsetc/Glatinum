@@ -848,3 +848,65 @@ const DEFAULT_APPS = [
       site: "https://blooket.com"
     },
   ];
+  // Browser Mode //
+  const WALLPAPER_PRESETS = [
+  {name:'Mountains', url:'https://picsum.photos/seed/win81-mountains/1600/900'},
+  {name:'Forest',    url:'https://picsum.photos/seed/win81-forest/1600/900'},
+  {name:'Ocean',      url:'https://picsum.photos/seed/win81-ocean/1600/900'},
+  {name:'Desert',     url:'https://picsum.photos/seed/win81-desert/1600/900'},
+  {name:'City Night', url:'https://picsum.photos/seed/win81-citynight/1600/900'},
+  {name:'Autumn',     url:'https://picsum.photos/seed/win81-autumn/1600/900'},
+  {name:'Abstract',   url:'https://picsum.photos/seed/win81-abstract/1600/900'},
+  {name:'Minimal',    url:'https://picsum.photos/seed/win81-minimal/1600/900'},
+  {name:'Snow',       url:'https://picsum.photos/seed/win81-snow/1600/900'},
+  {name:'Space',      url:'https://picsum.photos/seed/win81-space/1600/900'},
+  {name:'d13',      url:'./wp/d13.svg'},
+  {name:'d12', url:'./wp/d12.png'},
+  {name:'d11',    url:'./wp/d11.png'},
+  {name:'d10',      url:'./wp/d10.svg'},
+  {name:'d9',     url:'./wp/d9.svg'},
+  {name:'d8', url:'./wp/d8.svg'},
+  {name:'d7',     url:'./wp/d7.png'},
+  {name:'d6',   url:'./wp/d6.svg'},
+  {name:'d5',   url:'./wp/d5.png'},
+  {name:'d4',       url:'./wp/d4.jpg'},
+];
+const DEFAULT_TILES = [
+  {id:'tl0',appId:'app-suggest', size:'small',   group:'Apps',        color:'#2d7d9a'},
+  {id:'tl2',appId:'app-bs', size:'small',   group:'Apps',        color:'#2d7d9a'},
+  {id:'tl3',appId:'app-tok', size:'small',   group:'Apps',        color:'#2d7d9a'},
+  {id:'tl4',appId:'app-calc', size:'small',   group:'Apps',        color:'#2d7d9a'},
+  {id:'tl5',appId:'app-yt', size:'small',   group:'Apps',        color:'#2d7d9a'},
+  {id:'tl6',appId:'app-linux', size:'small',   group:'Apps',        color:'#2d7d9a'},
+  {id:'tl7',appId:'app-ai', size:'small',   group:'Apps',        color:'#2d7d9a'},
+  {id:'tl8',appId:'app-term', size:'small',   group:'Apps',        color:'#0c0c0c'},
+  {id:'tl9',appId:'app-wc', size:'small',   group:'Apps',        color:'#e74856'},
+  {id:'tl10',appId:'app-dm', size:'small',   group:'Apps',        color:'#8e44ad'},
+  {id:'tl11',appId:'app-gn', size:'small',   group:'Apps',        color:'#744da9'},
+
+];
+const DEFAULT_DICONS = [
+  {id:'di1',appId:'app-glatbrowser'},
+  {id:'di2',appId:'app-isweartogodifyoufindthenotebookhotiwilldisinegrateyou'},
+  {id:'di3',appId:'app-set'},
+  {id:'di4',appId:'app-term'},
+  {id:'di5',appId:'app-xwp'},
+];
+const DEFAULT_GROUPS = ['Apps'];
+const ACCENT_COLORS = ['#0078d4','#1a6ebd','#e74856','#00b294','#00b4d8','#744da9','#e3008c','#107c10','#ff8c00','#d13438','#038387','#2d7d9a','#8e562e','#515151','#ea005e','#4a5568'];
+const BG_COLORS = ['#0d1f3c','#1a3a5c','#0f3460','#16213e','#1b4332','#2d0c57','#6d0033','#3a1f00','#1a1a2e','#2c2c2c','#000d1a','#001a00','#1a0000','#1a1700','#0a0a0a','#1e293b'];
+const TILE_COLORS = ['#0078d4','#107c10','#e81123','#744da9','#e3008c','#ff8c00','#00b294','#038387','#d13438','#515151','#2d7d9a','#1a6ebd','#00b4d8','#8e562e'];
+const PATTERNS = ['None','Waves','Dots','Lines','Squares','Cross'];
+const THEMES={
+  defaultnewest:{name:'Default (new)',previews:['./preview/defaultnewest.png'],orb:'fa-solid fa-grip',panel:false,alias:['newest','defaultnewest']},
+  defaultnew:{name:'Default (old)',previews:['./preview/defaultnew.png'],orb:'fa-solid fa-grip',panel:false,alias:['new','defaultnew']},
+  default:{name:'Default (oldest)',previews:['./preview/defaultolddesktop.png','./preview/defaultoldstart.png'],orb:'fa-solid fa-grip',panel:false,startBg:true,alias:[]},
+  win11:{name:'Windows 11',previews:['./preview/w11.png'],orb:'fa-brands fa-windows',panel:true,alias:['windows11','w11']},
+  win10:{name:'Windows 10',previews:['./preview/w10.png'],orb:'fa-brands fa-windows',panel:true,alias:['windows10','w10']},
+  win7:{name:'Windows 7',previews:['./preview/w7.png'],orb:'fa-brands fa-windows',panel:true,alias:['windows7','w7']},
+  mac:{name:'macOS',previews:['./preview/macosdesktop.png','./preview/macosstart.png'],orb:'fa-solid fa-rocket',panel:false,alias:['macos','osx','apple']},
+  gnome:{name:'GNOME',previews:['./preview/gnomedesktop.png','./preview/gnomestart.png'],orb:'fa-solid fa-circle',panel:false,alias:['linux']},
+  chromeos:{name:'ChromeOS',previews:['./preview/chromeos.png'],orb:'fa-solid fa-circle',panel:true,alias:['chrome','chromebook']},
+  android:{name:'Android',previews:["./preview/androidstart.png","./preview/androidesktop.png"],orb:'fa-solid fa-grip',panel:false,alias:['and','aosp','a16']},
+  ipados:{name:'iPadOS',alias:['ipados','ipad','ios'],orb:'fa-solid fa-grip',panel:false,startBg:false,previews:["./preview/ipadosdesktop.png", "./preview/ipadosstart.png"]},
+};
