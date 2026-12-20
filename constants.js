@@ -840,7 +840,7 @@ const DEFAULT_APPS = [
   },
 ];
 // ── Site Bookmarklets (Sparkles) ──
-(function(){
+
   const SITE_BOOKMARKLETS = [
     {
       name: "X-GUI (Blooket)",
