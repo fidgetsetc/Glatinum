@@ -8604,7 +8604,6 @@ MPC.restoreApps();renderAll();   // bring back installed apps before first paint
    included "Glatinum applications" list (Settings > Glatinum Browser decides).
 ══════════════════════════════════ */
 const GLAT_BROWSER_APP={id:'app-glatbrowser',name:'Glatinum Browser',url:'__glatbrowser__',icon:'globe',cat:'',iconUrl:'./browse/index.png',resolution:100};
-const PLUGIN={id:'app-plugins',name:'Plugins',url:'./plugins/index.html',icon:'gear',cat:'',iconUrl:'./newimg/image2.png',resolution:100};
 const GLAT_SETTINGS_APP={id:'app-set',name:'Settings',url:'__settings__',icon:'gear',cat:'',iconUrl:'',resolution:100};
 function glatBrowserUrl(target){
   let base='./browse.html';
@@ -8643,7 +8642,6 @@ function glatLiveAdd(app,o){
 }
 glatLiveAdd(GLAT_SETTINGS_APP,{pin:true});
 glatLiveAdd(GLAT_BROWSER_APP,{pin:true});
-glatLiveAdd(PLUGIN);
 window.GlatDesk={liveAdd:glatLiveAdd,openBrowser:glatOpenBrowser,browserUrl:glatBrowserUrl};
 
 /* Notifications raised during boot wait until the desktop is visible */

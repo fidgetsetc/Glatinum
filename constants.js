@@ -13,6 +13,15 @@ const DEFAULT_APPS = [
     resolution: 100
   },
   {
+    id:'app-plugins',
+    name:'Plugins',
+    url:'./plugins/index.html',
+    icon:'gear',
+    cat:'',
+    iconUrl:'./newimg/image2.png',
+    resolution:100
+  },
+  {
     id: 'app-ppt',
     name: 'PPTX Maker (DeckCraft, like PowerPoint)',
     url: './ppt/index.html',
