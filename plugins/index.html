@@ -94,6 +94,7 @@ const findHost=()=>{
 const host=()=>{const h=findHost();if(!h)throw new Error('Not connected to mpcsim — open Plugins from the desktop.');return h;};
 const RT=()=>{const r=host().MPC;if(!r)throw new Error('Plugin Runtime is stopped or unavailable. Start Plugin Runtime in Task Manager.');return r;};
 const HS=()=>RT().S();
+const BROWSER=()=>{try{return RT().mode==='browser'}catch(e){return false}};
 const GUEST=()=>{try{return !!host().BOOT.guest}catch(e){return false}};
 const isRun=id=>{try{return RT().running.has(id)}catch(e){return false}};
 const autoOn=o=>{try{return RT().isAuto(o)}catch(e){return false}};
@@ -156,11 +157,12 @@ function toggleGrace(){
 }
 function toggleAuto(p){try{RT().setAuto(p,!autoOn(p));render();log((autoOn(p)?'Will start':'Will not start')+' '+p.name+' at boot');}catch(e){log(e.message,'e')}}
 
-/* Browser-only plugins get a warning here, since this is Desktop mode */
+/* Plugins built for the other mode get a warning */
 const modeOf=p=>p.mode||(/^\s*\/\/\s*@mode\s+(browser|desktop|both)\b/m.exec(p.code||'')||[])[1]||'desktop';
 function guard(p,already,go){
-  if(already||modeOf(p)!=='browser')return go();
-  openM(`<h2>Built for Browser mode</h2><div class="mb"><p style="font-size:13px;line-height:1.65"><b>${esc(p.name)}</b> may not work in Desktop mode, or may behave unexpectedly.</p></div><div class="mf"><button class="btn p" id="wm-yes">Continue anyway</button><button class="btn" id="wm-no">Cancel</button></div>`);
+  const other=BROWSER()?'desktop':'browser';
+  if(already||modeOf(p)!==other)return go();
+  openM(`<h2>Built for ${other==='desktop'?'Desktop':'Browser'} mode</h2><div class="mb"><p style="font-size:13px;line-height:1.65"><b>${esc(p.name)}</b> may not work in ${BROWSER()?'Browser':'Desktop'} mode, or may behave unexpectedly.</p></div><div class="mf"><button class="btn p" id="wm-yes">Continue anyway</button><button class="btn" id="wm-no">Cancel</button></div>`);
   document.getElementById('wm-no').onclick=closeM;
   document.getElementById('wm-yes').onclick=()=>{closeM();go();};
 }
@@ -196,6 +198,7 @@ function bar(){
   b.querySelector('#b-new').onclick=()=>editPlugin();
   b.querySelector('#b-exp').onclick=()=>exportAll();
   b.querySelector('#b-grace').onclick=()=>toggleGrace();
+  if(BROWSER())b.querySelectorAll('#b-app,#b-grace').forEach(x=>x.hidden=true);
   const s=b.querySelector('#search');
   s.oninput=()=>{q=s.value;render(true);};
 }
@@ -206,7 +209,7 @@ function tile(o,i){
   el.style.background=o.color||COLORS[i%COLORS.length];
   el.style.animationDelay=Math.min(i*25,300)+'ms';
   const n=ownedApps(o).length;
-  const tag=(modeOf(o)==='browser'?'⚠ Browser plugin · ':'')+(o.builtin?'built-in':'custom')+(earlyOn(o)?' · early boot':autoOn(o)?' · boot':'')+(hasApp(o)?(n?' · '+n+' app'+(n>1?'s':''):' · app'):'');
+  const tag=(modeOf(o)===(BROWSER()?'desktop':'browser')?'⚠ '+(BROWSER()?'Desktop':'Browser')+' plugin · ':'')+(o.builtin?'built-in':'custom')+(earlyOn(o)?' · early boot':autoOn(o)?' · boot':'')+(hasApp(o)?(n?' · '+n+' app'+(n>1?'s':''):' · app'):'');
   el.innerHTML=`<span class="tag">${esc(tag)}</span><span class="st">running</span><div class="ic"><i class="${esc(o.icon||'fa-solid fa-puzzle-piece')}"></i></div><div class="nm">${esc(o.name)}</div><div class="ds">${esc(o.desc||'')}</div>`;
   return el;
 }
@@ -214,7 +217,7 @@ function pluginMenu(p,isCustom){
   const items=[['Run / stop',()=>guard(p,isRun(p.id),()=>togglePlugin(p))]];
   ownedApps(p).forEach(a=>items.push(['Open '+a.name,()=>openApp(a)]));
   items.push([autoOn(p)?'Disable autostart on boot':'Autostart on boot',()=>guard(p,autoOn(p),()=>toggleAuto(p))]);
-  items.push([earlyOn(p)?'Disable start immediately at boot':'Start immediately at boot…',()=>guard(p,earlyOn(p),()=>toggleEarly(p))]);
+  if(!BROWSER())items.push([earlyOn(p)?'Disable start immediately at boot':'Start immediately at boot…',()=>guard(p,earlyOn(p),()=>toggleEarly(p))]);
   if(isCustom){
     items.push(['Edit',()=>editPlugin(p)]);
     items.push(['Export .js',()=>dl(p.name.replace(/\W+/g,'_')+'.js',p.code,'text/javascript')]);
@@ -364,7 +367,7 @@ function exportAll(){
 /* ═══ One-time migration: apps saved by the old Apps tab become bundled-app plugins ═══ */
 (function migrateApps(){
   const legacy=ld('mpc_apps');
-  if(!legacy.length)return;
+  if(!legacy.length||BROWSER())return;
   legacy.forEach(a=>{
     const p={id:uid(),name:a.name,desc:'Bundled app (migrated from the Apps tab)',code:appPluginCode(a.name,a.html,a.iconUrl||''),color:a.color||COLORS[custom.length%COLORS.length]};
     custom.push(p);
