@@ -12638,6 +12638,8 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     }
   }
 
+  window.glatTabs={open:u=>{newTab(u);},url:()=>{const t=tabs.find(x=>x.id===activeId);return t?t.displayUrl:'';}};
+
   function newTab(url) {
     const t = { id: nextId++, title: "New Tab", url: "", displayUrl: "", app: null, isDirect: false, loading: false, frame: null, sj: null, ntp: null, btn: null };
     t.ntp = document.createElement("div");
@@ -15697,6 +15699,101 @@ G.loadDirect=async(frame,url)=>{
     if(frame.isConnected)frame.srcdoc=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,m=>m+tag):tag+html;
   }catch(e){if(frame.isConnected)frame.src=url;}
 };
+})();
+</script>
+
+<style>
+#plug-dlg{width:min(520px,92vw);max-height:80vh;border:1px solid #8886;border-radius:12px;background:var(--frame,Canvas);color:var(--fg,CanvasText);padding:16px}
+#plug-dlg::backdrop{background:#0008}
+.pl-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #8884}
+.pl-row>div{flex:1;min-width:0}.pl-row small{display:block;opacity:.75}
+.pl-row .pl-warn{color:#c56a00;opacity:1;font-weight:600}
+#plug-dlg button{font:inherit;color:inherit;background:#8882;border:1px solid #8886;border-radius:6px;padding:5px 12px;cursor:pointer}
+#plug-note{position:fixed;right:16px;bottom:16px;z-index:99999;max-width:320px;padding:10px 14px;border-radius:8px;background:#222;color:#fff}
+</style>
+<dialog id="plug-dlg" aria-label="Plugins"></dialog>
+<script src="./plugins/builtin.js"></script>
+<script>
+(()=>{
+const dlg=document.getElementById('plug-dlg'),running=new Map();
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){note('Could not save: '+e.message)}};
+const all=()=>[...(window.MPC_BUILTIN_PLUGINS||[]),...read('mpc_plugins',[])];
+/* A plugin with no declared mode predates Browser plugins, so it is a Desktop one */
+const modeOf=p=>p.mode||(/^\s*\/\/\s*@mode\s+(browser|desktop|both)\b/m.exec(p.code||'')||[])[1]||'desktop';
+const wrong=p=>modeOf(p)==='desktop';
+function note(m){
+  let n=document.getElementById('plug-note');
+  if(!n){n=document.createElement('div');n.id='plug-note';n.setAttribute('role','status');}
+  (dlg.open?dlg:document.body).appendChild(n);n.textContent=m;n.hidden=false;
+  clearTimeout(n.t);n.t=setTimeout(()=>n.hidden=true,5000);
+}
+const allow=(p,what)=>!wrong(p)||window.confirm('“'+p.name+'” was built for Desktop mode. It may not work in the Browser, or may behave unexpectedly. '+what+' anyway?');
+function stop(id){
+  const r=running.get(id);if(!r)return;running.delete(id);
+  r.clean.forEach(f=>{try{f()}catch(e){console.error(e)}});
+}
+async function start(p){
+  if(running.has(p.id))return;
+  const r={clean:[]};running.set(p.id,r);
+  const desktopOnly=n=>()=>{throw new Error('mpc.'+n+' only exists in Desktop mode')};
+  const api={
+    mode:'browser',notify:note,
+    openTab:u=>window.glatTabs.open(u),
+    activeUrl:()=>window.glatTabs.url(),
+    injectCSS:css=>{const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);r.clean.push(()=>s.remove());},
+    interval:(f,ms)=>{const i=setInterval(f,ms);r.clean.push(()=>clearInterval(i));return i;},
+    onStop:f=>r.clean.push(f)
+  };
+  ['S','doc','setAccent','setWallpaper','setTheme','launchApp','addApp','save','refresh'].forEach(n=>api[n]=desktopOnly(n));
+  try{
+    let code=p.code;
+    if(!code){const res=await fetch(p.path);if(!res.ok)throw new Error('could not load '+p.path);code=await res.text();}
+    if(running.get(p.id)!==r)return;
+    new Function('mpc',code)(api);
+    if(!r.clean.length)running.delete(p.id);
+  }catch(e){stop(p.id);note(p.name+' failed: '+e.message);}
+  if(dlg.open)draw();
+}
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
+function draw(){
+  const auto=read('mpc_autostart_browser',{});
+  dlg.textContent='';
+  const imp=el('button','Import .js'),close=el('button','Close'),file=el('input');
+  file.type='file';file.accept='.js';file.hidden=true;
+  imp.onclick=()=>file.click();close.onclick=()=>dlg.close();
+  file.onchange=async()=>{
+    const f=file.files[0];if(!f)return;
+    write('mpc_plugins',[...read('mpc_plugins',[]),{id:'c'+Date.now().toString(36),name:f.name.replace(/\.js$/i,''),desc:'Imported from '+f.name,code:await f.text(),color:'#0078d4'}]);
+    draw();
+  };
+  dlg.append(el('h3','Plugins'),el('p','Plugins can read and change this page. Only run code you trust.'),imp,' ',close,file);
+  all().forEach(p=>{
+    const row=el('div','','pl-row'),info=el('div'),lab=el('label'),box=el('input'),btn=el('button',running.has(p.id)?'Stop':'Run');
+    info.append(el('b',p.name),el('small',p.desc||''));
+    info.append(el('small',wrong(p)?'⚠ Built for Desktop mode':modeOf(p)==='both'?'Works in both modes':'Built for Browser mode',wrong(p)?'pl-warn':''));
+    box.type='checkbox';box.checked=!!auto[p.id];lab.append(box,' Autostart');
+    box.onchange=()=>{
+      if(box.checked&&!allow(p,'Start it automatically')){box.checked=false;return;}
+      write('mpc_autostart_browser',{...read('mpc_autostart_browser',{}),[p.id]:box.checked});
+    };
+    btn.onclick=async()=>{
+      if(running.has(p.id))stop(p.id);else if(allow(p,'Run it'))await start(p);
+      draw();
+    };
+    row.append(info,lab,btn);dlg.append(row);
+  });
+}
+const open=el('button');open.id='plug-btn';open.type='button';open.title='Plugins';open.setAttribute('aria-label','Plugins');
+open.innerHTML='<i class="fa-solid fa-puzzle-piece"></i> <span class="lbl">Plugins</span>';
+open.style.cssText='background:none;border:0;color:inherit;cursor:pointer;padding:6px';
+open.onclick=()=>{draw();dlg.showModal();};
+document.querySelector('#sidebar-bottom .sb-row').appendChild(open);
+/* Open with ?noplugins to skip autostart if a plugin breaks the page */
+if(!new URLSearchParams(location.search).has('noplugins')){
+  const auto=read('mpc_autostart_browser',{});
+  all().filter(p=>auto[p.id]).forEach(start);
+}
 })();
 </script>
 </body>
