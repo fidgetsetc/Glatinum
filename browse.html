@@ -3019,7 +3019,7 @@ __GLAT_SCRIPT_END__>
     DEFAULT_DICONS:function(){return [{id:'di-suggest',appId:'app-suggest'},{id:'di-set',appId:'app-set'}];},
     DEFAULT_GROUPS:function(){return ['Apps'];},
     WALLPAPER_PRESETS:function(){return [{name:'Default',url:'',light:false}];},
-    THEMES:function(){return {'defaultnewest':{name:'Default',alias:['default','defaultnewest'],orb:'fa-solid fa-grip',panel:true,startBg:false,previews:[]}};},
+    THEMES:function(){return {'glatinumdefault':{name:'Glatinum-Default',alias:['default','glatinumdefault'],orb:'fa-solid fa-grip',panel:true,startBg:false,previews:[]},'defaultnewest':{name:'Default',alias:['defaultnewest'],orb:'fa-solid fa-grip',panel:true,startBg:false,previews:[]}};},
     TILE_COLORS:function(){return ['#0078d4'];},
     ACCENT_COLORS:function(){return ['#0078d4','#e81123','#107c10','#ffb900','#8e8cd8','#00b7c3','#ff8c00','#e3008c'];},
     BG_COLORS:function(){return ['#0d1f3c','#1a1a1a','#2d1b4e','#0f3d2e','#3b1d1d','#202020'];},
@@ -4716,7 +4716,7 @@ try{ // default boot options chosen in the boot menu for future boots
 if(/[?&]safe(=(?!0\b|false\b|off\b|no\b)[^&#]*|&|#|$)/i.test(location.search))BOOT.plugins=false;
 let S = {
   accent:'#0078d4', startBgColor:'#0d1f3c', startBgImage:'', desktopBgImage:WALLPAPER_PRESETS[0].url, gnomeDock:false, maxApps:false, ipWidgets:true, ipFab:null,
-  pattern:1, username:'User', profilePic:'', showCredit:true, wobbly:false, wobbleAmt:40, wobbleMode:'compiz', theme:'defaultnewest', clock24:false, clockSeconds:true, viewport:'auto', vpFit:'stretch', lite:false, lockHash:'',
+  pattern:1, username:'User', profilePic:'', showCredit:true, wobbly:false, wobbleAmt:40, wobbleMode:'compiz', theme:'glatinumdefault', clock24:false, clockSeconds:true, viewport:'auto', vpFit:'stretch', lite:false, lockHash:'',
   titlebarHeight:32, panelSize:0, cursor:'default', cursorHue:0, cursorSize:32,
   menuW:0, menuH:0, colorMode:'dark', dialogMode:'native', mix:{}, notifySound:'', actionSounds:{}, dnIconScale:1, dnSnap:true, browserShowApps:false,
   apps: JSON.parse(JSON.stringify(DEFAULT_APPS)),
@@ -5676,7 +5676,7 @@ function applyThemeMix(th){
 }
 let _lastTheme;
 function applyThemeLook(){
-  if(!THEMES[S.theme])S.theme=THEMES.defaultnewest?'defaultnewest':(THEMES.default?'default':Object.keys(THEMES)[0]);
+  if(!THEMES[S.theme])S.theme=THEMES.glatinumdefault?'glatinumdefault':(THEMES.defaultnewest?'defaultnewest':(THEMES.default?'default':Object.keys(THEMES)[0]));
   const th=S.theme,cfg=THEMES[th];
   const themeChanged=_lastTheme!==undefined&&_lastTheme!==th;
   _lastTheme=th;
@@ -8012,7 +8012,7 @@ function performReset(){
     S.wobbly=false;
     S.wobbleAmt=40;
     S.wobbleMode='compiz';
-    S.theme='defaultnewest';S.mix={};S.notifySound='';S.actionSounds={};
+    S.theme='glatinumdefault';S.mix={};S.notifySound='';S.actionSounds={};
     S.clock24=false;S.clockSeconds=true;
     S.viewport='auto';
     S.menuW=0;S.menuH=0;S.colorMode='dark';S.cursor='default';S.cursorHue=0;S.cursorSize=32;S.dnIconScale=1;S.dnSnap=true;
@@ -8026,7 +8026,7 @@ function performReset(){
     S.startBgColor='#0d1f3c';
     S.startBgImage='';
     S.pattern=1;
-    S.theme='defaultnewest';S.mix={};
+    S.theme='glatinumdefault';S.mix={};
     S.menuW=0;S.menuH=0;S.colorMode='dark';S.cursor='default';S.cursorHue=0;S.cursorSize=32;S.dnIconScale=1;S.dnSnap=true;
     notify('Theme and colors reset');
   }else if(scope==='tiles'){
@@ -8250,7 +8250,7 @@ async function lockRemovePassword(){
   S.lockHash='';saveS();lockRefreshUI();notify('Lock screen password removed.');
 }
 function saveSettings(){
-  S.theme=document.getElementById('s-theme').value||'default';
+  S.theme=document.getElementById('s-theme').value||'glatinumdefault';
   {const mw=document.getElementById('s-mix-win'),mu=document.getElementById('s-mix-ui');
    S.mix={};
    if(mw&&mw.value&&mw.value!==S.theme)S.mix.win=mw.value;
@@ -8597,8 +8597,9 @@ MPC.restoreApps();renderAll();   // bring back installed apps before first paint
    as url= is normalised and loaded through the proxy exactly as in Browser mode. hideApps=1 leaves out the browser's
    included "Glatinum applications" list (Settings > Glatinum Browser decides).
 ══════════════════════════════════ */
-const GLAT_BROWSER_APP={id:'app-glatbrowser',name:'Glatinum Browser',url:'__glatbrowser__',icon:'globe',cat:'Internet',iconUrl:'',resolution:100};
-const GLAT_SETTINGS_APP={id:'app-set',name:'Settings',url:'__settings__',icon:'gear',cat:'System',iconUrl:'',resolution:100};
+const GLAT_BROWSER_APP={id:'app-glatbrowser',name:'Glatinum Browser',url:'__glatbrowser__',icon:'globe',cat:'',iconUrl:'./browse/index.png',resolution:100};
+const PLUGIN={id:'app-plugins',name:'Plugins',url:'./plugins/index.html',icon:'gear',cat:'',iconUrl:'./newimg/image2.png',resolution:100};
+const GLAT_SETTINGS_APP={id:'app-set',name:'Settings',url:'__settings__',icon:'gear',cat:'',iconUrl:'',resolution:100};
 function glatBrowserUrl(target){
   let base='./browse.html';
   try{base=window.parent.location.href.split(/[?#]/)[0];}catch(e){}
@@ -8636,6 +8637,7 @@ function glatLiveAdd(app,o){
 }
 glatLiveAdd(GLAT_SETTINGS_APP,{pin:true});
 glatLiveAdd(GLAT_BROWSER_APP,{pin:true});
+glatLiveAdd(PLUGIN);
 window.GlatDesk={liveAdd:glatLiveAdd,openBrowser:glatOpenBrowser,browserUrl:glatBrowserUrl};
 
 /* Notifications raised during boot wait until the desktop is visible */
@@ -10575,7 +10577,7 @@ __GLAT_SCRIPT_END__>
 (function(){
   if(!window.__constantsFallback)return;
   const ORBS={win7:'fa-brands fa-windows',win10:'fa-brands fa-windows',win11:'fa-brands fa-windows',defaultnew:'fa-brands fa-windows',defaultnewest:'fa-solid fa-grip',mac:'fa-brands fa-apple',ipados:'fa-brands fa-apple',android:'fa-brands fa-android',chromeos:'fa-brands fa-chrome',gnome:'fa-brands fa-linux'};
-  const NAMES={win7:'Windows 7',win10:'Windows 10',win11:'Windows 11',defaultnew:'Windows 8.1 (new)',defaultnewest:'Default (newest)',mac:'macOS',ipados:'iPadOS',android:'Android',chromeos:'ChromeOS',gnome:'GNOME'};
+  const NAMES={win7:'Windows 7',win10:'Windows 10',win11:'Windows 11',defaultnew:'Default (old)',defaultnewest:'Default (new)',mac:'macOS',ipados:'iPadOS',android:'Android',chromeos:'ChromeOS',gnome:'GNOME'};
   function detectIds(){
     const ids=new Set(Object.keys(NAMES));
     try{[...document.styleSheets].forEach(ss=>{try{[...ss.cssRules].forEach(r=>{const m=(r.selectorText||'').match(/data-theme="([a-z0-9_-]+)"/g);if(m)m.forEach(x=>ids.add(x.match(/"([^"]+)"/)[1]));});}catch(e){}});}catch(e){}

@@ -2,12 +2,13 @@ const DEFAULT_APPS = [
   /* pastebox */
   /* ── Web ── */
   /* ── Office ── */
+  /* ── Categories were removed as they weren't being used in any theme other than MPC-Default (oldest), but for compatibility, the category was set to be just...blank ── */
   {
     id: 'app-suggest',
     name: 'Suggest Applications',
     url: 'https://docs.google.com/forms/d/e/1FAIpQLSemCGt2Ukhjqpyy_msSgjqb_nt9FsY-yQsPZLC9YqPpAS891Q/viewform?usp=dialog',
     icon: 'gear',
-    cat: 'Tools',
+    cat: '',
     iconUrl: 'https://cdn-icons-png.flaticon.com/512/10782/10782398.png',
     resolution: 100
   },
@@ -16,7 +17,7 @@ const DEFAULT_APPS = [
     name: 'PPTX Maker (DeckCraft, like PowerPoint)',
     url: './ppt/index.html',
     icon: 'file-powerpoint',
-    cat: 'Office',
+    cat: '',
     iconUrl: './ppt/deckcraft-b8fcbb36ecec0385.ico',
     resolution: 100
   },
@@ -25,7 +26,7 @@ const DEFAULT_APPS = [
     name: 'DOCX Maker (WordCraft, like Word)',
     url: './doc/index.html',
     icon: 'gear',
-    cat: 'Office',
+    cat: '',
     iconUrl: './doc/wordcraft-fa59e09a3f921e03.ico',
     resolution: 100
   },
@@ -34,7 +35,7 @@ const DEFAULT_APPS = [
     name: 'Video Editor',
     url: './edit/index.html',
     icon: 'gear',
-    cat: 'Office',
+    cat: '',
     iconUrl: 'https://cdn-icons-png.flaticon.com/512/6979/6979672.png',
     resolution: 80
   },
@@ -43,7 +44,7 @@ const DEFAULT_APPS = [
     name: 'MyDraw',
     url: './mydraw/index.html',
     icon: 'image',
-    cat: 'Tools',
+    cat: '',
     iconUrl: './mydraw/index.png',
     resolution: 100
   },
@@ -73,7 +74,7 @@ const DEFAULT_APPS = [
     name: 'Calculator',
     url: './calc/index.html',
     icon: 'calculator',
-    cat: 'Tools',
+    cat: '',
     iconUrl: 'https://i5.walmartimages.com/asr/2f493faf-12b9-454e-8d7f-aea81de40e6f.d91932f59c2d53b60f1d7c3c7e619fb3.jpeg',
     resolution: 80
   },
@@ -82,7 +83,7 @@ const DEFAULT_APPS = [
     name: 'Text to Speech',
     url: './tts/index.html',
     icon: 'gear',
-    cat: 'Tools',
+    cat: '',
     iconUrl: 'https://cdn-icons-png.flaticon.com/512/5256/5256064.png',
     resolution: 100
   },
@@ -93,7 +94,7 @@ const DEFAULT_APPS = [
     name: 'AI Chat',
     url: './ai/index.html',
     icon: 'gear',
-    cat: 'Chat',
+    cat: '',
     iconUrl: 'https://assets.streamlinehq.com/image/private/w_240,h_240,ar_1/f_auto/v1/icons/ai-actions/ai-chat-spark-gqpotmo80h88iytqljg4o9.png/ai-chat-spark-n76s7ehrah2tdmhwoxso9.png?_a=DATAiZAAZAA0',
     resolution: 100
   },
@@ -106,7 +107,7 @@ const DEFAULT_APPS = [
     name: 'MC 1.12',
     url: './mc/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-coghtBjhY3r1o6nz6TjaZMbOxCrwgxQjscBs0heEpA&s=10',
     resolution: 100
   },
@@ -115,7 +116,7 @@ const DEFAULT_APPS = [
     name: 'MC 26.2',
     url: './mc/262/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-coghtBjhY3r1o6nz6TjaZMbOxCrwgxQjscBs0heEpA&s=10',
     resolution: 100
   },
@@ -124,7 +125,7 @@ const DEFAULT_APPS = [
     name: 'MC Story Mode',
     url: './mc/sm/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './mc/sm/index.png',
     resolution: 100
   },
@@ -133,7 +134,7 @@ const DEFAULT_APPS = [
     name: '1v1.lol',
     url: './1v1lol/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './1v1lol/index.png',
     resolution: 100
   },
@@ -142,7 +143,7 @@ const DEFAULT_APPS = [
     name: 'Angry Birds SWF',
     url: './ab/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://static.wikia.nocookie.net/angrybirds/images/9/98/Angry_Birds_Original_2009_Icon.svg',
     resolution: 100
   },
@@ -151,7 +152,7 @@ const DEFAULT_APPS = [
     name: 'Among Us',
     url: './au/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://static.wikia.nocookie.net/among-us-wiki/images/8/84/Among_Us.png/',
     resolution: 100
   },
@@ -160,7 +161,7 @@ const DEFAULT_APPS = [
     name: 'Bad Piggies',
     url: 'r#../bp/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://play-lh.googleusercontent.com/iXET8vmU1PZJ5BepnivZ7016tDgxhmNZUXc6xN8nbimnRl_-jWvmtONxS5Y069JshzKKZgZPIZ4S4u0URySLEQ',
     resolution: 100
   },
@@ -169,7 +170,7 @@ const DEFAULT_APPS = [
     name: 'Brick',
     url: './brickplus/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './big-tmp/playing/img/brick.png',
     resolution: 100
   },
@@ -178,7 +179,7 @@ const DEFAULT_APPS = [
     name: 'Block Blast',
     url: './bb2/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './big-tmp/playing/img/bb.webp',
     resolution: 100
   },
@@ -187,7 +188,7 @@ const DEFAULT_APPS = [
     name: 'DuckMath',
     url: './dm/sug.html?back=1',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './dm/index.png',
     resolution: 100
   },
@@ -196,7 +197,7 @@ const DEFAULT_APPS = [
     name: 'GNMath',
     url: './gn/sug.html?back=1',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gn/index.png',
     resolution: 100
   },
@@ -207,7 +208,7 @@ const DEFAULT_APPS = [
     name: 'Soccer Bros OG',
     url: './sb/og/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './sb/index.png',
     resolution: 100
   },
@@ -216,7 +217,7 @@ const DEFAULT_APPS = [
     name: 'Soccer Bros 2',
     url: './sb/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './sb/index.png',
     resolution: 100
   },
@@ -225,7 +226,7 @@ const DEFAULT_APPS = [
     name: 'Baseball Bros',
     url: './baseb/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/baseb.png',
     resolution: 100
   },
@@ -234,7 +235,7 @@ const DEFAULT_APPS = [
     name: 'Basket Bros',
     url: './bb/index.html?h',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/bb.png',
     resolution: 100
   },
@@ -243,7 +244,7 @@ const DEFAULT_APPS = [
     name: 'Football Bros',
     url: './fob/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/fob.png',
     resolution: 100
   },
@@ -252,7 +253,7 @@ const DEFAULT_APPS = [
     name: 'Fight Bros',
     url: './bros/fight/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './bros/fight/index.png',
     resolution: 100
   },
@@ -261,7 +262,7 @@ const DEFAULT_APPS = [
     name: 'Hockey Bros',
     url: './bros/hockey/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './bros/hockey/index.avif',
     resolution: 100
   },
@@ -270,7 +271,7 @@ const DEFAULT_APPS = [
     name: 'Wrestle Bros',
     url: './bros/wrestle/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './bros/wrestle/index.jpg',
     resolution: 100
   },
@@ -279,7 +280,7 @@ const DEFAULT_APPS = [
     name: 'Cut the Rope',
     url: './ctr/resize/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/ctr.png',
     resolution: 100
   },
@@ -288,7 +289,7 @@ const DEFAULT_APPS = [
     name: 'Droistroy 4',
     url: './dd4/index.html?basic',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './big-tmp/playing/img/dd4.png',
     resolution: 100
   },
@@ -297,7 +298,7 @@ const DEFAULT_APPS = [
     name: 'Geometry Dash (Real, longer load)',
     url: './gd/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/gd.png',
     resolution: 100
   },
@@ -306,7 +307,7 @@ const DEFAULT_APPS = [
     name: 'Geometry Dash (Remake, shorter load)',
     url: './gd/inder.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/gd.png',
     resolution: 100
   },
@@ -315,7 +316,7 @@ const DEFAULT_APPS = [
     name: 'Slope',
     url: 'r#../slope/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/slope.png',
     resolution: 100
   },
@@ -324,7 +325,7 @@ const DEFAULT_APPS = [
     name: 'Slice Master',
     url: './sm/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/sm.png',
     resolution: 100
   },
@@ -333,7 +334,7 @@ const DEFAULT_APPS = [
     name: 'Tiny Fishing',
     url: './tif/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/tif.png',
     resolution: 100
   },
@@ -342,7 +343,7 @@ const DEFAULT_APPS = [
     name: 'Google Snake',
     url: './gs/resize/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/gs.png',
     resolution: 100
   },
@@ -353,7 +354,7 @@ const DEFAULT_APPS = [
     name: 'Flappy Bird',
     url: './scratchget/index.html?id=1376043784',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/fb.jpg',
     resolution: 100
   },
@@ -362,7 +363,7 @@ const DEFAULT_APPS = [
     name: 'Cookie Clicker',
     url: './dm/index.html#/class/cookie-clicker',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/cc1.webp',
     resolution: 100
   },
@@ -371,7 +372,7 @@ const DEFAULT_APPS = [
     name: 'Drift Boss',
     url: './dm/index.html#/class/drift-boss',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/db.webp',
     resolution: 100
   },
@@ -380,7 +381,7 @@ const DEFAULT_APPS = [
     name: 'Run 1',
     url: './r1/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/run.png',
     resolution: 100
   },
@@ -389,7 +390,7 @@ const DEFAULT_APPS = [
     name: 'Run 2',
     url: './r2/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/r2.png',
     resolution: 100
   },
@@ -398,7 +399,7 @@ const DEFAULT_APPS = [
     name: 'Run 3',
     url: './dm/index.html#/class/run-3',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/r3.png',
     resolution: 100
   },
@@ -407,7 +408,7 @@ const DEFAULT_APPS = [
     name: 'Chess AI',
     url: './scratchget/index.html?id=148769358',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/chess.jpg',
     resolution: 100
   },
@@ -416,7 +417,7 @@ const DEFAULT_APPS = [
     name: 'Bloxorz',
     url: './blo/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/blo.png',
     resolution: 100
   },
@@ -425,7 +426,7 @@ const DEFAULT_APPS = [
     name: 'Mario Bros',
     url: './dm/index.html#/class/super-mario-bros',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/smb.ico',
     resolution: 100
   },
@@ -434,7 +435,7 @@ const DEFAULT_APPS = [
     name: 'Mario Bros 3',
     url: './scratchget/index.html?id=396544900',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/smb3.png',
     resolution: 100
   },
@@ -443,7 +444,7 @@ const DEFAULT_APPS = [
     name: 'Megaman',
     url: './scratchget/index.html?id=26274285&mm',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/mm.png',
     resolution: 100
   },
@@ -452,7 +453,7 @@ const DEFAULT_APPS = [
     name: 'UNO! (MPC Version)',
     url: './uno/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/uno.webp',
     resolution: 100
   },
@@ -461,7 +462,7 @@ const DEFAULT_APPS = [
     name: 'UNO! (DM Version)',
     url: './dm/index.html#/class/uno',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/uno.webp',
     resolution: 100
   },
@@ -470,7 +471,7 @@ const DEFAULT_APPS = [
     name: 'Jetpack Joyride',
     url: './dm/index.html#/class/jetpack-joyride',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/jj.webp',
     resolution: 100
   },
@@ -479,7 +480,7 @@ const DEFAULT_APPS = [
     name: 'Google Cricket',
     url: './c/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/c.png',
     resolution: 100
   },
@@ -488,7 +489,7 @@ const DEFAULT_APPS = [
     name: 'Google Solitaire',
     url: './gso/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/gso.png',
     resolution: 100
   },
@@ -497,7 +498,7 @@ const DEFAULT_APPS = [
     name: 'Google Baseball',
     url: './gb/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/gb.png',
     resolution: 100
   },
@@ -506,7 +507,7 @@ const DEFAULT_APPS = [
     name: 'Plants vs Zombies',
     url: './dm/index.html#/class/plants-vs-zombies',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './gplay-tmp/img/pvz.webp',
     resolution: 100
   },
@@ -519,7 +520,7 @@ const DEFAULT_APPS = [
     name: 'F-N-F',
     url: './html/fnf/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './big-tmp/playing/img/fnf.webp',
     resolution: 100
   },
@@ -528,7 +529,7 @@ const DEFAULT_APPS = [
     name: 'Collab Clicker',
     url: './big-tmp/playing/html/cc/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './big-tmp/playing/img/cc.png',
     resolution: 100
   },
@@ -537,7 +538,7 @@ const DEFAULT_APPS = [
     name: 'YellItOut',
     url: './big-tmp/playing/html/yio/index.html?x=1',
     icon: 'gamepad',
-    cat: 'Tools',
+    cat: '',
     iconUrl: './big-tmp/playing/img/yio.png',
     resolution: 100
   },
@@ -546,7 +547,7 @@ const DEFAULT_APPS = [
     name: 'Angry Birds Epic',
     url: './abe/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://cdn.jsdelivr.net/gh/daknux/covers@main/208.png',
     resolution: 100
   },
@@ -555,7 +556,7 @@ const DEFAULT_APPS = [
     name: 'Angry Birds 2',
     url: './ab2/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://cdn.jsdelivr.net/gh/daknux/covers@main/72.png',
     resolution: 100
   },
@@ -564,7 +565,7 @@ const DEFAULT_APPS = [
     name: 'TossIt',
     url: './te/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './te/index.png',
     resolution: 100
   },
@@ -573,7 +574,7 @@ const DEFAULT_APPS = [
     name: 'BFDIA 5b',
     url: './bfdia5b/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './bfdia5b/index.webp',
     resolution: 100
   },
@@ -582,7 +583,7 @@ const DEFAULT_APPS = [
     name: 'BFDIA 5b: 5*30',
     url: './bfdia5b530/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './bfdia5b/index.webp',
     resolution: 100
   },
@@ -591,7 +592,7 @@ const DEFAULT_APPS = [
     name: 'OSC OC Creator',
     url: './oscocc/index.html',
     icon: 'gear',
-    cat: 'Tools',
+    cat: '',
     iconUrl: './oscocc/index.png',
     resolution: 100
   },
@@ -600,7 +601,7 @@ const DEFAULT_APPS = [
     name: 'Plants vs Zombies Hybrid Story Mod',
     url: './dm/index.html#/class/plants-vs-zombie-hybrid-story-mod',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: '',
     resolution: 100
   },
@@ -609,7 +610,7 @@ const DEFAULT_APPS = [
     name: 'Linux (TinyCore)',
     url: './linux/index.html',
     icon: 'gamepad',
-    cat: 'Tools',
+    cat: '',
     iconUrl: './linux/index.jpg',
     resolution: 100
   },
@@ -627,7 +628,7 @@ const DEFAULT_APPS = [
     name: 'FNAF',
     url: './fnaf/1.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './fnaf/1.webp',
     resolution: 100
   },
@@ -636,7 +637,7 @@ const DEFAULT_APPS = [
     name: 'FNAF 2',
     url: './fnaf/2.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './fnaf/2.webp',
     resolution: 100
   },
@@ -645,7 +646,7 @@ const DEFAULT_APPS = [
     name: 'FNAF 3',
     url: './fnaf/index.html#3.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './fnaf/3.webp',
     resolution: 100
   },
@@ -654,7 +655,7 @@ const DEFAULT_APPS = [
     name: 'FNAF 4',
     url: './fnaf/index.html#4.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './fnaf/4.webp',
     resolution: 100
   },
@@ -663,7 +664,7 @@ const DEFAULT_APPS = [
     name: 'Roblox',
     url: './roblox/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './roblox/index.png',
     resolution: 100
   },
@@ -672,7 +673,7 @@ const DEFAULT_APPS = [
     name: 'Learn 2 Fly 1',
     url: './ltf/1.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './ltf/1.html',
     resolution: 100
   },
@@ -681,7 +682,7 @@ const DEFAULT_APPS = [
     name: 'Learn 2 Fly 2',
     url: './dm/index.html#/class/learn-2-fly-2',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://duckmath.com/lessons/learntofly2.webp',
     resolution: 100
   },
@@ -690,7 +691,7 @@ const DEFAULT_APPS = [
     name: 'Learn 2 Fly 3',
     url: './ltf/3.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './ltf/3.webp',
     resolution: 100
   },
@@ -699,7 +700,7 @@ const DEFAULT_APPS = [
     name: 'Learn 2 Fly Idle',
     url: './ltf/idle.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './ltf/idle.webp',
     resolution: 100
   },
@@ -708,7 +709,7 @@ const DEFAULT_APPS = [
     name: 'Poppy Playtime',
     url: './popplay/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './popplay/index.png',
     resolution: 100
   },
@@ -717,7 +718,7 @@ const DEFAULT_APPS = [
     name: 'WebChat',
     url: './chat/index.html',
     icon: 'gear',
-    cat: 'Tools',
+    cat: '',
     iconUrl: './chat/index.png',
     resolution: 100
   },
@@ -726,7 +727,7 @@ const DEFAULT_APPS = [
     name: 'Camera',
     url: './cam/index.html',
     icon: 'gear',
-    cat: 'Tools',
+    cat: '',
     iconUrl: './cam/index.png',
     resolution: 100
   },
@@ -735,7 +736,7 @@ const DEFAULT_APPS = [
     name: 'Retro Bowl',
     url: './rb/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './rb/index.webp',
     resolution: 100
   },
@@ -744,7 +745,7 @@ const DEFAULT_APPS = [
     name: 'Retro Bowl College',
     url: './rb/college.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './rb/college.webp',
     resolution: 100
   },
@@ -753,7 +754,7 @@ const DEFAULT_APPS = [
     name: '60 Seconds Reatomized',
     url: './60sa/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './60sa/index.webp',
     resolution: 100
   },
@@ -762,7 +763,7 @@ const DEFAULT_APPS = [
     name: 'PhysBox2D',
     url: './pb2d/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: '',
     resolution: 100
   },
@@ -771,7 +772,7 @@ const DEFAULT_APPS = [
     name: 'Moto X3M',
     url: './dm/index.html#/class/moto-x3m',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://duckmath.com/lessons/motox3m.webp',
     resolution: 100
   },
@@ -780,7 +781,7 @@ const DEFAULT_APPS = [
     name: 'Polytrack',
     url: './pt/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './pt/images.jpg',
     resolution: 100
   },
@@ -789,7 +790,7 @@ const DEFAULT_APPS = [
     name: 'BlockShot by MPCSim',
     url: './bs/index.html',
     icon: 'gear',
-    cat: 'Games',
+    cat: '',
     iconUrl: './bs/index.png',
     resolution: 100
   },
@@ -798,7 +799,7 @@ const DEFAULT_APPS = [
     name: 'Dune',
     url: './dm/index.html#/class/dune',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://duckmath.com/lessons/img/dune.jpg',
     resolution: 100
   },
@@ -807,7 +808,7 @@ const DEFAULT_APPS = [
     name: 'myTeardrop',
     url: './mtd/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './mtd/index.webp',
     resolution: 100
   },
@@ -816,7 +817,7 @@ const DEFAULT_APPS = [
     name: 'Snow Rider 3D',
     url: './sr3d/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: './sr3d/index.webp',
     resolution: 100
   },
@@ -825,7 +826,7 @@ const DEFAULT_APPS = [
     name: 'Drive Destroy',
     url: './dd/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: '',
     resolution: 100
   },
@@ -834,7 +835,7 @@ const DEFAULT_APPS = [
     name: 'Terminal Simulator (Linux)',
     url: './term/index.html',
     icon: 'gamepad',
-    cat: 'Games',
+    cat: '',
     iconUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/GNOME_Terminal_icon_2019.svg/1280px-GNOME_Terminal_icon_2019.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail',
     resolution: 100
   },
@@ -850,6 +851,7 @@ const DEFAULT_APPS = [
   ];
   // Browser Mode //
   const WALLPAPER_PRESETS = [
+  {name:'Default 1', url:'./wp/default/1.png'},
   {name:'Mountains', url:'https://picsum.photos/seed/win81-mountains/1600/900'},
   {name:'Forest',    url:'https://picsum.photos/seed/win81-forest/1600/900'},
   {name:'Ocean',      url:'https://picsum.photos/seed/win81-ocean/1600/900'},
@@ -887,11 +889,6 @@ const DEFAULT_TILES = [
 
 ];
 const DEFAULT_DICONS = [
-  {id:'di1',appId:'app-glatbrowser'},
-  {id:'di2',appId:'app-isweartogodifyoufindthenotebookhotiwilldisinegrateyou'},
-  {id:'di3',appId:'app-set'},
-  {id:'di4',appId:'app-term'},
-  {id:'di5',appId:'app-xwp'},
 ];
 const DEFAULT_GROUPS = ['Apps'];
 const ACCENT_COLORS = ['#0078d4','#1a6ebd','#e74856','#00b294','#00b4d8','#744da9','#e3008c','#107c10','#ff8c00','#d13438','#038387','#2d7d9a','#8e562e','#515151','#ea005e','#4a5568'];
