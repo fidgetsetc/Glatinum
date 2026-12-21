@@ -1556,8 +1556,12 @@ body.compact #spark-btn svg{width:13px;height:13px}
     <button type="button" class="btn" id="bg-clear">Clear Background</button>
   </div>
 
+  <h3>Dialogs and sound</h3>
+  <div class="engine-row"><label for="expdlg-chk">Experimental dialog boxes (Chromium style)</label><input type="checkbox" id="expdlg-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer"></div>
+  <div class="engine-row"><label for="keepalive-chk">Keep audio awake (prevents sound cut-off)</label><input type="checkbox" id="keepalive-chk" style="width:18px;height:18px;accent-color:var(--ac);cursor:pointer"></div>
+  <div class="engine-row"><span>Dialog test page</span><button type="button" class="btn sec" id="testdlg-btn">Test dialog boxes</button></div>
   <div class="row split">
-    <div class="row-grp"></div>
+    <div class="row-grp"><button type="button" class="btn sec" id="setup-again">Run setup again</button></div>
     <div class="row-grp">
       <button type="button" class="btn p" id="tdone">Done</button>
     </div>
@@ -4241,9 +4245,12 @@ __GLAT_COMMENT_OPEN__ Parked container for the Settings app DOM when its window 
         <option value="show">With the browser's included apps</option>
       </select>
       <div class="wp-hint">Chooses whether the Glatinum Browser app shows the browser's own "Glatinum applications" list. Websites you open there still load through the proxy exactly like in Browser mode. Applies the next time you open the browser.</div>
+      <span class="f-label">Dialog test page</span>
+      <button type="button" class="btn-s" onclick="closeSettingsApp();launchApp({id:'app-testdlg',name:'Test dialog boxes',url:'./test/dialog.html',icon:'flask'},false)">Test dialog boxes</button>
     </div>
     <div class="modal-foot">
       <button type="button" class="btn-s" onclick="openModal('m-reset')"><i class="fa fa-redo"></i> Reset</button>
+      <button type="button" class="btn-s" onclick="closeSettingsApp();gswOpen()">Run setup again</button>
       <button type="button" class="btn-s" onclick="closeSettingsApp();glatSwitchMode('browser')" style="margin-right:auto;"><i class="fa fa-globe"></i> Browser mode</button>
       <button type="button" class="btn-p" onclick="saveSettings()">Apply</button>
       <button type="button" class="btn-s" onclick="closeSettingsApp()">Cancel</button>
@@ -4687,6 +4694,7 @@ function iconFallback(img, mk, onFail) {
   };
 }
 function makeIconEl(app, size='medium', onFail) {
+  app = app || { name: '', icon: 'globe' };   // windows for unlisted (hidden) apps have no app entry
   {
     const img = document.createElement('img');
     iconFallback(img, () => makeFaIconEl(app, size), onFail);
@@ -4989,6 +4997,7 @@ const KEEPALIVE={
 };
 KEEPALIVE.load();KEEPALIVE.sync();
 window.KEEPALIVE=KEEPALIVE;
+addEventListener('storage',e=>{if(e.key==='mpc_keepalive'){KEEPALIVE.load();KEEPALIVE.sync();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEEPALIVE.on&&KEEPALIVE.ctx&&KEEPALIVE.ctx.state!=='running')KEEPALIVE.ctx.resume().catch(()=>{});});
 // generic UI click sound (windows have their own sounds, so their buttons are skipped)
 (function(){
@@ -8315,9 +8324,6 @@ function overlayClick(e){if(e.target===document.getElementById('overlay'))closeM
 /* ══════════════════════════════════
    CHARMS / SEARCH / NOTIFS
 ══════════════════════════════════ */
-document.getElementById('start-search').addEventListener('keydown',e=>{
-  if(e.key==='Enter'){const q=e.target.value.trim();if(q){launchApp({id:'srch',name:`Search: ${q}`,url:`https://www.bing.com/search?q=${encodeURIComponent(q)}`,icon:'search',cat:'Web'},false);e.target.value='';}}
-});
 function notify(msg,dur=2800){
   const area=document.getElementById('notifs');
   SFX.play('notify');
@@ -10648,6 +10654,125 @@ __GLAT_SCRIPT_END__>
   closeModal=function(){origClose.apply(this,arguments);document.getElementById('overlay').style.zIndex='';};
 })();
 __GLAT_SCRIPT_END__>
+<style>
+#gsm{position:fixed;z-index:100800;box-sizing:border-box;overflow-y:auto;padding:8px;border-radius:10px;background:#2b2b2b;color:#fff;border:1px solid rgba(255,255,255,.15);box-shadow:0 10px 30px rgba(0,0,0,.5);font-family:var(--font,'Segoe UI',sans-serif)}
+#gsm button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+#gsm button.on{background:rgba(255,255,255,.12);box-shadow:inset 3px 0 0 var(--accent,#0078d4)}
+#gsm button>:first-child{width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center}
+body[data-color-mode="light"] #gsm{background:#f7f7f7;color:#1b1b1b;border-color:rgba(0,0,0,.15)}
+body[data-color-mode="light"] #gsm button.on{background:rgba(0,0,0,.08)}
+</style>
+<script>
+/* Desktop search menu: matching apps, plus DuckDuckGo in the Glatinum Browser app. Nothing goes to the web until picked. */
+(()=>{
+const IDS=['start-search','w11a-search','start-win7-search','tb-search'];
+let box=null,input=null,sel=0,items=[];
+const close=()=>{if(box)box.remove();box=null;};
+const mark=()=>[...box.children].forEach((b,n)=>b.classList.toggle('on',n===sel));
+function run(n){
+  const fn=items[n];if(!fn)return;
+  const from=input;close();from.value='';from.dispatchEvent(new Event('input',{bubbles:true}));from.blur();close();
+  fn();
+}
+function row(icon,label,fn){
+  const b=document.createElement('button'),ic=document.createElement('span'),t=document.createElement('span'),n=items.length;
+  b.type='button';ic.append(icon);t.textContent=label;b.append(ic,t);
+  b.onpointerdown=b.onmousedown=e=>{e.preventDefault();e.stopPropagation();};
+  b.onclick=e=>{e.stopPropagation();run(n);};
+  items.push(fn);box.append(b);
+}
+function show(el){
+  input=el;const q=el.value.trim(),low=q.toLowerCase();
+  if(!q){close();return;}
+  if(!box){box=document.createElement('div');box.id='gsm';document.body.append(box);}
+  box.replaceChildren();items=[];sel=0;
+  S.apps.filter(a=>(a.url||a.id==='app-set')&&a.url!=='__desktop__'&&a.url!=='__physics__'&&a.name.toLowerCase().includes(low))
+    .sort((a,b)=>b.name.toLowerCase().startsWith(low)-a.name.toLowerCase().startsWith(low)).slice(0,6)
+    .forEach(a=>row(makeIconEl(a,'small'),a.name,()=>launchApp(a,false)));
+  if(!BOOT.oneApp){const i=document.createElement('i');i.className='fa-solid fa-magnifying-glass';
+    row(i,`Search DuckDuckGo for “${q}”`,()=>glatOpenBrowser('https://duckduckgo.com/?q='+encodeURIComponent(q),false));}
+  mark();
+  // place beside the box, in the (possibly scaled) desktop's own coordinates
+  const r=el.getBoundingClientRect(),k=VP.sx||1,ky=VP.sy||1;
+  const W=VP.w||innerWidth,H=VP.h||innerHeight,x=(r.left-VP.ox)/k,top=(r.top-VP.oy)/ky,bot=(r.bottom-VP.oy)/ky;
+  const w=Math.min(W-16,Math.max(300,r.width/k)),below=H-bot>top;
+  Object.assign(box.style,{width:w+'px',left:Math.max(8,Math.min(x,W-w-8))+'px',top:below?bot+6+'px':'auto',bottom:below?'auto':H-top+6+'px',maxHeight:(below?H-bot:top)-14+'px'});
+}
+const mine=e=>IDS.includes(e.target.id);
+document.addEventListener('input',e=>{if(mine(e))show(e.target);});
+document.addEventListener('focusin',e=>{if(mine(e))show(e.target);});
+document.addEventListener('focusout',e=>{if(mine(e))setTimeout(()=>{if(document.activeElement!==input)close();},0);});
+// capture phase: runs before each theme's own Enter / Escape handlers
+document.addEventListener('keydown',e=>{
+  if(!box||e.target!==input||e.isComposing)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){sel=(sel+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;mark();}
+  else if(e.key==='Enter')run(sel);
+  else if(e.key==='Escape')close();
+  else return;
+  e.preventDefault();e.stopImmediatePropagation();
+},true);
+})();
+__GLAT_SCRIPT_END__>
+<style>
+#gsw{position:fixed;inset:0;z-index:100900;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);font-family:var(--font,Aptos,'Segoe UI',sans-serif);color:#fff}
+#gsw .p{width:min(820px,100%);height:min(560px,92%);display:flex;flex-direction:column;background:#808080;border:2px solid #a6a6a6;border-bottom:0;border-radius:22px 22px 0 0;overflow:hidden}
+#gsw nav{display:flex;gap:8px;padding:10px 20px 0;background:#0c0c0c;overflow-x:auto}
+#gsw button{font:inherit;color:#fff;cursor:pointer;background:#000;border:1px solid var(--accent,#6fa8dc);border-radius:10px;padding:10px 16px}
+#gsw nav button{background:#7f7f7f;border:2px solid #fff;border-bottom:0;border-radius:10px 10px 0 0}
+#gsw nav button.on{background:#a6a6a6;color:#000}
+#gsw main{flex:1;overflow:auto;padding:16px 24px}
+#gsw h2{font-weight:400;font-size:28px;margin:0 0 12px}
+#gsw .g{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+#gsw .g button.on{box-shadow:0 0 0 3px #fff}
+#gsw .wp{width:150px;height:90px;background-size:cover;background-position:center;text-shadow:0 1px 3px #000}
+#gsw input[type=text]{font:inherit;font-size:18px;padding:10px;width:min(320px,100%);background:#595959;color:#fff;border:2px solid #000;border-radius:10px;margin-bottom:18px}
+#gsw footer{display:flex;gap:10px;padding:10px 20px;background:#0c0c0c;border-top:2px solid #9a9a9a}
+#gsw footer button{background:#7f7f7f;border:2px solid #fff}
+#gsw footer .skip{margin-right:auto}
+</style>
+<script>
+(()=>{
+const KEY='glatinum.setup.desktop';
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e;};
+function apply(){saveS();applyTheme();renderTiles();renderDesktopIcons();renderTaskbar();renderWin7StartMenu();tickClock();}
+window.gswOpen=function(){
+  if(document.getElementById('gsw'))return;
+  let i=0;
+  const root=el('div',{id:'gsw'});root.setAttribute('role','dialog');root.setAttribute('aria-label','Desktop setup');
+  const done=()=>{try{localStorage.setItem(KEY,'1');}catch(e){}root.remove();};
+  const pick=(label,on,fn,p={})=>el('button',Object.assign({type:'button',textContent:label,className:on?'on':'',onclick:()=>{fn();apply();draw();}},p));
+  const group=(...k)=>el('div',{className:'g'},...k);
+  const toggle=(label,key)=>pick(label+(S[key]?': on':': off'),!!S[key],()=>S[key]=!S[key]);
+  const steps=[
+    ['You',()=>[el('h2',{textContent:'What should we call you?'}),
+      el('input',{type:'text',value:S.username,oninput:e=>{S.username=e.target.value.trim()||'User';apply();}}),
+      group(pick('12-hour clock',!S.clock24,()=>S.clock24=false),pick('24-hour clock',S.clock24,()=>S.clock24=true),toggle('Seconds','clockSeconds'))]],
+    ['Theme',()=>[el('h2',{textContent:'Pick a theme'}),group(...Object.keys(THEMES).map(k=>pick(THEMES[k].name,S.theme===k,()=>{S.theme=k;S.mix={};})))]],
+    ['Wallpaper',()=>[el('h2',{textContent:'Pick a wallpaper'}),
+      group(...WALLPAPER_PRESETS.map(w=>{const b=pick(w.name,S.desktopBgImage===w.url,()=>S.desktopBgImage=w.url);b.classList.add('wp');if(w.url)b.style.backgroundImage=`url("${getCachedAsset(w.url)}")`;return b;})),
+      el('h2',{textContent:'Accent color'}),
+      group(...ACCENT_COLORS.map(c=>{const b=pick('',S.accent===c,()=>S.accent=c,{title:c});b.style.cssText=`width:44px;height:44px;background:${c}`;b.setAttribute('aria-label','Accent '+c);return b;}))]],
+    ['Extras',()=>[el('h2',{textContent:'Finishing touches'}),group(toggle('Wobbly windows','wobbly'),toggle('Snap desktop icons','dnSnap'),toggle('Desktop credit','showCredit'),
+      pick('Sounds: '+(SFX.muted?'off':'on'),!SFX.muted,()=>SFX.set({muted:!SFX.muted,vol:SFX.vol})))]]
+  ];
+  function draw(){
+    const foot=el('footer',{},el('button',{className:'skip',textContent:'Skip setup',onclick:done}));
+    if(i)foot.append(el('button',{textContent:'Back',onclick:()=>{i--;draw();}}));
+    foot.append(el('button',{textContent:i<steps.length-1?'Next':'Finish',onclick:()=>{if(i<steps.length-1){i++;draw();}else done();}}));
+    root.replaceChildren(el('div',{className:'p'},
+      el('nav',{},...steps.map((s,n)=>el('button',{textContent:s[0],className:n===i?'on':'',onclick:()=>{i=n;draw();}}))),
+      el('main',{},...steps[i][1]()),foot));
+  }
+  draw();document.body.append(root);
+};
+// first visit: wait until the desktop is booted and unlocked
+const t=setInterval(()=>{
+  let seen=false;try{seen=!!localStorage.getItem(KEY);}catch(e){}
+  if(seen||BOOT.guest||BOOT.oneApp){clearInterval(t);return;}
+  if(bootPhase==='done'&&getComputedStyle(document.getElementById('lockscreen')).display==='none'){clearInterval(t);gswOpen();}
+},500);
+})();
+__GLAT_SCRIPT_END__>
 </body>
 </html></script>
 <script>
@@ -12590,7 +12715,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
   }
 
   function ensureFrame(t, useProxy) {
-    if (t.frame && t.isDirect === !useProxy) return;
+    if (t.frame && t.isDirect === !useProxy && !t.frame.hasAttribute("srcdoc")) return;
     if (t.frame) { t.frame.remove(); t.frame = null; t.sj = null; }
     t.isDirect = !useProxy;
     t.frame = document.createElement("iframe");
@@ -12652,7 +12777,8 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
       if (CONFIG.engine === "scramjet") t.sj.go(rawUrl);
       else t.frame.src = proxify(rawUrl);
     } else {
-      t.frame.src = rawUrl;
+      t.frame.dataset.site = rawUrl;
+      window.Glatinum.loadDirect(t.frame, rawUrl);
     }
     render(t);
   }
@@ -13692,6 +13818,8 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     try {
       const w = t.frame.contentWindow, d = w.document;
       installPopupInterceptor(t, w, d);
+      t.frame.dataset.site = t.url;
+      window.Glatinum.patchAlert(w);
       installAdBlockCosmetics(d);
       if (typeof DevTools !== "undefined") DevTools.attachTab(t, w);
       if (typeof Translator !== "undefined") setTimeout(() => { try { if (t.frame && t.frame.contentWindow) Translator.onFrameLoad(t, t.frame.contentWindow, t.frame.contentWindow.document); } catch {} }, 180);
@@ -14291,6 +14419,7 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
   }
   function openThemeDialog() {
     syncAppearanceControls();
+    window.Glatinum.syncExtras();
     renderThemeDialog();
     if (typeof window.Glatinum.syncDesktopPersonalize === "function") {
       window.Glatinum.syncDesktopPersonalize();
@@ -14298,6 +14427,8 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
     if (!themeDlg.open) themeDlg.showModal();
   }
   window.Glatinum.openPersonalize = openThemeDialog;
+  $("#testdlg-btn").onclick = () => { themeDlg.close(); newTab(); openApp(cur(), { name: "Test dialog boxes", url: "./test/dialog.html" }); };
+  window.Glatinum.prepSetup = () => { syncAppearanceControls(); renderThemeDialog(); };
   $("#theme-btn").onclick = openThemeDialog;
   $("#tdone").onclick = () => themeDlg.close();
   $("#theme-file").onchange = async e => {
@@ -15257,7 +15388,9 @@ document.querySelectorAll(".mode-opt").forEach(btn => {
 const initParams = new URLSearchParams(location.search);
 const isEmbeddedWin = ["true", "1"].includes((initParams.get("embed") || "").toLowerCase());
 const forcedBrowser = isEmbeddedWin || initParams.has("url") || ["true", "1"].includes((initParams.get("fullviewport") || "").toLowerCase()) || ["true", "1"].includes((initParams.get("topLevel") || "").toLowerCase());
-window.Glatinum.setMode(forcedBrowser ? "browser" : (getSavedMode() || "browser"), { persist: false });
+let needChooser = false;
+try { needChooser = !forcedBrowser && !localStorage.getItem("glatinum.setup.browser") && !localStorage.getItem("glatinum.setup.desktop"); } catch {}
+window.Glatinum.setMode(forcedBrowser || needChooser ? "browser" : (getSavedMode() || "browser"), { persist: false });
 </script>
 <script>
 (() => {
@@ -15412,6 +15545,159 @@ window.Glatinum.setMode(forcedBrowser ? "browser" : (getSavedMode() || "browser"
   window.updateSparklesButton = updateSparklesButton;
 })();
 
+</script>
+<style>
+#gm,#gb{padding:0;border:1px solid var(--toolbar-vert-sep);border-radius:12px;background:var(--toolbar);color:var(--fg);width:min(760px,94vw);overflow:hidden}
+#gm::backdrop,#gb::backdrop{background:rgba(0,0,0,.7)}
+#gm h2,#gb h2{margin:0 0 14px;font-size:20px;font-weight:600}
+#gm{padding:24px;background:#202124;color:#e8eaed}
+#gm .c{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+#gm .c button{padding:0 0 12px;border:2px solid #555;border-radius:12px;overflow:hidden}
+#gm .c button:hover{border-color:#8ab4f8}
+#gm i.v{display:block;height:130px;margin-bottom:10px}
+#gm i.b{background:linear-gradient(#35363a,#35363a) 34% 10px/58% 16px no-repeat,linear-gradient(#202124 0 0) left/28% 100% no-repeat,#193551}
+#gm i.d{background:linear-gradient(#7f7f7f,#7f7f7f) 10px 100%/44px 16px no-repeat,linear-gradient(#0c0c0c,#0c0c0c) bottom/100% 22px no-repeat,linear-gradient(#000,#000) 14px 14px/34px 34px no-repeat,linear-gradient(#000,#000) 58px 14px/34px 34px no-repeat,#0078d4}
+#gb.on,#gb[open]{display:grid;grid-template-columns:170px 1fr;height:min(540px,90vh)}
+#gb nav{background:var(--frame);padding:10px;display:flex;flex-direction:column;gap:4px}
+#gb nav button{text-align:left;padding:9px 12px;border-radius:8px;color:var(--fg2)}
+#gb nav button.on{background:var(--toolbar);color:var(--fg)}
+#gb section{display:flex;flex-direction:column;min-width:0;min-height:0}
+#gb main{flex:1;overflow:auto;padding:20px}
+#gb .g{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+#gb .g button,#gb footer button{padding:8px 16px;border-radius:99px;background:var(--btn-bg)}
+#gb .g button.on,#gb footer .p{background:var(--ac);color:#202124}
+#gb .r{display:flex;justify-content:space-between;padding:6px 0}
+#gb footer{display:flex;gap:8px;padding:12px 20px;border-top:1px solid var(--toolbar-vert-sep)}
+#gb footer .skip{margin-right:auto}
+@media(max-width:560px){#gb[open]{grid-template-columns:1fr;grid-template-rows:auto 1fr}#gb nav{flex-direction:row;overflow-x:auto}}
+</style>
+<dialog id="gm" aria-label="Choose a mode"><h2>Welcome to Glatinum. Choose a mode to set up.</h2><div class="c">
+<button type="button" data-m="browser"><i class="v b"></i><b>Browser</b><br>Tabs, address bar and themes</button>
+<button type="button" data-m="desktop"><i class="v d"></i><b>Desktop</b><br>Windows, apps and a taskbar</button>
+</div></dialog>
+<dialog id="gb" aria-label="Browser setup"></dialog>
+<script>
+(()=>{
+if(forcedBrowser)return;
+const $=id=>document.getElementById(id), gm=$('gm'), gb=$('gb'), KEY='glatinum.setup.browser';
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e;};
+const has=k=>{try{return !!localStorage.getItem(k);}catch(e){return false;}};
+let i=0, moved=null;
+const restore=()=>{if(moved){moved[1].replaceWith(moved[0]);moved=null;}};
+const done=()=>{restore();try{localStorage.setItem(KEY,'1');}catch(e){}gb.close();};
+function control(id){
+  const src=$(id), name=document.querySelector(`label[for="${id}"]`).textContent;
+  const set=(k,v)=>{src[k]=v;src.dispatchEvent(new Event('change'));draw();};
+  if(src.type==='checkbox')return el('label',{className:'r'},name,el('input',{type:'checkbox',checked:src.checked,onchange:e=>set('checked',e.target.checked)}));
+  return el('div',{},el('div',{textContent:name}),el('div',{className:'g'},...[...src.options].map(o=>el('button',{type:'button',textContent:o.text,className:o.value===src.value?'on':'',onclick:()=>set('value',o.value)}))));
+}
+function borrow(id){const n=$(id),mark=document.createComment('');n.before(mark);moved=[n,mark];return n;}
+const steps=[
+  ['Style','Which browser should it feel like?',()=>[control('browser-style-sel')]],
+  ['Layout','Arrange your browser',()=>['layout-sel','tab-shape-sel','omni-shape-sel','bookmarks-chk','compact-chk','hide-apps-chk'].map(control)],
+  ['Theme','Pick your colors',()=>[borrow('theme-grid')]],
+  ['New tab','Pick a new tab background',()=>[borrow('bg-grid')]]
+];
+function draw(){
+  const top=gb.querySelector('main')?.scrollTop||0;
+  restore();
+  const [,title,body]=steps[i];
+  const foot=el('footer',{},el('button',{type:'button',className:'skip',textContent:'Skip setup',onclick:done}));
+  if(i)foot.append(el('button',{type:'button',textContent:'Back',onclick:()=>{i--;draw();}}));
+  foot.append(el('button',{type:'button',className:'p',textContent:i<steps.length-1?'Next':'Finish',onclick:()=>{if(i<steps.length-1){i++;draw();}else done();}}));
+  const main=el('main',{},el('h2',{textContent:title}));
+  gb.replaceChildren(el('nav',{},...steps.map((s,n)=>el('button',{type:'button',textContent:s[0],className:n===i?'on':'',onclick:()=>{i=n;draw();}}))),el('section',{},main,foot));
+  main.append(...body());main.scrollTop=top;
+}
+function run(){if(gb.open)return;i=0;window.Glatinum.prepSetup();draw();gb.showModal();}
+gb.addEventListener('cancel',e=>{e.preventDefault();done();});
+gm.addEventListener('cancel',e=>e.preventDefault());
+gm.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{gm.close();window.Glatinum.setMode(b.dataset.m);});
+window.Glatinum.onModeChange.push(m=>{if(m==='browser'&&!has(KEY))setTimeout(run,0);});
+$('setup-again').onclick=()=>{$('theme-dlg').close();run();};
+if(needChooser)gm.showModal();
+else if(window.Glatinum.mode==='browser'&&!has(KEY))run();
+})();
+</script>
+<style>
+.cr-layer{position:absolute;inset:0;z-index:50;display:flex;justify-content:center;align-items:flex-start;padding:8px}
+.cr-layer[hidden]{display:none}
+.cr-dlg{width:min(448px,100%);max-height:100%;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:12px;background:var(--toolbar);color:var(--fg);border:1px solid var(--toolbar-vert-sep);box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.cr-dlg h4{margin:0;font-size:15px;font-weight:500}
+.cr-msg{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg2)}
+.cr-dlg input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:2px solid var(--ac);background:var(--omni-bg);color:var(--omni-fg)}
+.cr-row{display:flex;justify-content:flex-end;gap:8px}
+.cr-row.win{flex-direction:row-reverse;justify-content:flex-start}
+#app .cr-row button{min-width:72px;padding:7px 16px;border-radius:99px;border:1px solid var(--ac);color:var(--ac)}
+#app .cr-row button.ok{background:var(--ac);color:var(--toolbar);font-weight:600}
+</style>
+<script>
+(()=>{
+const KEY='glatinum.expDialogs', view=document.getElementById('view'), G=window.Glatinum;
+const on=()=>{try{return localStorage.getItem(KEY)==='1';}catch(e){return false;}};
+// the Desktop source already has the audio keeper and the dialog rewriter: reuse them
+const os=document.getElementById('desktop-os-src').textContent.replace(/__GLAT_SCRIPT_END__/g,'</scr'+'ipt');
+const cut=(a,b)=>{const i=os.indexOf(a);return os.slice(i,os.indexOf(b,i));};
+const keep=new Function(cut('const KEEPALIVE={','\nKEEPALIVE.load();')+'\nKEEPALIVE.load();KEEPALIVE.sync();return KEEPALIVE;')();
+const xform=new Function(cut('function mpcRewriteDialogs(','\nconst MSGWIN=')+'\nreturn ({'+cut('async xform(html,abs){','\n};\nwindow.__mpcAsk')+'}).xform;')();
+addEventListener('storage',e=>{if(e.key==='mpc_keepalive'){keep.load();keep.sync();}});
+const $=id=>document.getElementById(id);
+G.syncExtras=()=>{keep.load();$('expdlg-chk').checked=on();$('keepalive-chk').checked=keep.on;};
+$('expdlg-chk').onchange=e=>{try{localStorage.setItem(KEY,e.target.checked?'1':'0');}catch(_){}};
+$('keepalive-chk').onchange=e=>keep.set(e.target.checked);
+
+const queue=new WeakMap(), count=new WeakMap(), muted=new WeakSet();
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e;};
+function show(frame,kind,text,def){
+  const no=kind==='prompt'?null:kind==='confirm'?false:undefined;
+  const doc=frame.contentDocument;
+  if(muted.has(doc)||!frame.isConnected)return Promise.resolve(no);
+  return new Promise(res=>{
+    let host='';try{host=new URL(frame.dataset.site,document.baseURI).host;}catch(e){}
+    const n=(count.get(doc)||0)+1;count.set(doc,n);
+    const input=kind==='prompt'?el('input',{type:'text',value:def==null?'':String(def)}):'';
+    const stop=el('input',{type:'checkbox'});
+    const ok=el('button',{type:'button',className:'ok',textContent:'OK'});
+    const cancel=kind==='alert'?'':el('button',{type:'button',textContent:'Cancel'});
+    const box=el('div',{className:'cr-dlg'},el('h4',{textContent:(host||'This page')+' says'}),el('div',{className:'cr-msg',textContent:String(text===undefined?'':text)}),input,
+      n>1?el('label',{},stop,` Don’t allow ${host||'this page'} to prompt you again`):'',
+      el('div',{className:'cr-row'+(/Win/.test(navigator.platform)?' win':'')},cancel,ok));
+    box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');
+    const layer=el('div',{className:'cr-layer'},box);
+    const close=v=>{if(stop.checked)muted.add(doc);watch.disconnect();frame.removeEventListener('load',gone);layer.remove();res(v);};
+    const gone=()=>close(no);
+    // tab-modal, like Chromium: hides with its tab and goes away with the page
+    const watch=new MutationObserver(()=>{if(!frame.isConnected)gone();else layer.hidden=frame.classList.contains('hide');});
+    watch.observe(view,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    if(frame.contentDocument.readyState==='complete')frame.addEventListener('load',gone);
+    ok.onclick=()=>close(kind==='prompt'?input.value:kind==='confirm'?true:undefined);
+    if(cancel)cancel.onclick=gone;
+    box.onkeydown=e=>{if(e.key==='Escape')gone();else if(e.key==='Enter'&&e.target!==cancel){e.preventDefault();ok.click();}};
+    layer.hidden=frame.classList.contains('hide');view.append(layer);(input||ok).focus();
+  });
+}
+// one dialog at a time per tab
+window.__glatDlg=(kind,text,def,win)=>{
+  const f=[...view.querySelectorAll('iframe')].find(x=>x.contentWindow===win);
+  if(!f)return Promise.resolve(kind==='confirm'?false:null);
+  const p=(queue.get(f)||Promise.resolve()).then(()=>show(f,kind,text,def));
+  queue.set(f,p);return p;
+};
+G.patchAlert=w=>{if(on())w.alert=m=>{window.__glatDlg('alert',m,'',w);};};
+const head='<scr'+'ipt>(function(){var h=window.parent.__glatDlg;window.alert=function(m){h("alert",m,"",window)};window.__mpcDlg={confirm:function(m){return h("confirm",m,"",window)},prompt:function(m,d){return h("prompt",m,d,window)}}})()</scr'+'ipt>';
+G.loadDirect=async(frame,url)=>{
+  frame.removeAttribute('srcdoc');
+  try{
+    const abs=new URL(url,document.baseURI);
+    if(!on()||abs.origin!==new URL(document.baseURI).origin)throw 0;
+    const res=await fetch(abs.href,{credentials:'same-origin'});
+    if(!res.ok||!/html/i.test(res.headers.get('content-type')||''))throw 0;
+    const html=await xform(await res.text(),abs.href);
+    const tag='<base href="'+abs.href.replace(/"/g,'&quot;')+'">'+head;
+    if(frame.isConnected)frame.srcdoc=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,m=>m+tag):tag+html;
+  }catch(e){if(frame.isConnected)frame.src=url;}
+};
+})();
 </script>
 </body>
 </html>
