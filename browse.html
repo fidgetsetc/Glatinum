@@ -1981,6 +1981,59 @@ body.menu-panel #start-search{max-width:220px}
 body.menu-panel #start-tiles-scroll{flex-direction:column;overflow-x:hidden;overflow-y:auto;gap:20px;padding:16px 22px;align-items:stretch}
 body.menu-panel #apps-grid{grid-template-columns:repeat(auto-fill,96px);padding:16px 18px}
 
+/* ═══ Windows 8.1 ═══ */
+body[data-theme="win81"]{--tc:4;--ap-bg:#180052;--st-bg:#180052;--font:'Segoe UI','Open Sans',sans-serif;
+--ui-bg:#fff;--ui-head:#fff;--ui-hbd:#e5e5e5;--ui-fg:#111;--ui-sub:#555;--ui-inp:#fff;--ui-bd:#bbb;--ui-hov:#e5e5e5;--ui-sb:#e1e1e1;--ui-sbf:#111;--ui-sbb:#aaa;--ui-bt:6px;--ui-sh:0 0 18px rgba(0,0,0,.35);
+--ctx-bg:#fff;--ctx-fg:#111;--ctx-hov:#e5e5e5;--ctx-hfg:#111;--ctx-bd:1px solid #aaa;--ctx-bt:1px;--ctx-btc:#aaa}
+body[data-theme="win81"].start-open #taskbar{visibility:hidden}
+body[data-theme="win81"] #start-topbar{height:128px;padding:34px 56px 0;align-items:center;flex-shrink:0}
+body[data-theme="win81"] #start-topbar::before{content:'Start';color:#fff;font-size:46px;font-weight:200;margin-right:auto}
+body[data-theme="win81"] #start-logo{display:none}
+body[data-theme="win81"] #start-username{font-size:18px;display:flex;align-items:center;gap:10px}
+body[data-theme="win81"] #start-username::after{content:'\f007';font:900 18px 'Font Awesome 6 Free';width:36px;height:36px;display:grid;place-items:center;background:#8c86a8}
+body[data-theme="win81"] #start-search{flex:0 1 220px;margin:0;background:#fff!important;color:#111;border:0}
+body[data-theme="win81"] #start-search::placeholder{color:#666!important}
+body[data-theme="win81"] #start-tiles-scroll{padding:6px 56px 20px;gap:48px;overflow-y:auto}
+body[data-theme="win81"] .tile-group-name{text-transform:none;letter-spacing:0;font-size:15px}
+body[data-theme="win81"] .tile{border:1px solid rgba(255,255,255,.14)}
+body[data-theme="win81"] .tile:hover{filter:none;outline:3px solid rgba(255,255,255,.45)}
+body[data-theme="win81"] #start-bottom,body[data-theme="win81"] #apps-btn{display:none!important}
+#w81-down{display:none}
+body[data-theme="win81"] #w81-down{display:block;position:absolute;left:56px;bottom:14px;z-index:6;width:30px;height:30px;padding:0;border:2px solid #fff;border-radius:50%;background:transparent;color:#fff;font:18px/1 'Segoe UI',sans-serif;cursor:pointer}
+body[data-theme="win81"] #w81-down:hover{background:rgba(255,255,255,.2)}
+body[data-theme="win81"] #start-tiles-scroll{margin-bottom:56px}
+body[data-theme="win81"] #start-username{cursor:pointer}
+/* taskbar icons the same size as Windows 7 */
+body[data-theme="win81"]{--tbi:var(--tb-h,40px)}
+body[data-theme="win81"] .tb-btn .tbi{font-size:32px!important}
+body[data-theme="win81"] #start-orb i{font-size:24px}
+body[data-theme="win81"] #apps-topbar{height:120px;padding:30px 56px 0;background:none}
+body[data-theme="win81"] #apps-topbar h2{font-size:44px;font-weight:200}
+body[data-theme="win81"] #apps-topbar h2 i{display:none}
+body[data-theme="win81"] #apps-topbar h2::after{content:' by name';font-size:22px;opacity:.6}
+body[data-theme="win81"] #apps-close-btn{position:fixed;left:56px;bottom:14px;width:30px;height:30px;padding:0;border:2px solid #fff;border-radius:50%;opacity:1;font-size:0}
+body[data-theme="win81"] #apps-close-btn::after{content:'\2191';font-size:18px}
+body[data-theme="win81"] #apps-grid{display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;padding:4px 56px;margin-bottom:58px;gap:6px 24px;overflow:auto}
+body[data-theme="win81"] .app-entry{flex-direction:row;width:230px;gap:12px;padding:5px;text-align:left}
+body[data-theme="win81"] .app-entry .ae-cat{display:none}
+body[data-theme="win81"] #taskbar{background:rgba(176,139,74,.82);padding:0;gap:0}
+body[data-theme="win81"] #start-orb{width:48px;height:100%;color:#fff}
+body[data-theme="win81"] #start-orb:hover{background:#111;color:#00adef}
+body[data-theme="win81"] .tb-btn{width:52px;min-width:52px;max-width:52px;height:100%;margin:0;border-radius:0}
+body[data-theme="win81"] .tb-btn:hover,body[data-theme="win81"] .tb-btn.active{background:rgba(255,255,255,.3)}
+body[data-theme="win81"] #tb-clock{font-size:11px;line-height:15px;text-align:center;color:#fff}
+body[data-theme="win81"] .app-win{border:6px solid var(--accent,#0078d4);border-top-width:0;border-radius:0;box-shadow:0 0 16px rgba(0,0,0,.3)}
+body[data-theme="win81"] .app-win.win-fs{border-width:0}
+body[data-theme="win81"] .win-tb{background:var(--accent,#0078d4);border:0}
+body[data-theme="win81"] .win-title{flex:1;text-align:center;color:#fff}
+body[data-theme="win81"] .win-ctrl{border-radius:0;color:#fff}
+body[data-theme="win81"] .win-ctrl.wc-close{background:#c75050;width:46px}
+
+/* Desktop shortcut: full screen Start menus only */
+#start-desk{display:none;position:fixed;right:24px;bottom:72px;z-index:6;width:118px;height:76px;border:1px solid rgba(255,255,255,.5);background:var(--accent,#0078d4) center/cover;color:#fff;font:12px 'Segoe UI',sans-serif;text-align:left;align-items:flex-end;padding:5px 7px;cursor:pointer;text-shadow:0 1px 3px #000}
+body[data-theme="mac"] #start-desk,body[data-theme="gnome"] #start-desk{display:flex}
+.tile.tile-showdesk{background-size:cover;background-position:center;text-shadow:0 1px 3px #000}
+
 /* shared: fullscreen launcher (macOS, GNOME) */
 body[data-theme="mac"] #start-topbar,body[data-theme="gnome"] #start-topbar{justify-content:center;height:64px;padding-top:12px}
 body[data-theme="mac"] #start-logo,body[data-theme="mac"] #start-username,
@@ -3924,7 +3977,7 @@ __GLAT_COMMENT_OPEN__ Start -->
   <canvas id="start-pattern-canvas"></canvas>
   <div id="start-topbar" style="display:none;">
     <span id="start-logo"><i class="fa-solid fa-grip"></i></span>
-    <span id="start-username">User</span>
+    <span id="start-username" onclick="if(S.theme==='win81')dnPowerMenu(event)">User</span>
     <input id="start-search" type="text" placeholder="Search everything…" autocomplete="off">
     <button id="apps-btn" onclick="showApps()"><i class="fa fa-th"></i> All apps</button>
   </div>
@@ -3959,6 +4012,8 @@ __GLAT_COMMENT_OPEN__ Start -->
     </div>
   </div>
   <div id="start-tiles-scroll"></div>
+  <button type="button" id="w81-down" title="All apps" aria-label="All apps" onclick="showApps()">&#8595;</button>
+  <button type="button" id="start-desk" onclick="goDesktop()">Desktop</button>
   <div id="start-bottom">
     <span id="start-footer-user"><i class="fa-solid fa-circle-user"></i><b id="start-footer-username">User</b></span>
     <button onclick="openModal('m-settings')"><i class="fa fa-sliders"></i> Personalize</button>
@@ -5716,7 +5771,7 @@ function applyThemeLook(){
 }
 /* Panel (taskbar / shelf / dock / top bar) size. 0 = theme default. Drives the panel height and the space windows leave for it. */
 function isDN(){return S.theme==='defaultnew'||S.theme==='defaultnewest'||S.theme==='glatinumdefault';}
-const PANEL_DEF={default:40,defaultnew:46,defaultnewest:48,glatinumdefault:44,win11:48,win10:40,win7:40,mac:84,gnome:26,chromeos:48,android:48,ipados:82};
+const PANEL_DEF={default:40,win81:40,defaultnew:46,defaultnewest:48,glatinumdefault:44,win11:48,win10:40,win7:40,mac:84,gnome:26,chromeos:48,android:48,ipados:82};
 function applyPanelSize(){
   const th=S.theme,b=document.body,def=PANEL_DEF[th]||40;
   const h=S.panelSize>0?Math.max(20,Math.min(200,S.panelSize|0)):def;
@@ -5894,7 +5949,9 @@ function tickClock(){
     }
   }
   if(S.theme==='defaultnewest'||S.theme==='glatinumdefault'){/* handled above */}
-  else if(isDN()){
+  else if(S.theme==='win81'){
+    tbc.innerHTML=`<div>${h}:${m}${apm}</div><div>${n.toLocaleDateString()}</div>`;
+  }else if(isDN()){
     const dnOpts=S.clock24
       ?(S.clockSeconds!==false?{hourCycle:'h23'}:{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
       :(S.clockSeconds!==false?{hour12:true}:{year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
@@ -6070,6 +6127,7 @@ function renderWin7StartMenu(){
 function showStart(){
   if(isDN()){goDesktop();dnSetMenu(true,true);return;}
   currentView='start';
+  paintDesktopBg(document.getElementById('start-desk'));
   clearTimeout(_stT);
   const s=document.getElementById('start');
   if(S.theme!=='default')document.getElementById('desktop').style.display='flex';
@@ -6282,6 +6340,24 @@ function renderTiles(){
     grpDiv.appendChild(grid);
     area.appendChild(grpDiv);
   });
+  addDesktopTile(area);
+}
+/* Built-in Desktop tile for full screen tile Start screens; skipped if the user already has one. */
+function addDesktopTile(area){
+  if(S.theme!=='default'&&S.theme!=='win81')return;
+  if(S.tiles.some(t=>{const a=getApp(t.appId);return a&&a.url==='__desktop__';}))return;
+  let grid=area.querySelector('.tiles-grid');
+  if(!grid){const g=document.createElement('div');g.className='tile-group';grid=document.createElement('div');grid.className='tiles-grid';g.appendChild(grid);area.appendChild(g);}
+  const el=document.createElement('div');el.className='tile tile-showdesk';el.dataset.size='medium';
+  paintDesktopBg(el);
+  const nm=document.createElement('div');nm.className='tile-name';nm.textContent='Desktop';el.appendChild(nm);
+  el.onclick=()=>goDesktop();
+  grid.appendChild(el);
+}
+function paintDesktopBg(el){
+  const u=S.desktopBgImage?getCachedAsset(S.desktopBgImage):'';
+  el.style.backgroundColor=S.accent;
+  el.style.backgroundImage=u?`url('${u}')`:'none';
 }
 
 /* Default (new) theme: pinned list in the Menu panel + grid in the All apps panel */
@@ -6965,7 +7041,7 @@ function renderAppsGrid(filter){
   if(S.theme==='win11'){const wi=document.getElementById('w11a-search');renderW11All(wi?wi.value:'');}
   const area=document.getElementById('apps-grid');area.innerHTML='';
   const q=filter.toLowerCase();
-  S.apps.filter(a=>!q||a.name.toLowerCase().includes(q)||a.cat.toLowerCase().includes(q)).forEach(app=>{
+  S.apps.filter(a=>!q||a.name.toLowerCase().includes(q)||a.cat.toLowerCase().includes(q)).sort((a,b)=>S.theme==='win81'?a.name.localeCompare(b.name):0).forEach(app=>{
     const el=document.createElement('div');el.className='app-entry';
     const iw=document.createElement('div');iw.className='ae-icon-wrap';
     iw.style.background=appIconUrl(app)?'transparent':S.accent;
@@ -10580,8 +10656,8 @@ __GLAT_SCRIPT_END__>
 /* ── Manual theme input: only offered when constants.js could not load ── */
 (function(){
   if(!window.__constantsFallback)return;
-  const ORBS={win7:'fa-brands fa-windows',win10:'fa-brands fa-windows',win11:'fa-brands fa-windows',defaultnew:'fa-brands fa-windows',defaultnewest:'fa-solid fa-grip',mac:'fa-brands fa-apple',ipados:'fa-brands fa-apple',android:'fa-brands fa-android',chromeos:'fa-brands fa-chrome',gnome:'fa-brands fa-linux'};
-  const NAMES={win7:'Windows 7',win10:'Windows 10',win11:'Windows 11',defaultnew:'Default (old)',defaultnewest:'Default (new)',mac:'macOS',ipados:'iPadOS',android:'Android',chromeos:'ChromeOS',gnome:'GNOME'};
+  const ORBS={win81:'fa-brands fa-windows',win7:'fa-brands fa-windows',win10:'fa-brands fa-windows',win11:'fa-brands fa-windows',defaultnew:'fa-brands fa-windows',defaultnewest:'fa-solid fa-grip',mac:'fa-brands fa-apple',ipados:'fa-brands fa-apple',android:'fa-brands fa-android',chromeos:'fa-brands fa-chrome',gnome:'fa-brands fa-linux'};
+  const NAMES={win81:'Windows 8.1',win7:'Windows 7',win10:'Windows 10',win11:'Windows 11',defaultnew:'Default (old)',defaultnewest:'Default (new)',mac:'macOS',ipados:'iPadOS',android:'Android',chromeos:'ChromeOS',gnome:'GNOME'};
   function detectIds(){
     const ids=new Set(Object.keys(NAMES));
     try{[...document.styleSheets].forEach(ss=>{try{[...ss.cssRules].forEach(r=>{const m=(r.selectorText||'').match(/data-theme="([a-z0-9_-]+)"/g);if(m)m.forEach(x=>ids.add(x.match(/"([^"]+)"/)[1]));});}catch(e){}});}catch(e){}
@@ -10745,7 +10821,7 @@ window.gswOpen=function(){
     ['You',()=>[el('h2',{textContent:'What should we call you?'}),
       el('input',{type:'text',value:S.username,oninput:e=>{S.username=e.target.value.trim()||'User';apply();}}),
       group(pick('12-hour clock',!S.clock24,()=>S.clock24=false),pick('24-hour clock',S.clock24,()=>S.clock24=true),toggle('Seconds','clockSeconds'))]],
-    ['Theme',()=>[el('h2',{textContent:'Pick a theme'}),group(...Object.keys(THEMES).map(k=>pick(THEMES[k].name,S.theme===k,()=>{S.theme=k;S.mix={};})))]],
+    ['Theme',()=>[el('h2',{textContent:'Pick a theme'}),themeGallery(S.theme,k=>{S.theme=k;S.mix={};apply();})]],
     ['Wallpaper',()=>[el('h2',{textContent:'Pick a wallpaper'}),
       group(...WALLPAPER_PRESETS.map(w=>{const b=pick(w.name,S.desktopBgImage===w.url,()=>S.desktopBgImage=w.url);b.classList.add('wp');if(w.url)b.style.backgroundImage=`url("${getCachedAsset(w.url)}")`;return b;})),
       el('h2',{textContent:'Accent color'}),
@@ -10769,6 +10845,178 @@ const t=setInterval(()=>{
   if(seen||BOOT.guest||BOOT.oneApp){clearInterval(t);return;}
   if(bootPhase==='done'&&getComputedStyle(document.getElementById('lockscreen')).display==='none'){clearInterval(t);gswOpen();}
 },500);
+})();
+__GLAT_SCRIPT_END__>
+<style>
+.tp-grid{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}
+.tp-grid .tp-card{display:block;width:332px;padding:4px;border:2px solid transparent;border-radius:8px;background:#000;color:#fff;font:inherit;font-size:13px;cursor:pointer}
+.tp-grid .tp-card[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--accent,#0078d4)}
+.tp-grid .tp-card:focus-visible{outline:3px solid var(--accent,#0078d4);outline-offset:2px}
+.tp-screen{display:block;width:320px;height:180px;overflow:hidden;margin-bottom:4px;background:#222}
+.tp-screen iframe{width:1024px;height:576px;border:0;transform:scale(.3125);transform-origin:0 0;pointer-events:none}
+@media (max-width:480px){.tp-grid .tp-card{width:268px}.tp-screen{width:256px;height:144px}.tp-screen iframe{transform:scale(.25)}}
+</style>
+<script>
+/* Live theme previews: a script-free copy of the desktop, styled by the theme's real CSS. */
+(()=>{
+const seen=new IntersectionObserver(list=>list.forEach(x=>{
+  if(!x.isIntersecting)return;
+  seen.unobserve(x.target);
+  x.target.firstChild.srcdoc=page(x.target.dataset.theme);
+}),{rootMargin:'100px'});
+
+/* Run the theme on the real desktop, open its menu, copy the result and put everything back.
+   It is all synchronous, so nothing flashes on screen. */
+function inUse(k,copy){
+  const $=id=>document.getElementById(id),body=document.body;
+  const was={theme:S.theme,mix:S.mix,view:currentView,cls:body.className,save:saveS,play:SFX.play,
+    icons:S.dicons.map(d=>Object.assign({},d)),vp:Object.assign({},VP),
+    root:document.documentElement.style.cssText,body:body.style.cssText};
+  const styled=['start','desktop','apps-screen','apps-screen-win7','start-win7-layout','start-tiles-scroll','start-topbar']
+    .map($).filter(Boolean).map(n=>[n,n.style.cssText,n.className]);
+  const render=()=>{applyTheme();renderTiles();renderDesktopIcons();renderTaskbar();renderWin7StartMenu();};
+  try{
+    saveS=()=>{};SFX.play=()=>{};
+    S.theme=k;S.mix={};render();
+    /* pretend the screen is 1024x576 while the menu lays itself out */
+    Object.assign(VP,{w:1024,h:576,sx:1,sy:1,ox:0,oy:0});
+    document.documentElement.style.setProperty('--vw','1024px');
+    document.documentElement.style.setProperty('--vh','576px');
+    body.style.width='1024px';body.style.height='576px';
+    showStart();
+    $('start').classList.remove('start-entering','start-leaving');
+    return copy();
+  }finally{
+    body.classList.remove('dn-open','dn-all','dn-closing','start-open');
+    S.theme=was.theme;S.mix=was.mix;
+    S.dicons.forEach((d,i)=>{Object.keys(d).forEach(x=>delete d[x]);Object.assign(d,was.icons[i]);});
+    Object.assign(VP,was.vp);
+    document.documentElement.style.cssText=was.root;
+    render();
+    body.style.cssText=was.body;
+    styled.forEach(x=>{x[0].style.cssText=x[1];x[0].className=x[2];});
+    body.className=was.cls;currentView=was.view;
+    saveS=was.save;SFX.play=was.play;
+  }
+}
+
+function page(k){
+  return inUse(k,()=>{
+    const doc=document.implementation.createHTMLDocument('');
+    const base=doc.createElement('base');base.href=document.baseURI;doc.head.append(base);
+    document.querySelectorAll('style,link[rel="stylesheet"]').forEach(n=>doc.head.append(doc.importNode(n,true)));
+    const fix=doc.createElement('style');
+    fix.textContent='*{animation:none!important;transition:none!important}';
+    doc.head.append(fix);
+    const root=doc.documentElement,b=doc.body;
+    root.style.cssText=document.documentElement.style.cssText;
+    [...document.body.attributes].forEach(x=>b.setAttribute(x.name,x.value));
+    ['transform','transform-origin','width','height'].forEach(x=>b.style.removeProperty(x));
+    ['--vw','--vh'].forEach(x=>root.style.removeProperty(x));
+    b.classList.add('start-open');
+    ['start','desktop'].forEach(id=>{
+      const n=document.getElementById(id);
+      if(n.parentNode===document.body)b.append(doc.importNode(n,true));
+    });
+    b.querySelectorAll('#wins-layer>*,#action-center>*,iframe,video,script').forEach(n=>n.remove());
+    return '<!DOCTYPE html>'+root.outerHTML;
+  });
+}
+
+/* The demo: a pointer opens the menu, then opens and closes example apps. Nothing real is launched. */
+const playing=new Set(),still=matchMedia('(prefers-reduced-motion: reduce)');
+const watch=new IntersectionObserver(list=>list.forEach(x=>playing[x.isIntersecting?'add':'delete'](x.target)));
+const APPS=[['Notes','fa-note-sticky','Shopping list<br>Milk<br>Bread<br>Apples',170,70],
+            ['Photos','fa-image','<div style="height:200px;background:linear-gradient(#8ec5ff 60%,#5a9a4a 60%)"></div>',360,130]];
+
+function menu(d,open){
+  const b=d.body,st=d.getElementById('start');
+  b.classList.toggle('start-open',open);
+  if(/^(defaultnew|defaultnewest|glatinumdefault)$/.test(b.dataset.theme))b.classList.toggle('dn-open',open);
+  else if(st)st.style.display=open?'flex':'none';
+}
+function aim(d,sel,x,y){
+  const n=[...d.querySelectorAll(sel)].find(e=>e.getBoundingClientRect().width);
+  if(n){const r=n.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2;}
+  const c=d.getElementById('pv-cur');c.style.left=x+'px';c.style.top=y+'px';
+}
+const orb=d=>aim(d,'#start-orb',24,556);
+const item=d=>aim(d,'#dn-list>*,#dn-grid>*,#start-left-items>*,#start-tiles-scroll .tile,.w11-pin-item,#start-tiles-scroll [class*="app"],#start-tiles-scroll [class*="item"]',300,250);
+function openApp(d,i){
+  const [name,icon,html,x,y]=APPS[i],full=/^(android|ipados)$/.test(d.body.dataset.theme);
+  const win=d.createElement('div');win.className='app-win pv-app';
+  win.style.cssText=(full?'left:0;top:28px;width:1024px;height:460px':'left:'+x+'px;top:'+y+'px;width:500px;height:320px')+';z-index:'+(10+i);
+  win.innerHTML='<div class="win-tb modal-head"><span class="win-title">'+name+'</span><button class="win-ctrl">─</button><button class="win-ctrl">□</button><button class="win-ctrl wc-close">✕</button></div><div style="flex:1;overflow:hidden;background:var(--ui-bg);color:var(--ui-fg);padding:18px;font-size:18px">'+html+'</div>';
+  d.getElementById('wins-layer').append(win);
+  const t=d.createElement('div');t.className='tb-btn active pv-app';
+  t.innerHTML='<i class="fa-solid '+icon+' tbi"></i>';d.getElementById('tb-apps').append(t);
+}
+const STEPS=[
+  d=>{menu(d,false);d.querySelectorAll('.pv-app').forEach(n=>n.remove());orb(d);},
+  d=>menu(d,true),
+  item,
+  d=>{menu(d,false);openApp(d,0);},
+  orb,
+  d=>menu(d,true),
+  item,
+  d=>{menu(d,false);openApp(d,1);},
+  d=>aim(d,'#wins-layer .pv-app:last-child .wc-close',850,140),
+  d=>{[...d.querySelectorAll('#wins-layer .pv-app')].pop()?.remove();}
+];
+function ready(frame){
+  const d=frame.contentDocument;
+  if(!d||!d.getElementById('wins-layer')||d.getElementById('pv-cur'))return;
+  const c=d.createElement('i');c.id='pv-cur';c.className='fa-solid fa-arrow-pointer';
+  c.style.cssText='position:fixed;left:512px;top:288px;z-index:2147483647;font-size:30px;color:#fff;-webkit-text-stroke:2px #000;pointer-events:none';
+  const css=d.createElement('style');
+  css.textContent='#pv-cur{transition:left .6s,top .6s!important}@keyframes pv-in{from{opacity:0;transform:scale(.85)}}.app-win.pv-app{animation:pv-in .25s!important}';
+  d.head.append(css);d.body.append(c);
+  d.querySelectorAll('.desktop-icon').forEach(n=>{
+    n.style.left=Math.min(parseInt(n.style.left)||0,940)+'px';
+    n.style.top=Math.min(parseInt(n.style.top)||0,430)+'px';
+  });
+  menu(d,still.matches);
+}
+setInterval(()=>playing.forEach(frame=>{
+  if(!frame.isConnected){playing.delete(frame);return;}
+  const d=frame.contentDocument;
+  if(still.matches||document.hidden||!d||!d.getElementById('pv-cur')||!frame.getClientRects().length)return;
+  const i=frame.step||0;STEPS[i](d);frame.step=(i+1)%STEPS.length;
+}),900);
+
+window.themeGallery=(current,onPick)=>{
+  const grid=document.createElement('div');grid.className='tp-grid';
+  Object.keys(THEMES).forEach(k=>{
+    const card=document.createElement('button');card.type='button';card.className='tp-card';
+    card.dataset.key=k;card.setAttribute('aria-pressed',k===current);
+    const screen=document.createElement('span');screen.className='tp-screen';screen.dataset.theme=k;
+    const frame=document.createElement('iframe');frame.tabIndex=-1;
+    frame.setAttribute('sandbox','allow-same-origin');
+    frame.onload=()=>ready(frame);watch.observe(frame);frame.setAttribute('aria-hidden','true');
+    screen.append(frame);card.append(screen,THEMES[k].name);
+    card.onclick=()=>{mark(grid,k);onPick(k);};
+    grid.append(card);seen.observe(screen);
+  });
+  return grid;
+};
+const mark=(grid,k)=>grid.querySelectorAll('.tp-card').forEach(c=>c.setAttribute('aria-pressed',c.dataset.key===k));
+
+/* Settings: previews under the Theme drop-down, kept in step with it */
+const populate=populateSettingsModal;
+populateSettingsModal=function(){
+  populate.apply(this,arguments);
+  const sel=document.getElementById('s-theme');
+  const old=document.getElementById('s-theme-previews');if(old)old.remove();
+  const grid=themeGallery(sel.value,k=>{sel.value=k;window.themeRowsUpdate(k);});
+  grid.id='s-theme-previews';sel.after(grid);
+};
+const rows=window.themeRowsUpdate;
+window.themeRowsUpdate=function(v){
+  const r=rows.apply(this,arguments);
+  const grid=document.getElementById('s-theme-previews');
+  if(grid)mark(grid,document.getElementById('s-theme').value);
+  return r;
+};
 })();
 __GLAT_SCRIPT_END__>
 </body>

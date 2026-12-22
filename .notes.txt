@@ -1,0 +1,1 @@
+replace <h1>Glatinum</h1> in browse_stable.html with <h1>Glatinum Stable</h1> when updated
