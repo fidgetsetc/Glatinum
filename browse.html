@@ -2003,9 +2003,6 @@ body[data-theme="win81"] #w81-down{display:block;position:absolute;left:56px;bot
 body[data-theme="win81"] #w81-down:hover{background:rgba(255,255,255,.2)}
 body[data-theme="win81"] #start-tiles-scroll{margin-bottom:56px}
 body[data-theme="win81"] #start-username{cursor:pointer}
-/* taskbar icons the same size as Windows 7 */
-body[data-theme="win81"]{--tbi:var(--tb-h,40px)}
-body[data-theme="win81"] .tb-btn .tbi{font-size:32px!important}
 body[data-theme="win81"] #start-orb i{font-size:24px}
 body[data-theme="win81"] #apps-topbar{height:120px;padding:30px 56px 0;background:none}
 body[data-theme="win81"] #apps-topbar h2{font-size:44px;font-weight:200}
@@ -2019,7 +2016,8 @@ body[data-theme="win81"] .app-entry .ae-cat{display:none}
 body[data-theme="win81"] #taskbar{background:rgba(176,139,74,.82);padding:0;gap:0}
 body[data-theme="win81"] #start-orb{width:48px;height:100%;color:#fff}
 body[data-theme="win81"] #start-orb:hover{background:#111;color:#00adef}
-body[data-theme="win81"] .tb-btn{width:52px;min-width:52px;max-width:52px;height:100%;margin:0;border-radius:0}
+body[data-theme="win81"] #tb-apps{align-self:stretch;align-items:stretch;gap:1px;padding:0}
+body[data-theme="win81"] .tb-btn{width:calc(var(--tb-h,40px)*1.5);min-width:calc(var(--tb-h,40px)*1.5);max-width:calc(var(--tb-h,40px)*1.5);height:auto;padding:0;margin:0;border-radius:0}
 body[data-theme="win81"] .tb-btn:hover,body[data-theme="win81"] .tb-btn.active{background:rgba(255,255,255,.3)}
 body[data-theme="win81"] #tb-clock{font-size:11px;line-height:15px;text-align:center;color:#fff}
 body[data-theme="win81"] .app-win{border:6px solid var(--accent,#0078d4);border-top-width:0;border-radius:0;box-shadow:0 0 16px rgba(0,0,0,.3)}
@@ -3405,6 +3403,8 @@ body[data-theme="mac"]{--tbi:calc((var(--tb-h) - 16px)*.68)}
 /* taskbar / dock / shelf */
 body:not([data-theme="defaultnew"]):not([data-theme="defaultnewest"]) .tb-btn i.tbi{display:inline-flex;align-items:center;justify-content:center;width:var(--tbi);height:var(--tbi);font-size:calc(var(--tbi)*.8)!important;line-height:1}
 body:not([data-theme="defaultnew"]):not([data-theme="defaultnewest"]) .tb-btn img.tbi{width:var(--tbi)!important;height:var(--tbi)!important;object-fit:contain}
+/* Windows 8.1: large taskbar icons (must follow the shared --tbi rules above) */
+body[data-theme="win81"][data-color-mode]{--tbi:calc(var(--tb-h,40px)*.8)}
 
 /* desktop icons: image fills the whole 44px icon tile (same footprint as the FA icon's background); glyph stays 28px inside it */
 body:not([data-theme="defaultnew"]):not([data-theme="defaultnewest"]) .desktop-icon .di-icon-wrap i{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;font-size:22px!important;line-height:1}

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title></title>
+
+    <script>
+        /**
+         * IMMEDIATE REDIRECT CHECK
+         * Runs before the page body renders to prevent flickering
+         * if the user has already opted to never show this again.
+         */
+        try {
+            if (localStorage.getItem('neverShowOnboarding') === 'true') {
+                window.location.replace('main.html');
+            }
+        } catch (error) {
+            console.warn('LocalStorage is not accessible:', error);
+        }
+    </script>
+
+    <style>
+        /* Basic dark mode styling without external frameworks */
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        main {
+            background-color: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 24px;
+            max-width: 480px;
+            width: 100%;
+        }
+        .step-badge {
+            font-size: 0.85rem;
+            color: #aaa;
+            margin-bottom: 12px;
+        }
+        h1 {
+            margin: 0 0 12px 0;
+            font-size: 1.4rem;
+            color: #ffffff;
+        }
+        p {
+            margin: 0 0 24px 0;
+            line-height: 1.5;
+            color: #cccccc;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #333;
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 4px;
+            padding: 10px 16px;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        button:hover:not(:disabled) {
+            background-color: #444;
+        }
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        button.primary {
+            background-color: #2563eb;
+            border-color: #2563eb;
+        }
+        button.primary:hover {
+            background-color: #1d4ed8;
+        }
+        button.continue {
+            background-color: #059669;
+            border-color: #059669;
+        }
+        button.continue:hover {
+            background-color: #047857;
+        }
+        .footer {
+            border-top: 1px solid #333;
+            padding-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+        label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #333;
+            color: #fff;
+            border: 1px solid #555;
+            padding: 10px 16px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <main>
+        <div id="stepBadge" class="step-badge">Message 1 of 5</div>
+
+        <h1 id="messageTitle">Loading...</h1>
+        <p id="messageBody">Glatinum disclamer messages are loading...</p>
+
+        <div class="controls">
+            <button id="prevBtn" type="button" disabled>Previous</button>
+            <button id="nextBtn" type="button" class="primary">Next Message</button>
+        </div>
+
+        <div class="footer">
+            <label>
+                <input id="neverShowCheckbox" type="checkbox">
+                Never show again
+            </label>
+            <span id="statusHint">Read all to continue</span>
+        </div>
+    </main>
+
+    <div id="toast"></div>
+
+    <script>
+        /**
+         * Configuration: The 5 messages the user must read.
+         */
+        const messages = [
+            {
+                title: "Welcome to Glatinum!",
+                body: "Glatinum is a small website, giving you games, sites, and more. Before you get started, let's read these messages."
+            },
+            {
+                title: "Don't be obvious",
+                body: "Don't show the site to the teacher. Don't play on it when the teacher is right there. And don't spread it to 2,763+ people. No matter how much they want it. Let them find it themselves, it's literally advertised on @s73.scr (TikTok) a few times."
+            },
+            {
+                title: "Be careful",
+                body: "Be wary of what you play in the middle of class. Just because you can find it on this site, doesn't mean I wanted it there! Report bad content you end up finding as an issue in the Suggest app. That includes the fact that you can't just play some tw3rk!ng game just because it's on a platform this site seems to have."
+            },
+            {
+                title: "Yes, we block stuff",
+                body: "This IS an unbI0ck3r, but to be safe, we do have to block other things. We will block other proxies, inappropriate content, and other bad content. If you're really trying to use this site to look at...err...bad stuff, go find another site for that, because this is not the site for that."
+            },
+            {
+                title: "Know what we can't add",
+                body: "You may suggest some stuff, and we love that you care enough to suggest things! However, there are some things we can't accept. For example, anything to do with inappropriate content is not allowed. We also can't accept much relating to just 'anime girls', as we know what people do with THAT. We also won't accept anything to do with pr3gnancy, that's just odd. Yes, someone suggested a simulator that had to do with that. Also, we usually cannot add PC games most of the time. We can't add Steam, not Epic Games, not much. However, as the web advances, there's more chances that it could be done in the future. We've been looking into possibly adding older mobile games via an Android emulator. That's complicated, so it'll take a while to add."
+            },
+            {
+                title: "Alright, go play",
+                body: "Go have your fun. Tick the box so you don't waste time reading what you already read."
+            },
+        ];
+
+        // State Management
+        let currentIndex = 0;
+
+        // DOM Elements
+        const stepBadge = document.getElementById('stepBadge');
+        const messageTitle = document.getElementById('messageTitle');
+        const messageBody = document.getElementById('messageBody');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const neverShowCheckbox = document.getElementById('neverShowCheckbox');
+        const statusHint = document.getElementById('statusHint');
+        const toast = document.getElementById('toast');
+
+        /**
+         * Displays a brief non-blocking toast notification.
+         */
+        function showToast(text) {
+            toast.textContent = text;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2500);
+        }
+
+        /**
+         * Renders the current message and updates button states.
+         */
+        function renderStep() {
+            const total = messages.length;
+            const current = messages[currentIndex];
+            const isLast = currentIndex === total - 1;
+
+            stepBadge.textContent = `Message ${currentIndex + 1} of ${total}`;
+            messageTitle.textContent = current.title;
+            messageBody.textContent = current.body;
+
+            prevBtn.disabled = currentIndex === 0;
+
+            if (isLast) {
+                nextBtn.textContent = 'Continue to App';
+                nextBtn.className = 'continue';
+                statusHint.textContent = 'Ready to continue';
+            } else {
+                nextBtn.textContent = 'Next Message';
+                nextBtn.className = 'primary';
+                statusHint.textContent = `${total - 1 - currentIndex} remaining`;
+            }
+        }
+
+        /**
+         * Handles redirecting to main.html and saving the "never show again" preference.
+         */
+        function redirectToMain() {
+            try {
+                if (neverShowCheckbox.checked) {
+                    localStorage.setItem('neverShowOnboarding', 'true');
+                }
+            } catch (error) {
+                console.warn('Could not save preference to localStorage:', error);
+            }
+
+            window.location.href = 'main.html';
+        }
+
+        // Event Listeners
+        prevBtn.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderStep();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentIndex < messages.length - 1) {
+                currentIndex++;
+                renderStep();
+            } else {
+                redirectToMain();
+            }
+        });
+
+        neverShowCheckbox.addEventListener('change', (e) => {
+            try {
+                if (e.target.checked) {
+                    localStorage.setItem('neverShowOnboarding', 'true');
+                    showToast('Preference saved! Redirecting will be automatic.');
+                } else {
+                    localStorage.removeItem('neverShowOnboarding');
+                    showToast('Preference cleared.');
+                }
+            } catch (error) {
+                console.warn('LocalStorage error:', error);
+            }
+        });
+
+        // Initialize view on page load
+        window.onload = function() {
+            renderStep();
+        };
+    </script>
+</body>
+</html>
