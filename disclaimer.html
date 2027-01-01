@@ -13,7 +13,7 @@
          */
         try {
             if (localStorage.getItem('neverShowOnboarding') === 'true') {
-                window.location.replace('main.html');
+                window.location.replace('./startup/index.html');
             }
         } catch (error) {
             console.warn('LocalStorage is not accessible:', error);
@@ -238,7 +238,7 @@
                 console.warn('Could not save preference to localStorage:', error);
             }
 
-            window.location.href = 'main.html';
+            window.location.href = './startup/index.html';
         }
 
         // Event Listeners

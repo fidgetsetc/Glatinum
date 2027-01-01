@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Starting...</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: black;
+            overflow: hidden;
+        }
+
+        video {
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+
+<video id="startup" playsinline preload="auto">
+    <source src="./startup.mp4" type="video/mp4">
+</video>
+
+<audio id="sound" preload="auto"></audio>
+
+<script>
+const video = document.getElementById("startup");
+const audio = document.getElementById("sound");
+
+const params = new URLSearchParams(location.search);
+const cycleMode = params.get("cycle") === "1";
+
+let selectedSound = cycleMode
+    ? Number(params.get("sound")) || 1
+    : Math.floor(Math.random() * 10) + 1;
+
+if (!Number.isInteger(selectedSound) ||
+    selectedSound < 1 || selectedSound > 10) {
+    selectedSound = 1;
+}
+
+let sounds = [selectedSound];
+
+for (let i = 1; i <= 10; i++) {
+    if (i !== selectedSound) sounds.push(i);
+}
+
+let index = 0;
+let videoFinished = false;
+let audioFinished = false;
+let audioStarted = false;
+let finished = false;
+
+function redirect() {
+    if (finished || cycleMode) return;
+    finished = true;
+    location.href = "../main.html";
+}
+
+function checkFinished() {
+    if (!videoFinished || !audioFinished || finished) return;
+
+    if (cycleMode) {
+        finished = true;
+
+        const nextSound = selectedSound >= 10
+            ? 1
+            : selectedSound + 1;
+
+        location.href =
+            location.pathname +
+            "?cycle=1&sound=" + nextSound;
+
+        return;
+    }
+
+    redirect();
+}
+
+// Press 1 to enter or advance cycle mode.
+document.addEventListener("keydown", event => {
+    if (event.key === "1" && !finished) {
+        event.preventDefault();
+
+        const nextSound = cycleMode
+            ? selectedSound % 10 + 1
+            : 1;
+
+        location.href =
+            location.pathname +
+            "?cycle=1&sound=" + nextSound;
+    }
+});
+
+// Synchronize video and audio in BOTH modes.
+function synchronizeMedia() {
+    if (!audioStarted || !video.duration || !audio.duration) return;
+
+    if (video.duration > audio.duration) {
+        video.playbackRate = video.duration / audio.duration;
+    } else {
+        video.playbackRate = 1;
+    }
+
+    video.play().catch(console.warn);
+}
+
+function tryNextSound() {
+    if (finished) return;
+
+    if (index >= sounds.length) {
+        audioFinished = true;
+        checkFinished();
+        return;
+    }
+
+    const file = sounds[index++];
+    const path = `./sounds/${file}.ogg`;
+
+    console.log("Trying:", path);
+
+    audio.oncanplay = null;
+    audio.onerror = null;
+
+    audio.src = path;
+    audio.load();
+
+    audio.oncanplay = async () => {
+        audio.oncanplay = null;
+
+        try {
+            await audio.play();
+            audioStarted = true;
+            synchronizeMedia();
+        } catch (error) {
+            console.warn("Playback failed:", error);
+            tryNextSound();
+        }
+    };
+
+    audio.onerror = () => {
+        console.warn("Missing or invalid:", path);
+        tryNextSound();
+    };
+}
+
+video.addEventListener("ended", () => {
+    videoFinished = true;
+    checkFinished();
+});
+
+audio.addEventListener("ended", () => {
+    audioFinished = true;
+    checkFinished();
+});
+
+video.addEventListener("loadedmetadata", synchronizeMedia);
+audio.addEventListener("loadedmetadata", synchronizeMedia);
+
+video.addEventListener("error", () => {
+    if (!cycleMode) redirect();
+});
+
+// Start playback.
+video.load();
+video.play().catch(console.warn);
+tryNextSound();
+
+</script>
+</body>
+</html>
