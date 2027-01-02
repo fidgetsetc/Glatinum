@@ -11,6 +11,8 @@ body{display:flex;align-items:center;justify-content:center}
 #screen{position:absolute;left:5.556%;top:9.091%;width:88.889%;height:81.818%;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center}
 #screen>div{white-space:pre;font:14px/14px monospace;flex:none}
 #screen canvas{display:none;width:100%!important;height:100%!important;object-fit:contain;transform:none!important}
+#interp{position:absolute;left:5.556%;top:9.091%;width:88.889%;height:81.818%;object-fit:contain;pointer-events:none}
+#interp[hidden]{display:none}
 #msg{white-space:pre-wrap;overflow-wrap:anywhere;position:fixed;right:8px;left:8px;bottom:8px;margin:0;padding:4px 8px;background:#000c;pointer-events:none}
 #msg:empty{display:none}
 #load{position:fixed;inset:0;margin:auto;width:min(30rem,92vw);height:max-content;max-height:90vh;overflow:auto;box-sizing:border-box;padding:16px 20px;background:#101a20f2;border:2px solid #2f4858;border-radius:16px;font-size:14px}
@@ -35,23 +37,25 @@ dialog h2{margin:0;font-size:20px}
 </style>
 </head>
 <body>
-<div id="frame"><div id="screen"><div></div><canvas></canvas></div></div>
+<div id="frame"><div id="screen"><div></div><canvas></canvas></div><canvas id="interp" hidden></canvas></div>
 <div id="load"><ul></ul></div>
 <p id="msg" role="status"></p>
 <div id="bar">
   <span id="saveInfo" role="status"></span>
   <label><input type="checkbox" id="auto"> Auto-save every 30 seconds (recommended)</label>
+  <label title="Draws in-between frames on your graphics chip. Adds a slight delay."><input type="checkbox" id="smooth"> Smooth motion</label>
   <button id="save" disabled>Save state</button>
   <button id="restorePrev" hidden disabled>Restore previous</button>
   <button id="forget" hidden>Delete save</button>
 </div>
 <dialog id="welcome">
   <h2>Pou</h2>
-  <p>Welcome to Andrulator, a v86-powered emulator by Glatinum. Don't leave, this is normal! This is just a way we load games.</p>
+  <p>Welcome to Andrulator, a v86-powered emulator by Glatinum. Don't leave, this is normal! This is just a way we load games.</p> 
+  <h3>PLEASE read this whole message so you know what you're doing.</h3>
   <h4>Notes about Pou here</h4>
   <p>Pou HAS a web port, but it's hard to get, and it has limited features, so you're better off with this. This emulates Android 1.6 with Pou PREINSTALLED and already loaded, so it shouldn't take that long. Any not listed issues? Report them in Suggest on Glatinum.</p>
   <h4>KNOWN issues</h4>
-  <p>It's laggy. Not unplayable, but it's noticeable. Also, when dialog boxes pop up, it's slow until you dismiss them, this may be fixed in the future however.</p>
+  <p>It's laggy. Not unplayable, but it's noticeable. Enable smooth frames to make it look slightly smoother. Also, when dialog boxes pop up, it's slow. If it's a not responding message, press the down key, press the right key, and press Enter. If it's an information message, press the down key, and press Enter. Press one at a time, only press the next one when you see another orange highlight.</p>
   <form method="dialog"><button>OK</button></form>
   <p>If the app crashes, report the issue in Suggest, say what you did for it to crash, and it may be fixed. You can also open the game again. Also make sure to save your state, so you can pick up where you left off.</p>
 </dialog>
@@ -234,11 +238,136 @@ async function start(){
   if(FILES.fda) opts.fda={buffer:fda};
   vm=new V86(opts);
   vm.add_listener("emulator-loaded",()=>{
+    startSmoothing();
     running=true; panel.hidden=true; saveBtn.disabled=false;
     if(!restorePrevBtn.hidden) restorePrevBtn.disabled=false;
     say("Click to lock the mouse. Press Esc to release it.");
   });
 }
+// Frame interpolation. The GPU estimates how each 8px block moved between the last two
+// emulator frames, then draws the steps in between on a canvas laid over the screen.
+function startSmoothing(){
+  const box=document.getElementById("smooth"), out=document.getElementById("interp");
+  const unavailable=why=>{box.checked=false;box.disabled=true;out.hidden=true;box.parentNode.title=why};
+  const gl=out.getContext("webgl",{alpha:false,antialias:false,failIfMajorPerformanceCaveat:true});
+  const src=screen.querySelector("canvas"), ctx=src.getContext("2d");
+  if(!gl) return unavailable("Needs hardware-accelerated WebGL");
+
+  const head="precision highp float; varying vec2 uv; uniform sampler2D a,b,f; uniform vec2 size,grid; uniform float t;\n";
+  const program=frag=>{
+    const p=gl.createProgram();
+    for(const [type,code] of [
+      [gl.VERTEX_SHADER,"attribute vec2 p; uniform float flip; varying vec2 uv; void main(){uv=p*.5+.5; uv.y=mix(uv.y,1.-uv.y,flip); gl_Position=vec4(p,0,1);}"],
+      [gl.FRAGMENT_SHADER,head+frag]
+    ]){
+      const s=gl.createShader(type); gl.shaderSource(s,code); gl.compileShader(s); gl.attachShader(p,s);
+    }
+    gl.bindAttribLocation(p,0,"p"); gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)) return null;
+    gl.useProgram(p);
+    ["a","b","f"].forEach((n,i)=>gl.uniform1i(gl.getUniformLocation(p,n),i));
+    return {p,size:gl.getUniformLocation(p,"size"),grid:gl.getUniformLocation(p,"grid"),
+      t:gl.getUniformLocation(p,"t"),flip:gl.getUniformLocation(p,"flip")};
+  };
+  // Block matching: try offsets up to 16px and keep the one where the old frame fits best.
+  const flow=program(`
+    float cost(vec2 c,vec2 v){
+      float sum=0.;
+      for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+        vec2 q=c+vec2(x,y)*3.;
+        sum+=dot(abs(texture2D(b,q/size).rgb-texture2D(a,(q-v)/size).rgb),vec3(1./27.));
+      }
+      return sum;
+    }
+    void main(){
+      vec2 c=gl_FragCoord.xy*8.-4., best=vec2(0);
+      float low=cost(c,best), score=low;
+      if(low>.004) for(int y=-8;y<=8;y++) for(int x=-8;x<=8;x++){
+        vec2 v=vec2(x,y)*2.;
+        float k=cost(c,v), s=k+length(v)*.0003;
+        if(s<score){score=s; low=k; best=v;}
+      }
+      gl_FragColor=vec4((best+16.)*7./255., 1.-smoothstep(.04,.15,low), 1);
+    }`);
+  // Warp both frames along the motion. Where no good match exists, crossfade instead.
+  const draw=program(`
+    void main(){
+      vec3 m=texture2D(f,uv*size/(grid*8.)).rgb;
+      vec2 v=(m.xy*255./7.-16.)/size;
+      vec4 moved=mix(texture2D(a,uv-v*t),texture2D(b,uv+v*(1.-t)),t);
+      gl_FragColor=mix(mix(texture2D(a,uv),texture2D(b,uv),t),moved,m.z);
+    }`);
+  if(!flow||!draw) return unavailable("This graphics chip can't run the interpolation");
+
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  const texture=()=>{
+    const x=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,x);
+    for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+    return x;
+  };
+  let prev=texture(), cur=texture();
+  const motion=texture(), target=gl.createFramebuffer();
+  let w=0, h=0, gw=0, gh=0, dirty=true, changed=0, span=50, done=false;
+
+  // v86 calls these only when something on screen changed.
+  for(const name of ["putImageData","drawImage"]){
+    const original=ctx[name];
+    ctx[name]=function(...args){dirty=true;return original.apply(this,args)};
+  }
+  const upload=x=>{gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src)};
+  const pass=(prog,target_,width,height,t,flip)=>{
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target_); gl.viewport(0,0,width,height); gl.useProgram(prog.p);
+    gl.uniform2f(prog.size,w,h); gl.uniform2f(prog.grid,gw,gh); gl.uniform1f(prog.t,t); gl.uniform1f(prog.flip,flip);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,prev);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,cur);
+    // Never bind the motion texture while drawing into it.
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,target_?null:motion);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  };
+  function frame(now){
+    if(!box.checked) return;
+    requestAnimationFrame(frame);
+    out.hidden=src.style.display==="none"||!src.width||!src.height; // text mode
+    if(out.hidden){dirty=true;return}
+    if(dirty){
+      dirty=false; done=false;
+      const resized=src.width!==w||src.height!==h, gap=now-changed;
+      changed=now;
+      gl.activeTexture(gl.TEXTURE0);
+      if(resized){
+        w=out.width=src.width; h=out.height=src.height; gw=Math.ceil(w/8); gh=Math.ceil(h/8);
+        gl.bindTexture(gl.TEXTURE_2D,motion);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gw,gh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,motion,0);
+        upload(prev); upload(cur);
+      }else{
+        [prev,cur]=[cur,prev]; upload(cur);
+        // After a pause, show the new frame at once instead of blending from a stale one.
+        if(gap>300) upload(prev);
+        else span=span*.7+gap*.3;
+      }
+      pass(flow,target,gw,gh,0,0);
+    }
+    if(done) return;
+    const t=Math.min(1,(now-changed)/span);
+    pass(draw,null,w,h,t,1);
+    done=t===1;
+  }
+  const toggle=()=>{
+    out.hidden=true;
+    if(box.checked){dirty=true;w=0;requestAnimationFrame(frame)}
+  };
+  box.checked=recall("smooth")==="1";
+  box.addEventListener("change",()=>{remember("smooth",box.checked?"1":"0");box.blur();toggle()});
+  out.addEventListener("webglcontextlost",()=>unavailable("The graphics context was lost. Reload to use this again."));
+  toggle();
+}
+
 // First visit only. The browser remembers that the dialog was closed.
 const welcome=document.getElementById("welcome");
 const remember=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
