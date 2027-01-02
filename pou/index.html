@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restore a v86 state</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#ccc;font:16px system-ui,sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+#frame{position:relative;width:min(100vw - 2 * var(--margin),(100vh - 2 * var(--margin)) * 540 / 440);--margin:5vmin;aspect-ratio:540/440;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NDAgNDQwIj4KPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjUzNiIgaGVpZ2h0PSI0MzYiIHJ4PSI0NCIgZmlsbD0iIzJmNDg1OCIvPgo8cmVjdCB4PSIxOCIgeT0iMjgiIHdpZHRoPSI1MDQiIGhlaWdodD0iMzg0IiByeD0iMTAiIGZpbGw9IiMxMDFhMjAiLz4KPGNpcmNsZSBjeD0iMjcwIiBjeT0iMTUiIHI9IjQiIGZpbGw9IiNmZmYiLz4KPC9zdmc+) center/100% 100% no-repeat}
+#screen{position:absolute;left:5.556%;top:9.091%;width:88.889%;height:81.818%;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center}
+#screen>div{white-space:pre;font:14px/14px monospace;flex:none}
+#screen canvas{display:none;width:100%!important;height:100%!important;object-fit:contain;transform:none!important}
+#msg{white-space:pre-wrap;overflow-wrap:anywhere;position:fixed;right:8px;left:8px;bottom:8px;margin:0;padding:4px 8px;background:#000c;pointer-events:none}
+#msg:empty{display:none}
+#load{position:fixed;inset:0;margin:auto;width:min(30rem,92vw);height:max-content;max-height:90vh;overflow:auto;box-sizing:border-box;padding:16px 20px;background:#101a20f2;border:2px solid #2f4858;border-radius:16px;font-size:14px}
+#load[hidden]{display:none}
+#load ul{list-style:none;margin:0;padding:0}
+#load li{display:grid;grid-template-columns:18px 1fr auto;gap:2px 10px;align-items:center;padding:6px 0}
+#load li i{width:12px;height:12px;border:2px solid #456;border-radius:50%;font-style:normal}
+#load li.busy i{border-color:#456;border-top-color:#fff;animation:spin .8s linear infinite}
+#load li.done i,#load li.fail i{border:0;width:auto;height:auto}
+#load li.done i::before{content:"✓";color:#7d9}
+#load li.fail i::before{content:"✕";color:#f77}
+#load small{grid-column:2/4;color:#9ab;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#load progress{grid-column:2/4;width:100%;height:6px}
+#load li:not(.busy) progress{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#bar{position:fixed;top:8px;right:8px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;align-items:center;max-width:calc(100% - 16px);padding:6px 10px;background:#101a20e6;border-radius:8px;font-size:13px}
+#bar button,dialog button{font:inherit;color:#fff;background:#2f4858;border:0;border-radius:6px;padding:5px 12px;cursor:pointer}
+#bar button:disabled{opacity:.5;cursor:default}
+dialog{width:min(24rem,86vw);color:#ccc;background:#101a20;border:2px solid #2f4858;border-radius:16px;padding:20px}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0;font-size:20px}
+</style>
+</head>
+<body>
+<div id="frame"><div id="screen"><div></div><canvas></canvas></div></div>
+<div id="load"><ul></ul></div>
+<p id="msg" role="status"></p>
+<div id="bar">
+  <span id="saveInfo" role="status"></span>
+  <label><input type="checkbox" id="auto"> Auto-save every 30 seconds (recommended)</label>
+  <button id="save" disabled>Save state</button>
+  <button id="restorePrev" hidden disabled>Restore previous</button>
+  <button id="forget" hidden>Delete save</button>
+</div>
+<dialog id="welcome">
+  <h2>Pou</h2>
+  <p>Welcome to Andrulator, a v86-powered emulator by Glatinum. Don't leave, this is normal! This is just a way we load games.</p>
+  <h4>Notes about Pou here</h4>
+  <p>Pou HAS a web port, but it's hard to get, and it has limited features, so you're better off with this. This emulates Android 1.6 with Pou PREINSTALLED and already loaded, so it shouldn't take that long. Any not listed issues? Report them in Suggest on Glatinum.</p>
+  <h4>KNOWN issues</h4>
+  <p>It's laggy. Not unplayable, but it's noticeable. Also, when dialog boxes pop up, it's slow until you dismiss them, this may be fixed in the future however.</p>
+  <form method="dialog"><button>OK</button></form>
+  <p>If the app crashes, report the issue in Suggest, say what you did for it to crash, and it may be fixed. You can also open the game again. Also make sure to save your state, so you can pick up where you left off.</p>
+</dialog>
+<script>
+// Put your file URLs here. Leave unused drives as "".
+const FILES={
+  state:"https://fidgetsetc.github.io/glatdrives/pou/loadedstate.bin",
+  hda:"",
+  cdrom:"",
+  fda:""
+};
+const RAM=300*1048576, VRAM=20*1048576;
+const BIOS="https://raw.githubusercontent.com/copy/v86/master/bios/";
+const V86_BUILD="https://cdn.jsdelivr.net/npm/v86@0.5.554/build/";
+
+const screen=document.getElementById("screen"), text=screen.firstElementChild;
+const say=t=>document.getElementById("msg").textContent=t;
+let vm, running=false, found="";
+
+function stateHeader(buf){
+  try{
+    const h=new Int32Array(buf,0,4);
+    if((h[0]>>>0)!==0x86768676) return null;
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(buf,16,h[3])));
+  }catch(e){return null}
+}
+// Which drives did the saved machine have, and how was each one stored?
+// The restored machine must have exactly the same ones.
+// "whole": the state contains the disk. "streamed": it only holds changes to a file.
+function stateDrives(state){
+  let slots;
+  if(state?.[56]||state?.[57]){ // states from older v86 versions: one IDE channel
+    slots={[state[56]?"cdrom":"hda"]:(state[56]||state[57])[0]?.[28]};
+  }else if(state?.[85]){
+    const [first,second]=state[85];
+    slots={hda:first?.[0]?.[28],hdb:first?.[1]?.[28],cdrom:second?.[0]?.[28]};
+  }else return null;
+  const drives={};
+  for(const id in slots) if(slots[id]) drives[id]=typeof slots[id][0]==="number"?"whole":"streamed";
+  return drives;
+}
+// Optional hardware must also match: restoring into a device the state lacks
+// fails with "a is null". Each number is that device's slot in the state.
+function machineOptions(state){
+  return {
+    net_device:{type:state[59]?"ne2k":state[83]?"virtio":"none"},
+    filesystem:state[45]?{}:undefined,
+    acpi:!!state[50], virtio_console:!!state[82], virtio_balloon:!!state[84],
+    uart1:!!state[79], uart2:!!state[80], uart3:!!state[81]
+  };
+}
+// Scale text mode to the window (graphics mode scales through CSS).
+function fit(){
+  if(text.offsetWidth) text.style.transform="scale("+Math.min(screen.clientWidth/text.offsetWidth,screen.clientHeight/text.offsetHeight)+")";
+}
+setInterval(fit,500); addEventListener("resize",fit);
+
+// Loading panel: one row per part.
+const panel=document.getElementById("load");
+function row(name){
+  const li=document.createElement("li");
+  li.innerHTML="<i></i><span></span><span></span><progress></progress><small>Waiting</small>";
+  const [,label,pct,bar,info]=li.children;
+  label.textContent=name; panel.firstElementChild.append(li);
+  return {
+    set(state,detail,fraction){
+      li.className=state; info.textContent=detail;
+      if(fraction===undefined){bar.removeAttribute("value");pct.textContent=""}
+      else{bar.value=fraction;pct.textContent=Math.floor(fraction*100)+"%"}
+    }
+  };
+}
+const size=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":n<1073741824?(n/1048576).toFixed(1)+" MB":(n/1073741824).toFixed(2)+" GB";
+const fileName=url=>url.split("/").pop();
+
+// Download a whole file, reporting bytes, total and speed.
+async function download(r,url){
+  const name=fileName(url);
+  try{
+    r.set("busy",name+": connecting");
+    const res=await fetch(url);
+    if(!res.ok) throw new Error(name+" returned "+res.status);
+    // A compressed transfer reports the compressed size, so it can't be used for a percentage.
+    let total=res.headers.get("content-encoding")?0:+res.headers.get("content-length");
+    const reader=res.body.getReader(), chunks=[], t0=performance.now();
+    let got=0, shown=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done) break;
+      chunks.push(value); got+=value.length;
+      if(got>total) total=0;
+      const now=performance.now();
+      if(now-shown>100){
+        shown=now;
+        const speed=size(Math.round(got/Math.max((now-t0)/1000,.1)))+"/s";
+        r.set("busy",name+": "+size(got)+(total?" of "+size(total):"")+" at "+speed,total?got/total:undefined);
+      }
+    }
+    const buf=await new Blob(chunks).arrayBuffer();
+    r.set("done",name+": "+size(got)+" downloaded");
+    return buf;
+  }catch(e){r.set("fail",name+": "+e.message);throw e}
+}
+
+// Streamed drives are not downloaded up front; just check the file and get its size.
+async function probe(r,url){
+  const name=fileName(url);
+  try{
+    r.set("busy",name+": checking size");
+    const res=await fetch(url,{method:"HEAD"});
+    if(!res.ok) throw new Error(name+" returned "+res.status);
+    const n=+res.headers.get("content-length")||undefined;
+    r.set("done",name+": "+(n?size(n)+", ":"")+"streamed as needed");
+    return n;
+  }catch(e){r.set("fail",name+": "+e.message);throw e}
+}
+
+function addScript(buf){
+  return new Promise((ok,no)=>{
+    const el=document.createElement("script");
+    el.src=URL.createObjectURL(new Blob([buf],{type:"text/javascript"}));
+    el.onload=()=>{URL.revokeObjectURL(el.src);ok()};
+    el.onerror=()=>no(new Error("The emulator script did not run"));
+    document.head.append(el);
+  });
+}
+
+async function start(){
+  const rows={
+    lib:row("Emulator script"), wasm:row("Emulator core"),
+    bios:row("BIOS"), vga:row("Video BIOS"), state:row("Saved state")
+  };
+  rows.drives=row("Drives");
+  if(FILES.fda) rows.fda=row("Floppy disk");
+  rows.restore=row("Start emulator");
+
+  const [lib,wasm,bios,vga,buf,fda]=await Promise.all([
+    download(rows.lib,V86_BUILD+"libv86.js"),
+    download(rows.wasm,V86_BUILD+"v86.wasm"),
+    download(rows.bios,BIOS+"seabios.bin"),
+    download(rows.vga,BIOS+"vgabios.bin"),
+    loadSave(rows.state).then(save=>save||download(rows.state,FILES.state)),
+    FILES.fda&&download(rows.fda,FILES.fda)
+  ]);
+  await addScript(lib);
+
+  const header=stateHeader(buf);
+  // If the layout can't be read, fall back to the files listed at the top.
+  const drives=stateDrives(header?.state)||Object.fromEntries(["hda","cdrom"].filter(id=>FILES[id]).map(id=>[id,"streamed"]));
+  const names={hda:"hard disk",hdb:"second hard disk",cdrom:"CD-ROM"};
+  found=Object.entries(drives).map(([id,kind])=>names[id]+(kind==="whole"?" (inside the state)":" (streamed)")).join(", ")||"none";
+  const disks={};
+  for(const id in drives){
+    if(drives[id]==="whole"){disks[id]={buffer:new ArrayBuffer(0)};continue} // filled in from the state
+    const url=FILES[id]||(id==="hdb"&&FILES.hda);
+    if(!url){rows.drives.set("fail","The state needs a file for the "+names[id]);throw new Error("No file URL for the "+names[id])}
+    disks[id]={url,async:true,size:await probe(rows.drives,url)};
+  }
+  rows.drives.set("done","Saved machine has: "+found);
+  rows.restore.set("busy","Compiling the emulator core");
+  const opts={
+    wasm_fn:async env=>{
+      let result;
+      try{result=await WebAssembly.instantiate(wasm,env)}
+      catch(e){
+        rows.restore.set("busy","Loading the fallback core");
+        result=await WebAssembly.instantiate(await download(rows.wasm,V86_BUILD+"v86-fallback.wasm"),env);
+      }
+      rows.restore.set("busy","Restoring memory and devices from the saved state");
+      await new Promise(r=>setTimeout(r,50)); // let that text paint first
+      return result.instance.exports;
+    },
+    memory_size:header?.state[0]||RAM, vga_memory_size:header?.state[52]?.[0]||VRAM,
+    screen_container:screen,
+    bios:{buffer:bios}, vga_bios:{buffer:vga},
+    initial_state:{buffer:buf}, autostart:true
+  };
+  // An empty placeholder is filled in from the saved state.
+  Object.assign(opts,disks,header&&machineOptions(header.state));
+  if(FILES.fda) opts.fda={buffer:fda};
+  vm=new V86(opts);
+  vm.add_listener("emulator-loaded",()=>{
+    running=true; panel.hidden=true; saveBtn.disabled=false;
+    if(!restorePrevBtn.hidden) restorePrevBtn.disabled=false;
+    say("Click to lock the mouse. Press Esc to release it.");
+  });
+}
+// First visit only. The browser remembers that the dialog was closed.
+const welcome=document.getElementById("welcome");
+const remember=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const recall=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+welcome.addEventListener("close",()=>remember("welcomed","1"));
+if(!recall("welcomed")) welcome.showModal();
+
+// Two rolling save slots in IndexedDB: latest and previous backup.
+// Shifting current -> previous and writing the new state happen in a single transaction,
+// so existing saves stay intact if the new write fails.
+const SAVE_KEY=FILES.state, PREV_KEY=FILES.state+"#prev";
+const saveBtn=document.getElementById("save"), restorePrevBtn=document.getElementById("restorePrev");
+const forgetBtn=document.getElementById("forget");
+const auto=document.getElementById("auto"), saveInfo=document.getElementById("saveInfo");
+let saving=false;
+function setBusy(busy){
+  saving=busy;
+  saveBtn.disabled=busy||!running;
+  restorePrevBtn.disabled=busy||!running||restorePrevBtn.hidden;
+  forgetBtn.disabled=busy;
+}
+async function store(mode,action){
+  const db=await new Promise((ok,no)=>{
+    const open=indexedDB.open("v86-save",1);
+    open.onupgradeneeded=()=>open.result.createObjectStore("states");
+    open.onsuccess=()=>ok(open.result); open.onerror=()=>no(open.error);
+  });
+  try{
+    return await new Promise((ok,no)=>{
+      const tx=db.transaction("states",mode);
+      let req;
+      try{req=action(tx.objectStore("states"))}catch(e){tx.abort();no(e);return}
+      tx.oncomplete=()=>ok(req?req.result:undefined);
+      tx.onabort=()=>no(tx.error||new Error("Transaction aborted"));
+    });
+  }finally{db.close()}
+}
+const when=time=>new Date(time).toLocaleString();
+
+// Returns the saved state if there is a usable one, otherwise null.
+async function loadSave(r){
+  try{
+    r.set("busy","Looking for a save in this browser");
+    const [save,prev]=await Promise.all([
+      store("readonly",st=>st.get(SAVE_KEY)),
+      store("readonly",st=>st.get(PREV_KEY))
+    ]);
+    if(prev){
+      restorePrevBtn.hidden=false;
+      restorePrevBtn.title="Backup from "+when(prev.time);
+    }
+    if(!save) return null;
+    forgetBtn.hidden=false;
+    const buf=await save.blob.arrayBuffer();
+    if(!stateHeader(buf)) return null;
+    saveInfo.textContent="Saved "+when(save.time)+(prev?" (backup ready)":"");
+    r.set("done","Your save from "+when(save.time)+" ("+size(buf.byteLength)+")");
+    return buf;
+  }catch(e){console.warn("Could not read the save",e);return null}
+}
+
+async function saveState(){
+  if(saving||!running) return;
+  setBusy(true);
+  saveInfo.textContent="Saving…";
+  try{
+    await new Promise(r=>setTimeout(r,50)); // let the text paint before the emulator pauses
+    const blob=new Blob([await vm.save_state()]), time=Date.now();
+    navigator.storage?.persist?.().catch(()=>{}); // ask the browser not to evict it
+    let hasPrev=false, prevTime=0;
+    await store("readwrite",st=>{
+      const getCur=st.get(SAVE_KEY);
+      getCur.onsuccess=()=>{
+        if(getCur.result){
+          st.put(getCur.result,PREV_KEY);
+          hasPrev=true;
+          prevTime=getCur.result.time;
+        }
+        st.put({blob,time},SAVE_KEY);
+      };
+    });
+    if(hasPrev){
+      restorePrevBtn.hidden=false;
+      restorePrevBtn.title="Backup from "+when(prevTime);
+    }
+    saveInfo.textContent="Saved "+when(time)+(hasPrev?" (backup ready)":"");
+    forgetBtn.hidden=false;
+  }catch(e){
+    saveInfo.textContent="Save failed: "+(e?.name==="QuotaExceededError"?"not enough browser storage":e?.message||e)+". Earlier saves are kept.";
+  }
+  setBusy(false);
+}
+
+async function restorePrevious(){
+  if(saving||!running) return;
+  setBusy(true);
+  saveInfo.textContent="Restoring backup…";
+  try{
+    const prev=await store("readonly",st=>st.get(PREV_KEY));
+    if(!prev) throw new Error("No previous save found");
+    const buf=await prev.blob.arrayBuffer();
+    if(!stateHeader(buf)) throw new Error("Previous save is corrupted");
+    await vm.restore_state(buf);
+    saveInfo.textContent="Restored backup from "+when(prev.time);
+  }catch(e){
+    saveInfo.textContent="Restore failed: "+(e?.message||e);
+  }
+  setBusy(false);
+}
+
+saveBtn.addEventListener("click",()=>{saveBtn.blur();saveState()});
+restorePrevBtn.addEventListener("click",()=>{restorePrevBtn.blur();restorePrevious()});
+forgetBtn.addEventListener("click",async()=>{
+  if(!confirm("Delete both saves and restart from the original state?")) return;
+  try{
+    await store("readwrite",st=>{
+      st.delete(SAVE_KEY);
+      st.delete(PREV_KEY);
+    });
+    location.reload();
+  }catch(e){saveInfo.textContent="Could not delete: "+e.message}
+});
+auto.checked=recall("autosave")==="1";
+auto.addEventListener("change",()=>{remember("autosave",auto.checked?"1":"0");auto.blur()});
+setInterval(()=>{if(auto.checked) saveState()},0.5*60*1000);
+
+screen.addEventListener("click",()=>{ if(running) vm.lock_mouse(); });
+document.addEventListener("pointerlockchange",()=>say(document.pointerLockElement?"":"Click to lock the mouse. Press Esc to release it."));
+const fail=e=>{
+  say("Restore failed: "+(e&&e.message||e)+(found?". Drives in state: "+found:"")
+    // Where in the emulator it broke, for troubleshooting.
+    +(e&&e.stack?"\n"+String(e.stack).replace(/blob:[^\s)]*\//g,"v86:").split("\n").slice(0,4).join("\n"):""));
+  // Stop the spinners; rows that already failed keep their own message.
+  if(!running) panel.querySelectorAll("li.busy").forEach(li=>{li.className="";li.querySelector("small").textContent="Stopped"});
+};
+addEventListener("unhandledrejection",e=>fail(e.reason));
+start().catch(fail);
+</script>
+</body>
+</html>

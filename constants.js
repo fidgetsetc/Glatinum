@@ -678,6 +678,15 @@ const DEFAULT_APPS = [
     resolution: 100
   },
   {
+    id: 'app-pou',
+    name: 'Pou (emulated)',
+    url: './pou/index.html',
+    icon: 'gamepad',
+    cat: '',
+    iconUrl: './pou/index.png',
+    resolution: 100
+  },
+  {
     id: 'app-l2f',
     name: 'Learn 2 Fly 1',
     url: './ltf/1.html',
